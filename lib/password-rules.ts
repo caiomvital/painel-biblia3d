@@ -11,27 +11,6 @@ export const MSG = {
   same: "Escolha uma senha diferente da antiga.",
 } as const;
 
-const BLOCKED = new Set(["123", "123456", "111111", "000000", "654321", "12345678", "1234567", "senha", "senha1", "123abc", "abc123", "tecnologia"]);
-
-function isRun(text: string): boolean {
-  if (text.length < 4) return false;
-  let up = true;
-  let down = true;
-  for (let i = 1; i < text.length; i++) {
-    const d = text.charCodeAt(i) - text.charCodeAt(i - 1);
-    if (d !== 1) up = false;
-    if (d !== -1) down = false;
-  }
-  return up || down;
-}
-
-function isRepeatedPattern(text: string): boolean {
-  for (let size = 1; size <= 3; size++) {
-    if (text.length >= size * 2 && text.length % size === 0 && text === text.slice(0, size).repeat(text.length / size)) return true;
-  }
-  return false;
-}
-
 export interface PasswordContext {
   /** Telefone do responsável (login da criança). */
   phone?: string | null;
@@ -43,12 +22,6 @@ export interface PasswordContext {
 export function firstPasswordProblem(password: string, ctx: PasswordContext = {}): string | null {
   if (password.length < 5) return MSG.short;
   if (password.length > MAX_PASSWORD) return MSG.long;
-  const lower = password.toLowerCase();
-  if (BLOCKED.has(lower) || isRun(lower) || isRepeatedPattern(lower)) return MSG.easy;
-  const digits = password.replace(/\D/g, "");
-  const phone = (ctx.phone ?? "").replace(/\D/g, "");
-  if (phone && digits.length >= 8 && (digits === phone || digits === phone.slice(-9) || digits === phone.slice(-8))) return MSG.phone;
-  if (ctx.login && lower === ctx.login.trim().toLowerCase()) return MSG.login;
   return null;
 }
 
