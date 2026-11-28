@@ -98,7 +98,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
-          <label htmlFor="login-email" className="block font-semibold">{who === 'ALUNO' ? 'Seu usuário' : 'Seu e-mail'}
+          <label htmlFor="login-email" className="block font-semibold">Login
             <input id="login-email" type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
               className={`${field} mt-1`} />
           </label>
