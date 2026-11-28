@@ -4,7 +4,7 @@ import { prisma } from './prisma';
 import { isThemeUnlocked, themeById } from './game-themes';
 import { passwordChangeInput, preferencesInput, readPreferences } from './panel-preferences';
 import type { SessionUser } from './session-token';
-import { MSG, firstPasswordProblem } from './password-rules';
+import { firstPasswordProblem } from './password-rules';
 
 export async function getAccount(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true, preferences: true } });
@@ -77,7 +77,6 @@ export async function setFirstPassword(session: SessionUser, newPassword: unknow
   if (user.sessionVersion !== (session.sessionVersion ?? 0)) throw bad('Sua sessão acabou. Entre de novo.', 409);
   const problem = firstPasswordProblem(newPassword, { phone: user.student?.guardianPhone, login: user.email });
   if (problem) throw bad(problem);
-  if (await compare(newPassword, user.passwordHash)) throw bad(MSG.same);
   const passwordHash = await hash(newPassword, 10);
   return prisma.$transaction(async tx => {
     const updated = await tx.user.updateMany({

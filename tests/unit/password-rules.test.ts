@@ -12,19 +12,10 @@ describe("senha nova do primeiro acesso", () => {
     expect(firstPasswordProblem("abcdef1", ctx)).toBeNull(); // 5+ e não é sequência pura
     expect(firstPasswordProblem("abc12", ctx)).toBeNull(); // 5 letras ou números já vale
   });
-  test("recusa 123 e as sequências óbvias pedidas", () => {
-    for (const p of ["123", "123456", "111111", "000000", "654321"]) expect(firstPasswordProblem(p, ctx), p).not.toBeNull();
-    expect(firstPasswordProblem(DEFAULT_KID_PASSWORD, ctx)).not.toBeNull();
+  test("aceita qualquer senha de 5 caracteres ou mais, até as fáceis", () => {
+    for (const p of ["12345", "123456", "aaaaaa", "tecnologia", "81995474295", "ALUNO"]) expect(firstPasswordProblem(p, ctx), p).toBeNull();
   });
-  test("recusa repetições e sequências parecidas", () => {
-    for (const p of ["aaaaaa", "234567", "987654", "abcdef", "121212", "123123", "ABCDEF"]) expect(firstPasswordProblem(p, ctx), p).toBe(MSG.easy);
-  });
-  test("recusa o telefone, com ou sem formatação, com ou sem DDD", () => {
-    for (const p of ["81995474295", "(81) 99547-4295", "81 99547 4295", "995474295", "99547-4295"]) expect(firstPasswordProblem(p, ctx), p).toBe(MSG.phone);
-    expect(firstPasswordProblem("81995474296", ctx)).toBeNull(); // outro número
-  });
-  test("recusa o próprio login e senhas enormes", () => {
-    expect(firstPasswordProblem("ALUNO1", { login: "aluno1" })).toBe(MSG.login);
+  test("recusa só senhas enormes", () => {
     expect(firstPasswordProblem("x".repeat(201), ctx)).toBe(MSG.long);
   });
 });
@@ -59,7 +50,7 @@ describe("redefinição pelo diretor", () => {
   });
 });
 
-test("a senha padrão nova (tecnologia) não é aceita como senha da criança", () => {
+test("a senha padrão (tecnologia) também é aceita como senha nova", () => {
   expect(DEFAULT_KID_PASSWORD).toBe("tecnologia");
-  expect(firstPasswordProblem("tecnologia")).toBe(MSG.easy);
+  expect(firstPasswordProblem("tecnologia")).toBeNull();
 });
