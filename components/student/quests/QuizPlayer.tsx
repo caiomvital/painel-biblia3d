@@ -31,6 +31,7 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState(false);
   // resposta já conferida na hora, por pergunta: a criança vê certo ou errado antes de seguir
   const [feedback, setFeedback] = useState<Record<number, { chosen: number; correctIndex: number }>>({});
   const [checking, setChecking] = useState(false);
@@ -63,24 +64,42 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
     return () => { alive = false; };
   }, [kind, onError]);
 
-  const check = async () => {
+  // Como jogo: tocou na resposta, já confere. Não há botão de avançar nem de voltar.
+  const answer = async (choice: number) => {
+    if (checking || feedback[step]) return;
+    setAnswers((a) => a.map((v, i) => (i === step ? choice : v)));
     setChecking(true); onError('');
     try {
-      const r: { chosen: number; correct: boolean; correctIndex: number } = await kidsCall('/api/kids/quiz', 'POST', { kind, check: true, index: step, choice: answers[step] });
+      const r: { chosen: number; correct: boolean; correctIndex: number } = await kidsCall('/api/kids/quiz', 'POST', { kind, check: true, index: step, choice });
       setFeedback((f) => ({ ...f, [step]: { chosen: r.chosen, correctIndex: r.correctIndex } }));
       setAnswers((a) => a.map((v, i) => (i === step ? r.chosen : v)));
       play(r.correct ? 'success' : 'tap');
-    } catch (e) { onError(e instanceof Error ? e.message : 'Erro.'); } finally { setChecking(false); }
+    } catch (e) {
+      setAnswers((a) => a.map((v, i) => (i === step ? -1 : v))); // deixa tocar de novo
+      onError(e instanceof Error ? e.message : 'Erro.');
+    } finally { setChecking(false); }
   };
 
   const send = async () => {
-    setSending(true); onError('');
+    setSending(true); setSendError(false); onError('');
     try {
       const r: Result & { completed: true } = await kidsCall('/api/kids/quiz', 'POST', { kind, answers });
       pendingRefresh.current = true;
       setResult(r); setShown(0); setPhase('reveal');
-    } catch (e) { onError(e instanceof Error ? e.message : 'Erro.'); } finally { setSending(false); }
+    } catch (e) { setSendError(true); onError(e instanceof Error ? e.message : 'Erro.'); } finally { setSending(false); }
   };
+  const sendRef = useRef(send);
+  useEffect(() => { sendRef.current = send; });
+
+  // depois de mostrar se acertou, passa sozinho para a próxima (na última, manda tudo e mostra os pontos)
+  useEffect(() => {
+    if (phase !== 'play' || !quiz || !quiz.available || quiz.completed || sending || sendError) return;
+    const f = feedback[step];
+    if (!f) return;
+    const lastQuestion = step === quiz.total - 1;
+    const t = setTimeout(() => { if (lastQuestion) void sendRef.current(); else setStep((n) => n + 1); }, f.chosen === f.correctIndex ? 1200 : 2600);
+    return () => clearTimeout(t);
+  }, [phase, quiz, step, feedback, sending, sendError]);
 
   const finishReveal = useCallback(() => {
     if (result) { const reward = quizRewardSummary(result); if (reward) onReward?.(reward); } // antes do recarregamento
@@ -139,7 +158,6 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
 
   if (quiz.available && !quiz.completed) {
     const q = quiz.questions[step];
-    const last = step === quiz.total - 1;
     const fb = feedback[step];
     const right = !!fb && fb.chosen === fb.correctIndex;
     return (
@@ -151,13 +169,13 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
           </p>
         )}
         <p className="mb-1 text-sm font-semibold text-game-ink-dim">Pergunta {step + 1} de {quiz.total}</p>
-        <fieldset key={q.id} className="space-y-2" disabled={!!fb}>
+        <fieldset key={q.id} className="space-y-2" disabled={!!fb || checking}>
           <legend className="mb-2 text-lg font-semibold">{q.text}</legend>
           {q.options.map((opt, oi) => {
             const state = !fb ? undefined : oi === fb.correctIndex ? 'right' : oi === fb.chosen ? 'wrong' : 'other';
             return (
               <OptionTile key={oi} type="radio" name={`${kind}-q${step}`} checked={answers[step] === oi} state={state}
-                onChange={() => setAnswers((a) => a.map((v, i) => (i === step ? oi : v)))}>{opt}</OptionTile>
+                onChange={() => void answer(oi)}>{opt}</OptionTile>
             );
           })}
         </fieldset>
@@ -166,17 +184,12 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
             {right ? '✔ Acertou! Muito bem!' : `✘ Quase! A resposta certa é: ${q.options[fb.correctIndex]}`}
           </p>
         )}
-        {/* grudado acima da barra de baixo: em tela baixa o botão principal nunca fica escondido */}
-        <div className="sticky bottom-[4.75rem] z-10 -mx-1 mt-4 flex gap-2 rounded-game bg-game-surface px-1 py-2" data-testid="quiz-actions">
-          {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Voltar</Button>}
-          {!fb ? (
-            <Button size="lg" className="flex-1" disabled={checking || answers[step] < 0} onClick={() => void check()}>{checking ? 'Conferindo…' : 'Responder'}</Button>
-          ) : (
-            <Button size="lg" className="flex-1" disabled={sending} onClick={() => (last ? void send() : setStep(step + 1))}>
-              {sending ? 'Enviando…' : last ? 'Ver meus pontos' : 'Próxima'}
-            </Button>
-          )}
-        </div>
+        {sendError && (
+          // só aparece se a internet falhou na hora de mandar as respostas
+          <div className="sticky bottom-[4.75rem] z-10 -mx-1 mt-4 rounded-game bg-game-surface px-1 py-2" data-testid="quiz-actions">
+            <Button size="lg" className="w-full" disabled={sending} onClick={() => void send()}>{sending ? 'Enviando…' : 'Tentar de novo'}</Button>
+          </div>
+        )}
       </Card>
     );
   }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession, createSessionToken, setSessionCookie } from '@/lib/auth';
-import { getAccount, savePreferences, changePassword, setFirstPassword } from '@/lib/account-service';
+import { getAccount, savePreferences, changePassword, setFirstPassword, skipFirstPassword } from '@/lib/account-service';
 import { takeLoginAttempt } from '@/lib/login-limiter';
 import { publicError } from '@/lib/operational-log';
 
@@ -22,6 +22,12 @@ export async function PUT(request: Request) {
       const updated = await setFirstPassword(session, body.newPassword);
       await setSessionCookie(await createSessionToken(updated));
       return NextResponse.json({ ok: true, message: 'Senha criada!' });
+    }
+    if (body.action === 'SKIP_FIRST_PASSWORD') {
+      if (!session.mustChangePassword) return NextResponse.json({ error: 'Sua senha já foi criada.' }, { status: 409 });
+      const updated = await skipFirstPassword(session);
+      await setSessionCookie(await createSessionToken(updated));
+      return NextResponse.json({ ok: true });
     }
     if (session.mustChangePassword) return NextResponse.json({ error: 'Crie sua senha nova primeiro.', code: 'PASSWORD_CHANGE_REQUIRED' }, { status: 403 });
     if (body.action === 'PASSWORD') {

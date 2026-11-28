@@ -44,6 +44,28 @@ export function FirstPasswordScreen({ onDone, onLogout }: { onDone: () => void; 
     }
   }
 
+  async function later() {
+    setError('');
+    setBusy(true);
+    try {
+      const response = await fetch('/api/account', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'SKIP_FIRST_PASSWORD' }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setError(typeof data.error === 'string' && response.status < 500 ? data.error : 'Não deu certo agora. Tente de novo!');
+        return;
+      }
+      onDone();
+    } catch {
+      setError('Sem internet? Tente de novo!');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-game-bg px-4 py-8 font-[family-name:var(--font-game-body)] text-lg text-game-ink" data-testid="first-password-screen">
       <main className="mx-auto flex max-w-md flex-col items-center gap-4">
@@ -68,6 +90,7 @@ export function FirstPasswordScreen({ onDone, onLogout }: { onDone: () => void; 
             <Button type="submit" size="lg" disabled={busy} className="w-full">{busy ? 'Salvando…' : 'Salvar senha'}</Button>
           </form>
         </Card>
+        <Button variant="secondary" size="lg" data-testid="first-password-later" disabled={busy} onClick={() => void later()}>Trocar depois</Button>
         <Button variant="ghost" onClick={onLogout}>Sair</Button>
       </main>
     </div>
