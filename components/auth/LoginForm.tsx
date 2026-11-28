@@ -100,11 +100,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <label htmlFor="login-email" className="block font-semibold">{who === 'ALUNO' ? 'Seu usuário' : 'Seu e-mail'}
             <input id="login-email" type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder={who === 'ALUNO' ? 'Login (8 números, sem o 81)' : 'Seu e-mail'} className={`${field} mt-1`} />
+              className={`${field} mt-1`} />
           </label>
           <label htmlFor="login-password" className="block font-semibold">Senha
             <PasswordInput id="login-password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)}
-              placeholder="Sua senha" className={`${field} mt-1`} />
+              className={`${field} mt-1`} />
           </label>
           <Button type="submit" size="lg" disabled={loading} className="w-full">{loading ? 'Entrando…' : 'Entrar'}</Button>
           <Button variant="ghost" className="w-full" onClick={() => { setStep('escolha'); setError(null); setChoices(null); }}>Voltar</Button>

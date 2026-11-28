@@ -38,6 +38,31 @@ export async function changePassword(session: SessionUser, value: unknown) {
 }
 
 /**
+ * "Trocar depois": o aluno ou professor entra com a senha padrão e a troca deixa de ser obrigatória.
+ * Mesmas travas do primeiro acesso; a senha continua a mesma (a diretoria pode redefinir e pedir a troca de novo).
+ */
+export async function skipFirstPassword(session: SessionUser) {
+  const bad = (message: string, statusCode = 400) => Object.assign(new Error(message), { statusCode });
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: session.id },
+    select: { role: true, passwordHash: true, sessionVersion: true, mustChangePassword: true },
+  });
+  if ((user.role !== 'ALUNO' && user.role !== 'PROFESSOR') || !user.mustChangePassword) throw bad('Sua senha já foi criada.', 409);
+  if (user.sessionVersion !== (session.sessionVersion ?? 0)) throw bad('Sua sessão acabou. Entre de novo.', 409);
+  return prisma.$transaction(async tx => {
+    const updated = await tx.user.updateMany({
+      where: { id: session.id, passwordHash: user.passwordHash, sessionVersion: user.sessionVersion, mustChangePassword: true },
+      data: { mustChangePassword: false, sessionVersion: { increment: 1 } },
+    });
+    if (updated.count !== 1) throw bad('Sua senha já foi criada.', 409);
+    await tx.auditLog.create({ data: { actorId: session.id, actorName: session.name, action: 'Primeiro acesso sem trocar a senha', entityId: session.id, summary: `${user.role === 'PROFESSOR' ? 'Professor' : 'Aluno'} escolheu trocar a senha depois.` } });
+    const { mustChangePassword: _omit, ...rest } = session;
+    void _omit;
+    return { ...rest, sessionVersion: user.sessionVersion + 1 };
+  });
+}
+
+/**
  * Primeiro acesso do aluno ou do professor: troca a senha padrão por uma nova, sem pedir a antiga (ele acabou de entrar com ela).
  * Só funciona enquanto a conta exige a troca; limpa a flag e encerra as outras sessões.
  */
