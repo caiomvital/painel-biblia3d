@@ -1,0 +1,17 @@
+/* Migalhinhas: animações curtas e divertidas. Quem prefere menos movimento não vê animação (só os avisos de texto). */
+@keyframes b3d-fall { from { transform: translateY(-12vh) rotate(0deg); opacity: 1; } to { transform: translateY(112vh) rotate(540deg); opacity: 0.9; } }
+@keyframes b3d-rise { from { transform: translateY(112vh) translateX(0); opacity: 1; } to { transform: translateY(-15vh) translateX(var(--dx, 0)); opacity: 1; } }
+@keyframes b3d-fly { from { transform: translate(0, 0) scale(0.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 0; } }
+@keyframes b3d-bip { 0% { transform: scale(1); } 25% { transform: scale(1.18) rotate(-6deg); } 50% { transform: scale(0.94) rotate(5deg); } 75% { transform: scale(1.1) rotate(-3deg); } 100% { transform: none; } }
+@keyframes b3d-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+@keyframes b3d-spin { to { transform: rotateY(720deg); } }
+@keyframes b3d-toast { from { transform: translate(-50%, 16px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+.b3d-bip { animation: b3d-bip 0.6s ease-out; }
+.b3d-charge { animation: b3d-shake 0.12s linear infinite; filter: hue-rotate(-40deg) saturate(2) drop-shadow(0 0 12px #ff3b3b); }
+.b3d-spin { animation: b3d-spin 0.9s ease-in-out; }
+.b3d-toast { animation: b3d-toast 0.25s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .b3d-bip, .b3d-charge, .b3d-spin, .b3d-toast { animation: none; }
+}

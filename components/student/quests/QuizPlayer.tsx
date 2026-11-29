@@ -8,6 +8,7 @@ import { kidsCall } from '../kids-api';
 import { OptionTile } from './OptionTile';
 import { DaviTutor } from '../guide/DaviGuide';
 import { DAVI_QUIZ_INTRO } from '@/lib/davi-guide';
+import { migalha } from '@/lib/migalhas';
 
 type Review = { id: string; text: string; options: string[]; correctIndex: number; chosen: number | null };
 type Question = { id: string; text: string; options: string[] };
@@ -42,6 +43,7 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit,
   const [phase, setPhase] = useState<'play' | 'reveal' | 'review'>('play');
   const { play } = useGameSound();
   const pendingRefresh = useRef(false);
+  const wrongRun = useRef(0); // erros seguidos (migalhinha: o Lofi anima quem errou duas vezes)
   const onDoneRef = useRef(onDone);
   const onExitRef = useRef(onExit);
   useEffect(() => { onDoneRef.current = onDone; onExitRef.current = onExit; }, [onDone, onExit]);
@@ -81,6 +83,8 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit,
       setFeedback((f) => ({ ...f, [step]: { chosen: r.chosen, correctIndex: r.correctIndex } }));
       setAnswers((a) => a.map((v, i) => (i === step ? r.chosen : v)));
       play(r.correct ? 'success' : 'buzz');
+      wrongRun.current = r.correct ? 0 : wrongRun.current + 1;
+      if (wrongRun.current === 2) migalha('erros');
     } catch (e) {
       setAnswers((a) => a.map((v, i) => (i === step ? -1 : v))); // deixa tocar de novo
       onError(e instanceof Error ? e.message : 'Erro.');
@@ -109,7 +113,11 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit,
   }, [phase, quiz, step, feedback, sending, sendError]);
 
   const finishReveal = useCallback(() => {
-    if (result) { const reward = quizRewardSummary(result); if (reward) onReward?.(reward); } // antes do recarregamento
+    if (result) {
+      const reward = quizRewardSummary(result);
+      if (reward) onReward?.(reward); // antes do recarregamento
+      if (result.total >= 3 && result.review.every((r) => r.chosen === r.correctIndex)) migalha('perfeito');
+    }
     pendingRefresh.current = false;
     onDoneRef.current();
     onExitRef.current?.(); // sem tela de descrição: vai direto para o início

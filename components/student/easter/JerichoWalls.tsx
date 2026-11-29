@@ -11,13 +11,15 @@ const ROWS = 6;
  * Easter egg: sete toques no Lofi e "os muros de Jericó caem" (Josué 6).
  * Só enfeite: não dá pontos nem grava nada. Fecha sozinho, com toque, Esc ou Enter.
  */
-export function JerichoWalls({ onDone }: { onDone: () => void }) {
+export function JerichoWalls({ onDone, title = 'Os muros de Jericó caíram!', text = 'Sete voltas, sete trombetas e um grande grito. Deus cumpre o que promete!', ms }: {
+  onDone: () => void; title?: string; text?: string; ms?: number;
+}) {
   const reduce = useReducedMotion() ?? false;
   const { play } = useGameSound();
 
   useEffect(() => {
     play('fanfarra'); // respeita o botão de som: mudo = silêncio
-    const t = setTimeout(onDone, reduce ? 5000 : 6500);
+    const t = setTimeout(onDone, ms ?? (reduce ? 5000 : 6500));
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') onDone(); };
     window.addEventListener('keydown', key);
     return () => { clearTimeout(t); window.removeEventListener('keydown', key); };
@@ -29,7 +31,7 @@ export function JerichoWalls({ onDone }: { onDone: () => void }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Os muros de Jericó caíram"
+      aria-label={title}
       data-testid="easter-jericho"
       onClick={onDone}
       className="fixed inset-0 z-[80] flex cursor-pointer flex-col items-center justify-center overflow-hidden bg-[linear-gradient(180deg,#ffb347_0%,#ff7e5f_55%,#4b2a9e_100%)] font-[family-name:var(--font-game-body)] text-game-ink"
@@ -50,9 +52,9 @@ export function JerichoWalls({ onDone }: { onDone: () => void }) {
       <div className="relative z-10 mt-24 flex flex-col items-center gap-3 px-6 text-center">
         <p className="text-6xl" aria-hidden="true">🎺</p>
         <h1 className="font-[family-name:var(--font-game-title)] text-4xl leading-tight text-white [-webkit-text-stroke:6px_#15123a] [paint-order:stroke_fill] drop-shadow-[0_5px_0_#15123a] sm:text-5xl">
-          Os muros de Jericó caíram!
+          {title}
         </h1>
-        <p className="max-w-md text-xl font-semibold text-white">Sete voltas, sete trombetas e um grande grito. Deus cumpre o que promete!</p>
+        <p className="max-w-md text-xl font-semibold text-white">{text}</p>
         <p className="text-sm text-white/80">Toque para fechar</p>
       </div>
     </div>
