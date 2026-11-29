@@ -93,10 +93,14 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
           <AuctionCorner compact onOpen={() => onGo('auction')} />
         </div>
 
-        {/* 3. O que aprendi, embaixo. */}
-        <JourneyButton grid testId="home-learned" tone="orange" img="/jornada/aprendi.png" title="O que aprendi"
-          hint={lessonOpen ? 'Novo! Conte para nós' : home.lesson ? 'Você já contou. Muito bem!' : 'Esperando a aula'}
-          onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} className="min-h-0 flex-[0.8]" />
+        {/* 3. O que aprendi e Jogos, embaixo, lado a lado. */}
+        <div className="grid min-h-0 flex-[0.8] grid-cols-2 gap-3">
+          <JourneyButton grid testId="home-learned" tone="orange" img="/jornada/aprendi.png" title="O que aprendi"
+            hint={lessonOpen ? 'Novo! Conte para nós' : home.lesson ? 'Você já contou. Muito bem!' : 'Esperando a aula'}
+            onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} />
+          <JourneyButton grid testId="home-games" tone="blue" emoji="🎮" title="Jogos" hint="Jogue e crie o seu"
+            onClick={() => onGo('games')} />
+        </div>
 
         {/* Evento e convite de cadastro ficam DENTRO da altura da tela: os botões encolhem e a página não rola. */}
         <div className="shrink-0 space-y-2 empty:hidden">{tail}</div>

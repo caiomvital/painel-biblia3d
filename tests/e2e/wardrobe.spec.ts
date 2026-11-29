@@ -116,7 +116,7 @@ test("tela: prévia antes de salvar, salva, aparece na Home e depois de recarreg
   expect((await db.student.findUniqueOrThrow({ where: { id: `${f.student}_profile` } })).mascotLook).toEqual({ color: "color-azul", accessory: "acc-coroa", background: "bg-noite" });
 
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" }); // o botão de ferramentas do Next (só em desenvolvimento) cobre a aba Início no celular
-  await page.getByRole("button", { name: "Início", exact: true }).click();
+  await page.getByTestId("go-home").click();
   const shell = page.getByTestId("student-shell");
   await expect(shell.locator("svg[data-look*='color-azul']").first()).toBeVisible();
   if (SHOTS) {

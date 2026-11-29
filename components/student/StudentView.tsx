@@ -10,7 +10,7 @@ import { ThemeBackdrop } from './themes/ThemeBackdrop';
 import { hasScene } from './themes/scenes';
 import { ThemesScreen } from './themes/ThemesScreen';
 import {
-  Button, Card, CheckIcon, CoinIcon, GamepadIcon, GavelIcon, HUD, HomeIcon, LiveMascot, MoreIcon, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, TabBar, TargetIcon, useGameSound,
+  Button, Card, CheckIcon, CoinIcon, HUD, HomeIcon, LiveMascot, MoreIcon, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, useGameSound,
 } from '@/components/ui/game';
 import { levelProgress } from '@/lib/level';
 import { createTapCounter, levelTitle, nextLevelTitle } from '@/lib/easter-eggs';
@@ -35,19 +35,14 @@ import { DayScreen } from './shell/DayScreen';
 import { LearnedScreen } from './shell/LearnedScreen';
 import { EventsScreen } from './shell/EventsScreen';
 import { RankingScreen } from './shell/RankingScreen';
+import { playSound } from '@/components/ui/game/sound-store';
 import { parentTab, viewFromPanelTarget, type View } from './shell/views';
-
-const TABS = [
-  { id: 'home', label: 'Início', icon: <HomeIcon /> },
-  { id: 'quests', label: 'Desafios', icon: <TargetIcon /> },
-  { id: 'auction', label: 'Leilão', icon: <GavelIcon /> },
-  { id: 'games', label: 'Jogos', icon: <GamepadIcon /> },
-];
 
 const ICONS = { star: <StarIcon />, coin: <CoinIcon />, check: <CheckIcon />, trophy: <TrophyIcon /> };
 
 export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) => {
   const [view, setView] = useState<View>('home');
+  const [quizPlaying, setQuizPlaying] = useState(false);
   const [reward, setReward] = useState<{ id: number; amount: number } | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [notice, setNotice] = useState('');
@@ -163,7 +158,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
     screen = <HomeScreen home={home} celebrate={celebrate} onGo={go}
       onNotice={setNotice} onError={setError} onRefresh={reload} />;
   } else if (view === 'quests') {
-    screen = <ChallengeScreen home={home} onError={setError} onRefresh={reload} onReward={onReward} onExit={() => go('home')} />;
+    screen = <ChallengeScreen home={home} onError={setError} onRefresh={reload} onReward={onReward} onExit={() => go('home')} onPlaying={setQuizPlaying} />;
   } else if (view === 'day') {
     screen = <DayScreen home={home} onGo={go} onNotice={setNotice} onError={setError} onRefresh={reload} />;
   } else if (view === 'learned') {
@@ -189,7 +184,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   return (
     <MotionConfig reducedMotion="user">
       <MascotLookProvider value={home?.mascotLook ?? {}}>
-      <div className={`min-h-dvh pb-28 font-[family-name:var(--font-game-body)] text-lg text-game-ink ${hasScene(preferences.theme) ? 'relative z-10' : 'bg-game-bg'}`} data-testid="student-shell">
+      <div className={`min-h-dvh pb-24 font-[family-name:var(--font-game-body)] text-lg text-game-ink ${hasScene(preferences.theme) ? 'relative z-10' : 'bg-game-bg'}`} data-testid="student-shell">
         <ThemeBackdrop themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <ThemeApplier themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <LevelEffect effect={preferences.levelEffect} burst={burst} />
@@ -209,7 +204,14 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           {screen}
           {home && <EasterFooter onOpen={() => setLevelOpen(true)} />}
         </div></main>
-        <TabBar items={TABS} activeId={parentTab(view)} onChange={(id) => go(id as View)} />
+        {home && view !== 'home' && !(view === 'quests' && quizPlaying) && (
+          <button type="button" data-testid="go-home" aria-label="Voltar para o início"
+            onClick={() => { playSound('tap'); go('home'); }}
+            style={{ backgroundImage: 'linear-gradient(180deg,#ffd54a 0%,#ffa400 100%)', borderColor: '#fff2b8', ['--btn-edge' as string]: '#b36b00' }}
+            className="game-btn game-press fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 flex size-16 items-center justify-center rounded-full border-2 text-[#3b2200] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white [&_svg]:size-8">
+            <HomeIcon />
+          </button>
+        )}
         {summary && (
           <RewardSummary title={summary.title} subtitle={summary.subtitle} xp={summary.xp} totalCoins={summary.totalCoins}
             items={summary.items.map((it) => ({ ...it, icon: ICONS[it.icon] }))} levelUp={summary.levelUp}

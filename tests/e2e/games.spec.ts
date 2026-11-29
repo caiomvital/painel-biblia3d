@@ -22,7 +22,7 @@ async function login(page: Page, project: string) {
 }
 
 const ui = {
-  openGamesTab: (page: Page) => page.getByRole("button", { name: "Jogos", exact: true }).click(),
+  openGamesTab: (page: Page) => page.getByTestId("home-games").click(),
   card: (page: Page, gameId: string) => page.getByTestId(`game-card-${gameId}`),
   play: (page: Page, gameId: string) => page.getByTestId(`game-play-${gameId}`).click(),
   back: (page: Page) => page.getByRole("button", { name: "Voltar", exact: true }).click(),

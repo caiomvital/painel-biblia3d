@@ -48,7 +48,7 @@ async function login(page: Page, project: string) {
 test("resultado do desafio: tela aparece, mostra o total do servidor e CONTINUAR fecha", async ({ page }, info) => {
   const x = fx(info.project.name);
   await login(page, info.project.name);
-  await page.getByRole("button", { name: "Desafios", exact: true }).click();
+  await page.getByTestId("home-daily").click();
 
   const quizCard = page.getByTestId("quiz-daily");
   // o desafio abre direto na primeira pergunta (uma por vez), sem tela de escolha
