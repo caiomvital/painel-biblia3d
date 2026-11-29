@@ -85,21 +85,21 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
         </section>
 
         {/* 2. Os quatro botões da jornada (arte do Diógenes), em grade, na proporção do desenho e centralizados na altura que sobra. */}
-        <div className="grid min-h-0 flex-1 grid-cols-2 content-center gap-3">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-center justify-items-center gap-3 [container-type:size]">
           <JourneyButton grid art="/jornada/btn-desafios.webp" testId="home-daily" tone="teal" title="Desafios"
             hint={!home.quiz.available ? 'Ainda não tem perguntas' : quizPending ? 'Jogue e ganhe fichas!' : 'Feito hoje. Volte amanhã!'}
-            onClick={() => onGo('quests')} glow={quizPending} done={home.quiz.completedToday} />
+            onClick={() => onGo('quests')} glow={quizPending} done={home.quiz.completedToday} className="!w-[min(100%,calc((100cqh-0.75rem)*0.61))]" />
           <JourneyButton grid art="/jornada/btn-aprendi.webp" testId="home-learned" tone="orange" title="O que aprendi"
             hint={lessonOpen ? 'Novo! Conte para nós' : home.lesson ? 'Você já contou. Muito bem!' : 'Esperando a aula'}
-            onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} />
+            onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} className="!w-[min(100%,calc((100cqh-0.75rem)*0.61))]" />
           <JourneyButton grid art="/jornada/btn-jogos.webp" testId="home-games" tone="blue" title="Meus Jogos" hint="Jogue e crie o seu"
-            onClick={() => onGo('games')} />
+            onClick={() => onGo('games')} className="!w-[min(100%,calc((100cqh-0.75rem)*0.61))]" />
           <JourneyButton grid art="/jornada/btn-leilao.webp" testId="home-auction-corner" tone="green" title="Leilão" hint="Dê lances com as suas fichas"
-            onClick={() => onGo('auction')} />
+            onClick={() => onGo('auction')} className="!w-[min(100%,calc((100cqh-0.75rem)*0.61))]" />
         </div>
 
         {/* Evento e convite de cadastro ficam DENTRO da altura da tela: os botões encolhem e a página não rola. */}
-        <div className="shrink-0 space-y-2 empty:hidden">{tail}</div>
+        <div className="shrink-0 space-y-2 empty:hidden [@media(max-height:800px)]:hidden">{tail}</div>
       </div>
       {chest.portal}
     </div>
