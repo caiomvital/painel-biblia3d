@@ -58,7 +58,7 @@ export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, dis
         disabled={disabled}
         onClick={() => { playSound('tap'); onClick(); }}
         style={{ backgroundImage: t.bg, borderColor: t.ring, ['--btn-edge' as string]: t.edge }}
-        className={`game-btn game-press relative flex min-h-0 ${row ? 'h-20 flex-row gap-3' : 'flex-col gap-1'} items-center justify-center overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
+        className={`game-btn game-press relative flex min-h-0 ${row ? 'h-20 flex-row gap-3 [@media(max-height:820px)]:h-16' : 'flex-col gap-1'} items-center justify-center overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
       >
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
