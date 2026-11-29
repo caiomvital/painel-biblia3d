@@ -2,7 +2,7 @@
  * Efeitos sonoros gerados com a Web Audio API (nenhum arquivo de áudio).
  * Ligado por padrão; a criança pode desligar (a escolha fica salva).
  */
-export type SoundName = 'tap' | 'coin' | 'success' | 'levelUp' | 'sino' | 'fanfarra' | 'buzz';
+export type SoundName = 'tap' | 'coin' | 'success' | 'levelUp' | 'sino' | 'fanfarra' | 'buzz' | 'bip' | 'trombeta' | 'retro';
 
 /** Notas de cada efeito: [frequência em Hz, duração em segundos, atraso em segundos]. */
 const SOUNDS: Record<SoundName, Array<[number, number, number]>> = {
@@ -14,11 +14,17 @@ const SOUNDS: Record<SoundName, Array<[number, number, number]>> = {
   // errou: "béééh" de buzina de programa de auditório. Tons duplos levemente desafinados (batem entre si, soam ásperos)
   // e numa faixa que alto-falante de celular e de notebook reproduz (abaixo de ~200 Hz some).
   buzz: [[310, 0.22, 0], [330, 0.22, 0], [208, 0.5, 0.22], [220, 0.5, 0.22]],
+  bip: [[880, 0.05, 0], [1320, 0.07, 0.07]],
+  // trombeta de Jericó: nota repetida e uma longa, em onda de serra (som de metal)
+  trombeta: [[392, 0.16, 0], [392, 0.16, 0.2], [392, 0.16, 0.4], [523, 0.6, 0.6]],
+  // modo retrô: arpejo de videogame de 8 bits (onda quadrada)
+  retro: [[262, 0.08, 0], [330, 0.08, 0.08], [392, 0.08, 0.16], [523, 0.08, 0.24], [392, 0.08, 0.32], [523, 0.08, 0.4], [659, 0.3, 0.48]],
   fanfarra: [[523, 0.1, 0], [523, 0.1, 0.12], [523, 0.1, 0.24], [698, 0.32, 0.36], [587, 0.1, 0.72], [784, 0.5, 0.84]],
 };
 
-/** Sons de erro usam onda áspera (serra); os demais, onda suave. */
-const HARSH: SoundName[] = ['buzz'];
+/** Tipo de onda de cada som: o padrão é suave (triângulo); erro e metal usam serra, 8 bits usa quadrada. */
+const WAVE: Partial<Record<SoundName, OscillatorType>> = { buzz: 'sawtooth', trombeta: 'sawtooth', bip: 'square', retro: 'square' };
+const LOUD: SoundName[] = ['buzz'];
 
 export const SOUND_STORAGE_KEY = 'biblia3d:sound';
 
@@ -79,12 +85,12 @@ export function createSoundEngine(initialEnabled = false): SoundEngine {
       for (const [freq, duration, delay] of SOUNDS[name]) {
         const osc = audio.createOscillator();
         const gain = audio.createGain();
-        osc.type = HARSH.includes(name) ? 'sawtooth' : 'triangle';
+        osc.type = WAVE[name] ?? 'triangle';
         osc.frequency.value = freq;
         const t0 = start + delay;
         // volume baixo e envelope curto para não assustar nem estalar
         gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(HARSH.includes(name) ? 0.2 : 0.12, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(LOUD.includes(name) ? 0.2 : WAVE[name] ? 0.08 : 0.12, t0 + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
         osc.connect(gain).connect(audio.destination);
         osc.start(t0);

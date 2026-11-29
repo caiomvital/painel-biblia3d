@@ -15,6 +15,7 @@ import {
 import { levelProgress } from '@/lib/level';
 import { createTapCounter, levelTitle, nextLevelTitle } from '@/lib/easter-eggs';
 import { EasterFooter } from './easter/EasterFooter';
+import { Migalhas } from './easter/Migalhas';
 import { JerichoWalls } from './easter/JerichoWalls';
 import type { PanelTarget } from '@/lib/panel-navigation';
 import { attitudeRewardSummary, shouldShowSummary, type RewardSummaryData } from '@/lib/reward-summary';
@@ -198,6 +199,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
         </>}
           onProfile={home ? () => go('profile') : undefined} profileActive={parentTab(view) === 'profile'} />
         <RewardPop reward={reward} onDone={() => setReward(null)} />
+        <Migalhas home={home} view={view} />
         <main className="mx-auto max-w-3xl space-y-4 px-4 py-4 lg:max-w-none lg:px-8 lg:py-6"><div className={`mx-auto w-full space-y-4 ${view === 'home' || view === 'games' || view === 'auction' ? 'max-w-7xl' : 'max-w-4xl'}`}>
           {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
           {notice && <div role="status" className="rounded-game border-2 border-game-success bg-game-surface p-3 font-semibold">{notice}</div>}

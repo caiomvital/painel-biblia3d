@@ -59,6 +59,7 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
         <div
           className="flex shrink-0 items-center gap-1 rounded-full bg-game-surface px-2 py-1 text-game-ink sm:px-2.5 sm:py-1.5"
           aria-label={`${coins} fichas`}
+          data-easter="coin"
         >
           <CoinIcon className="text-game-coin" width="1.1em" height="1.1em" />
           <AnimatedNumber value={coins} className="font-[family-name:var(--font-game-title)] text-sm sm:text-base" />

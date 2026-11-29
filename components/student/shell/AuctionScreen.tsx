@@ -7,6 +7,7 @@ import type { KidsHomeData } from '../kids-api';
 /** Leilão (componente existente, sem mudanças) alimentado com o saldo de /api/kids/home. */
 export function AuctionScreen({ home, onRefresh }: { home: KidsHomeData; onRefresh: () => void }) {
   return (
+    <div data-easter="auction">
     <AuctionSection
       userRole="ALUNO"
       userName={home.firstName}
@@ -16,5 +17,6 @@ export function AuctionScreen({ home, onRefresh }: { home: KidsHomeData; onRefre
       availableCoins={home.coins.available}
       onBidSuccess={() => onRefresh()}
     />
+    </div>
   );
 }
