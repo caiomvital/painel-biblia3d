@@ -58,9 +58,6 @@ export function GamesScreen() {
         </section>
       )}
 
-      <Card title={T.send} tone="highlight" data-testid="game-send-help">
-        <p className="text-game-ink-dim">{T.sendHelp}</p>
-      </Card>
     </div>
 
     <aside className="hidden space-y-4 xl:block" aria-label="Resumo dos jogos">
@@ -73,14 +70,6 @@ export function GamesScreen() {
       <Card title="Jogos da turma" tone="highlight">
         <p className="font-[family-name:var(--font-game-title)] text-4xl">{games?.length ?? 0}</p>
         <p className="text-game-ink-dim">jogos dos colegas para você jogar{games && games.length > 0 ? ` (${total(games)} partidas no total)` : ''}.</p>
-      </Card>
-      <Card title="Crie o seu jogo">
-        <ol className="list-decimal space-y-1.5 pl-5 text-game-ink-dim">
-          <li>Faça o jogo em um arquivo só (HTML).</li>
-          <li>Mande para o seu professor por e-mail ou WhatsApp.</li>
-          <li>Ele testa e coloca o jogo no ar com o seu nome. Aí todo mundo joga!</li>
-        </ol>
-        <p className="mt-3 text-sm text-game-ink-dim">Jogos que usam a internet ou abrem outras páginas não são aceitos.</p>
       </Card>
     </aside>
     </div>

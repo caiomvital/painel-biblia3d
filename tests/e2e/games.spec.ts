@@ -113,7 +113,6 @@ test("aluno não envia jogo pelo painel: a tela explica e a API recusa", async (
   await login(page, info.project.name);
   await ui.openGamesTab(page);
   await expect(page.getByTestId("game-submit-open")).toHaveCount(0);
-  await expect(page.getByTestId("game-send-help")).toContainText("professor por e-mail ou WhatsApp");
   const body = { title: "Tentativa Do Aluno", html: GAME_HTML("TENTATIVA"), isPublic: true };
   const post = await page.request.post("/api/games", { data: body, headers: { Origin: origin } });
   expect(post.status()).toBe(403);

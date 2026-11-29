@@ -11,8 +11,9 @@ const SOUNDS: Record<SoundName, Array<[number, number, number]>> = {
   success: [[523, 0.1, 0], [659, 0.1, 0.1], [784, 0.2, 0.2]],
   levelUp: [[523, 0.1, 0], [659, 0.1, 0.1], [784, 0.1, 0.2], [1047, 0.3, 0.3]],
   sino: [[1319, 0.3, 0], [1760, 0.3, 0.16], [2093, 0.5, 0.32]],
-  // errou: dois tons graves e ásperos ("béééh")
-  buzz: [[160, 0.2, 0], [105, 0.38, 0.2]],
+  // errou: "béééh" de buzina de programa de auditório. Tons duplos levemente desafinados (batem entre si, soam ásperos)
+  // e numa faixa que alto-falante de celular e de notebook reproduz (abaixo de ~200 Hz some).
+  buzz: [[310, 0.22, 0], [330, 0.22, 0], [208, 0.5, 0.22], [220, 0.5, 0.22]],
   fanfarra: [[523, 0.1, 0], [523, 0.1, 0.12], [523, 0.1, 0.24], [698, 0.32, 0.36], [587, 0.1, 0.72], [784, 0.5, 0.84]],
 };
 
@@ -83,7 +84,7 @@ export function createSoundEngine(initialEnabled = false): SoundEngine {
         const t0 = start + delay;
         // volume baixo e envelope curto para não assustar nem estalar
         gain.gain.setValueAtTime(0.0001, t0);
-        gain.gain.exponentialRampToValueAtTime(HARSH.includes(name) ? 0.09 : 0.12, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(HARSH.includes(name) ? 0.2 : 0.12, t0 + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
         osc.connect(gain).connect(audio.destination);
         osc.start(t0);
