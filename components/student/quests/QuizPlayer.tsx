@@ -21,11 +21,13 @@ type Result = { score: number; total: number; pointsAwarded: number; coinsAwarde
  * Desafio em formato de jogo: abre direto na primeira pergunta, uma de cada vez. Ao concluir, as moedas "sobem"
  * pergunta por pergunta (1 por responder, 5 por acerto) e depois o bônus por concluir, e então vem a Tela de Resultado.
  */
-export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit }: {
+export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit, onPlaying }: {
   kind: 'daily' | 'weekly'; emptyText: string; onDone: () => void; onError: (m: string) => void;
   onReward?: (s: RewardSummaryData) => void;
   /** Terminou de contar os pontos: sai do Desafio (a Tela de Resultado aparece por cima do início). */
   onExit?: () => void;
+  /** Avisa se a criança está no meio do desafio (o botão de voltar ao início some). */
+  onPlaying?: (playing: boolean) => void;
 }) {
   const [quiz, setQuiz] = useState<QuizState | null>(null);
   const [step, setStep] = useState(0);
@@ -44,6 +46,11 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
   const onExitRef = useRef(onExit);
   useEffect(() => { onDoneRef.current = onDone; onExitRef.current = onExit; }, [onDone, onExit]);
   // se a criança sair no meio da animação, os pontos já creditados ainda aparecem no topo
+  const onPlayingRef = useRef(onPlaying);
+  useEffect(() => { onPlayingRef.current = onPlaying; }, [onPlaying]);
+  const playing = !!quiz && quiz.available && !quiz.completed && (phase === 'play' || phase === 'reveal');
+  useEffect(() => { onPlayingRef.current?.(playing); }, [playing]);
+  useEffect(() => () => onPlayingRef.current?.(false), []);
   useEffect(() => () => { if (pendingRefresh.current) onDoneRef.current(); }, []);
 
   useEffect(() => {
@@ -73,7 +80,7 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit 
       const r: { chosen: number; correct: boolean; correctIndex: number } = await kidsCall('/api/kids/quiz', 'POST', { kind, check: true, index: step, choice });
       setFeedback((f) => ({ ...f, [step]: { chosen: r.chosen, correctIndex: r.correctIndex } }));
       setAnswers((a) => a.map((v, i) => (i === step ? r.chosen : v)));
-      play(r.correct ? 'success' : 'tap');
+      play(r.correct ? 'success' : 'buzz');
     } catch (e) {
       setAnswers((a) => a.map((v, i) => (i === step ? -1 : v))); // deixa tocar de novo
       onError(e instanceof Error ? e.message : 'Erro.');

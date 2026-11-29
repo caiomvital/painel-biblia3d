@@ -20,7 +20,7 @@ async function login(page: Page, project: string) {
 }
 
 const ui = {
-  openAuctionTab: (page: Page) => page.getByRole("button", { name: "Leilão", exact: true }).click(),
+  openAuctionTab: (page: Page) => page.getByTestId("home-auction-corner").click(),
   openBid: (page: Page, itemId: string) => page.getByTestId(`auction-bid-${itemId}`).click(),
   confirmBid: (page: Page) => page.getByTestId("bid-confirm").click(),
   withdraw: (page: Page, itemId: string) => page.getByTestId(`auction-withdraw-${itemId}`).click(),

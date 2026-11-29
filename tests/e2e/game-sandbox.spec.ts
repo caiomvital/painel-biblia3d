@@ -93,7 +93,7 @@ async function login(page: Page, project: string) {
   expect((await response).status()).toBe(200);
 }
 const play = async (page: Page, id: string) => {
-  await page.getByRole("button", { name: "Jogos", exact: true }).click();
+  await page.getByTestId("home-games").click();
   await page.getByTestId(`game-play-${id}`).click();
 };
 
