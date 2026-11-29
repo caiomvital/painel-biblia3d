@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button, LiveMascot, MASCOT_NAME } from '@/components/ui/game';
 import type { KidsHomeData } from '../kids-api';
 import { NextEventCard } from './EventsScreen';
-import { AuctionCorner } from './AuctionCorner';
 import { ChestSquare, useChests } from '../chests/ChestCard';
 import { ProfileForm } from '../quests/ProfileForm';
 import { JourneyButton } from './JourneyButton';
@@ -85,21 +84,18 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
           <ChestSquare ctl={chest} />
         </section>
 
-        {/* 2. O que mais importa: o Desafio e o Leilão, lado a lado. */}
-        <div className="grid min-h-0 flex-[1.4] grid-cols-2 gap-3">
-          <JourneyButton grid testId="home-daily" tone="teal" img="/jornada/desafio.png" title="Desafio"
+        {/* 2. Os quatro botões da jornada (arte do Diógenes), em grade, na proporção do desenho e centralizados na altura que sobra. */}
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-center gap-3">
+          <JourneyButton grid art="/jornada/btn-desafios.webp" testId="home-daily" tone="teal" title="Desafios"
             hint={!home.quiz.available ? 'Ainda não tem perguntas' : quizPending ? 'Jogue e ganhe fichas!' : 'Feito hoje. Volte amanhã!'}
             onClick={() => onGo('quests')} glow={quizPending} done={home.quiz.completedToday} />
-          <AuctionCorner compact onOpen={() => onGo('auction')} />
-        </div>
-
-        {/* 3. O que aprendi e Jogos, embaixo, lado a lado. */}
-        <div className="grid min-h-0 flex-[0.8] grid-cols-2 gap-3">
-          <JourneyButton grid testId="home-learned" tone="orange" img="/jornada/aprendi.png" title="O que aprendi"
+          <JourneyButton grid art="/jornada/btn-aprendi.webp" testId="home-learned" tone="orange" title="O que aprendi"
             hint={lessonOpen ? 'Novo! Conte para nós' : home.lesson ? 'Você já contou. Muito bem!' : 'Esperando a aula'}
             onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} />
-          <JourneyButton grid testId="home-games" tone="blue" emoji="🎮" title="Jogos" hint="Jogue e crie o seu"
+          <JourneyButton grid art="/jornada/btn-jogos.webp" testId="home-games" tone="blue" title="Meus Jogos" hint="Jogue e crie o seu"
             onClick={() => onGo('games')} />
+          <JourneyButton grid art="/jornada/btn-leilao.webp" testId="home-auction-corner" tone="green" title="Leilão" hint="Dê lances com as suas fichas"
+            onClick={() => onGo('auction')} />
         </div>
 
         {/* Evento e convite de cadastro ficam DENTRO da altura da tela: os botões encolhem e a página não rola. */}

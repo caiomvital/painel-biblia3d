@@ -19,18 +19,36 @@ export type JourneyTone = keyof typeof TONE;
  * Botão grande da tela inicial (faixa colorida com ícone 3D e nome). A `hint` não aparece na tela: só vai no nome do botão, para leitor de tela.
  * Afunda e brilha ao toque (.game-press). `glow` faz o botão pulsar quando há algo novo para fazer.
  */
-export function JourneyButton({ tone, img, emoji, title, hint, onClick, disabled, glow, testId, className = '', grid, done }: {
-  tone: JourneyTone; img?: string; emoji?: string; title: string; hint: string; onClick: () => void;
+export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, disabled, glow, testId, className = '', grid, done, row }: {
+  tone: JourneyTone; img?: string; /** Arte pronta do botão inteiro (ícone, nome e brilho). Com ela, o botão é só a imagem, na proporção do desenho. */ art?: string; emoji?: string; title: string; hint: string; onClick: () => void;
   disabled?: boolean; glow?: boolean; testId: string; className?: string;
   /** Versão quadrada da grade 2x2 (app instalado): ícone em cima, nome e dica embaixo. Sem isso, é a faixa larga. */
   grid?: boolean;
   /** Já foi feito hoje: mostra um ✔ verde no canto (no lugar do texto). */
   done?: boolean;
+  /** Faixa baixa (ícone ao lado do nome), usada nos extras do computador. */
+  row?: boolean;
 }) {
   const check = done ? (
     <span aria-hidden="true" data-testid={`${testId}-done`} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border-2 border-white bg-game-success text-xl font-bold leading-none text-white shadow">✓</span>
   ) : null;
   const t = TONE[tone];
+  if (art) {
+    return (
+      <button
+        type="button"
+        data-testid={testId}
+        aria-label={`${title}. ${hint}`}
+        disabled={disabled}
+        onClick={() => { playSound('tap'); onClick(); }}
+        className={`game-press relative block aspect-[1.22/1] w-full min-w-0 rounded-[2rem] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={art} alt="" draggable={false} className="size-full object-fill drop-shadow-[0_4px_4px_rgb(0_0_0/0.4)]" />
+        {check}
+      </button>
+    );
+  }
   if (grid) {
     return (
       <button
@@ -40,13 +58,13 @@ export function JourneyButton({ tone, img, emoji, title, hint, onClick, disabled
         disabled={disabled}
         onClick={() => { playSound('tap'); onClick(); }}
         style={{ backgroundImage: t.bg, borderColor: t.ring, ['--btn-edge' as string]: t.edge }}
-        className={`game-btn game-press relative flex min-h-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
+        className={`game-btn game-press relative flex min-h-0 ${row ? 'h-20 flex-row gap-3' : 'flex-col gap-1'} items-center justify-center overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
       >
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="" draggable={false} className="min-h-8 w-auto max-w-[60%] flex-1 object-contain drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)]" />
+          <img src={img} alt="" draggable={false} className={row ? 'h-14 w-auto flex-none object-contain drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)]' : "min-h-8 w-auto max-w-[60%] flex-1 object-contain drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)]"} />
         ) : (
-          <span aria-hidden="true" className="flex min-h-8 flex-1 items-center text-4xl leading-none [@media(min-height:900px)]:text-6xl drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)]">{emoji}</span>
+          <span aria-hidden="true" className={`flex min-h-8 ${row ? 'flex-none' : 'flex-1'} items-center text-4xl leading-none [@media(min-height:900px)]:text-6xl drop-shadow-[0_3px_3px_rgb(0_0_0/0.35)]`}>{emoji}</span>
         )}
         <span className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide [text-shadow:0_2px_0_rgb(0_0_0/0.35),0_0_6px_rgb(0_0_0/0.25)]">{title}</span>
         {check}
