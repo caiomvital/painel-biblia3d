@@ -69,7 +69,7 @@ export function HomeDashboard({ home, celebrate, onGo, chest, children }: {
             onClick={() => onGo('ranking')} row />
         </div>
         {/* Evento e convite de cadastro só aparecem se sobrar altura: o aluno vê tudo sem rolar. */}
-        <div className="shrink-0 empty:hidden">{children}</div>
+        <div className="shrink-0 empty:hidden [@media(max-height:900px)]:hidden">{children}</div>
       </div>
     </div>
   );
