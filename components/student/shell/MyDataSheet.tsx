@@ -33,6 +33,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
           <Button variant="ghost" onClick={onClose} autoFocus>Fechar</Button>
         </div>
         <Button variant="ghost" className="mt-4 w-full" onClick={() => go('profile')} data-testid="sheet-profile">Perfil</Button>
+        <Button variant="ghost" className="mt-2 w-full" onClick={() => go('parents')} data-testid="sheet-parents">👪 Área dos pais</Button>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <Button variant="ghost" className="flex-col gap-1 py-2" onClick={() => go('events')} data-testid="sheet-events"><CalendarIcon />Eventos</Button>
           <Button variant="ghost" className="flex-col gap-1 py-2" onClick={() => go('ranking')}><TrophyIcon />Ranking</Button>

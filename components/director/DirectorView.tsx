@@ -1,5 +1,6 @@
 "use client";
 import { EventsManager } from "@/components/common/EventsManager";
+import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { useEffect, useState } from "react";
 import type { DirectorDashboardData } from "@/lib/academic-service";
 import DirectorAcademicForm, {
@@ -25,6 +26,7 @@ const tabs = [
   "Alunos",
   "Eventos",
   "Atitudes",
+  "Conteúdo Programático",
 ] as const;
 type Tab = (typeof tabs)[number];
 const panel =
@@ -481,6 +483,7 @@ export function DirectorView() {
       )}
       {tab === "Alunos" && <DirectorKids key={kidsKey} onCreateStudent={() => editPerson("students")} />}
       {tab === "Eventos" && <EventsManager />}
+      {tab === "Conteúdo Programático" && <SyllabusManager />}
       {tab === "Atitudes" && <AttitudesPanel />}
       {editor && (
         <DirectorAcademicForm
