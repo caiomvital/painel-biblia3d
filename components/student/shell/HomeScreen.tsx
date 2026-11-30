@@ -60,7 +60,7 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
   const tail = (
     <>
       {/* No celular de tela baixa o evento é sacrificado para o Desafio e o Leilão terem espaço. */}
-      <div className={wide ? '' : '[@media(max-height:720px)]:hidden'}><NextEventCard onOpen={() => onGo('events')} compact={!pwa} /></div>
+      <div className={wide ? '' : 'hidden'}><NextEventCard onOpen={() => onGo('events')} compact={!pwa} /></div>
 
         {!home.profileCompleted && (
           <button type="button" onClick={() => setProfileOpen(true)} data-testid="home-profile-open"
@@ -76,12 +76,12 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
 
   return (
     <div className="space-y-4">
-      <div className="flex h-[calc(100dvh-var(--home-chrome,14rem))] min-h-80 flex-col gap-3" data-testid="home-grid">
-        {/* 1. O "Olá": o Lofi, o nome e o baú (só um detalhe, com o número numa bola vermelha). */}
-        <section className="flex shrink-0 items-center gap-3 rounded-[1.5rem] border-2 border-game-primary bg-gradient-to-br from-[#34507a] via-[#243a5c] to-[#17253d] px-3 py-2 shadow-lg">
-          <div data-easter="lofi" className={quizPending ? 'game-bounce' : ''}><LiveMascot bare size={pwa ? 4 : 3} cheering={celebrate} label={`${MASCOT_NAME}, o robô`} /></div>
-          <h1 className="min-w-0 flex-1 truncate font-[family-name:var(--font-game-title)] text-2xl leading-tight tracking-wide">Olá, {home.firstName}!</h1>
-          <ChestSquare ctl={chest} />
+      <div className="flex h-[calc(100dvh-14.5rem)] min-h-80 flex-col gap-2" data-testid="home-grid">
+        {/* 1. Minha jornada: o Lofi acima da faixa (desenho do Diógenes); o baú é só um detalhe no canto. */}
+        <section className="relative shrink-0 pt-1">
+          <div data-easter="lofi" className={`flex justify-center ${quizPending ? 'game-bounce' : ''}`}><LiveMascot bare size={pwa ? 8 : 7} cheering={celebrate} label={`${MASCOT_NAME}, o robô`} /></div>
+          <div className="absolute right-0 top-2"><ChestSquare ctl={chest} /></div>
+          <h1 className="relative -mt-8 mx-auto w-[min(100%,22rem)] rounded-2xl border-2 border-[#b9a4ff] bg-gradient-to-b from-[#7d5cff] to-[#4b2fc4] px-4 py-1.5 text-center font-[family-name:var(--font-game-title)] text-2xl italic uppercase tracking-wide text-white shadow-[0_3px_0_#2a1a7a,0_0_16px_rgb(124_77_255/0.6)] [text-shadow:0_2px_0_rgb(10_10_60/0.6)]">Minha jornada</h1>
         </section>
 
         {/* 2. Os quatro botões da jornada (arte do Diógenes), em grade, na proporção do desenho e centralizados na altura que sobra. */}
