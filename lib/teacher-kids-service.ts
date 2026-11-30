@@ -39,7 +39,7 @@ async function ownClass(teacherId: string, classId: unknown) {
 export async function getTeacherKids(userId: string) {
   const teacher = await teacherOf(userId);
   const [classes, sums, reports, questions] = await Promise.all([
-    prisma.class.findMany({ where: { teacherId: teacher.id }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+    prisma.class.findMany({ where: { teacherId: teacher.id }, select: { id: true, name: true, syllabus: { orderBy: { orderIndex: 'asc' }, select: { title: true, topics: true } } }, orderBy: { name: 'asc' } }),
     prisma.teacherPoint.groupBy({ by: ['teacherId'], _sum: { amount: true } }),
     prisma.lessonReport.findMany({
       where: { teacherId: teacher.id }, orderBy: { day: 'desc' }, take: 10,
@@ -56,7 +56,8 @@ export async function getTeacherKids(userId: string) {
   const ahead = sums.filter((s) => (s._sum.amount ?? 0) > mine).length;
   const totalTeachers = await prisma.teacher.count();
   return {
-    classes,
+    classes: classes.map((c) => ({ id: c.id, name: c.name })),
+    syllabus: Object.fromEntries(classes.map((c) => [c.id, c.syllabus])) as Record<string, { title: string; topics: string[] }[]>,
     points: mine,
     rank: { position: ahead + 1, total: totalTeachers },
     today: brazilDay(),

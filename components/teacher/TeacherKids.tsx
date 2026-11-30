@@ -4,6 +4,7 @@ import { matchesQuestion } from "@/lib/question-bank";
 
 type Data = {
   classes: { id: string; name: string }[];
+  syllabus: Record<string, { title: string; topics: string[] }[]>;
   points: number; rank: { position: number; total: number }; today: string;
   rules: { report: number; question: number };
   rating: { average: number | null; count: number; comments: { score: number; comment: string }[] };
@@ -111,6 +112,8 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [topicFilter, setTopicFilter] = useState("");
+  const [repClass, setRepClass] = useState("");
+  const [repTopics, setRepTopics] = useState("");
 
   const load = useCallback(async () => {
     try { setData(await call("/api/teacher/kids")); setError(""); }
@@ -150,12 +153,19 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
         }}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-slate-300">Turma
-              <select name="classId" required disabled={noClass} className={field}>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+              <select name="classId" required disabled={noClass} className={field} value={repClass || data.classes[0]?.id || ""} onChange={(e) => { setRepClass(e.target.value); setRepTopics(""); }}>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label className="text-xs text-slate-300">Data da aula
               <input name="day" type="date" defaultValue={data.today} className={field} /></label>
           </div>
+          {(data.syllabus[repClass || data.classes[0]?.id || ""] ?? []).length > 0 && (
+            <label className="block text-xs text-slate-300">Aula do conteúdo programático (preenche os tópicos)
+              <select data-testid="report-lesson" className={field} defaultValue="" onChange={(e) => { const it = (data.syllabus[repClass || data.classes[0]?.id || ""] ?? [])[Number(e.target.value)]; if (it) setRepTopics(it.topics.slice(0, 10).join("\n")); }}>
+                <option value="">Escolha a aula...</option>
+                {(data.syllabus[repClass || data.classes[0]?.id || ""] ?? []).map((it, i) => <option key={i} value={i}>{it.title}</option>)}
+              </select></label>
+          )}
           <label className="block text-xs text-slate-300">Tópicos
-            <textarea name="topics" required rows={5} placeholder={"O que é uma inteligência artificial\nComo fazer um bom pedido (prompt)\nCriamos um objeto 3D"} className={field} /></label>
+            <textarea name="topics" required rows={5} value={repTopics} onChange={(e) => setRepTopics(e.target.value)} placeholder={"O que é uma inteligência artificial\nComo fazer um bom pedido (prompt)\nCriamos um objeto 3D"} className={field} /></label>
           <button type="submit" disabled={busy || noClass} className={button}>Registrar aula</button>
         </form>
         {data.reports.length > 0 && (

@@ -17,6 +17,15 @@ async function allowedCourseIds(s: { id: string; role: string }): Promise<string
   return [...new Set(classes.map((c) => c.courseId))];
 }
 
+/** Turmas que a pessoa pode editar: a direção, todas as ativas; o professor, as suas. */
+async function allowedClassIds(s: { id: string; role: string }): Promise<string[] | 'all'> {
+  if (s.role === 'DIRETOR') return 'all';
+  const teacher = await prisma.teacher.findUnique({ where: { userId: s.id } });
+  if (!teacher) return [];
+  const classes = await prisma.class.findMany({ where: { teacherId: teacher.id }, select: { id: true } });
+  return classes.map((c) => c.id);
+}
+
 export async function GET() {
   const s = await staff();
   if (!s) return NextResponse.json({ error: 'Acesso restrito à equipe.' }, { status: 403 });
@@ -26,7 +35,13 @@ export async function GET() {
     orderBy: { name: 'asc' },
     select: { id: true, name: true, modules: { orderBy: { orderIndex: 'asc' }, select: { title: true, description: true, topics: true } } },
   });
-  return NextResponse.json({ courses });
+  const cids = await allowedClassIds(s);
+  const classes = await prisma.class.findMany({
+    where: { ...(cids === 'all' ? {} : { id: { in: cids } }), status: 'ACTIVE' },
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, syllabus: { orderBy: { orderIndex: 'asc' }, select: { title: true, topics: true } } },
+  });
+  return NextResponse.json({ courses, classes: classes.map((c) => ({ id: c.id, name: c.name, modules: c.syllabus.map((m) => ({ title: m.title, description: null, topics: m.topics })) })) });
 }
 
 /** Troca a lista de módulos de um curso pela que foi enviada (a ordem enviada vira a ordem da tela). */
@@ -35,6 +50,18 @@ export async function PUT(req: NextRequest) {
   if (!s) return NextResponse.json({ error: 'Acesso restrito à equipe.' }, { status: 403 });
   try {
     const body = await req.json();
+    const classId = String(body.classId ?? '');
+    if (classId) {
+      const cids = await allowedClassIds(s);
+      if (cids !== 'all' && !cids.includes(classId)) throw new Error('Essa turma não é sua.');
+      if (!(await prisma.class.findUnique({ where: { id: classId }, select: { id: true } }))) throw new Error('Turma não encontrada.');
+      const items = cleanSyllabus(body);
+      await prisma.$transaction([
+        prisma.classSyllabusItem.deleteMany({ where: { classId } }),
+        prisma.classSyllabusItem.createMany({ data: items.map((m, i) => ({ classId, orderIndex: i + 1, title: m.title, topics: m.topics })) }),
+      ]);
+      return NextResponse.json({ ok: true });
+    }
     const courseId = String(body.courseId ?? '');
     const ids = await allowedCourseIds(s);
     if (!courseId || (ids !== 'all' && !ids.includes(courseId))) throw new Error('Esse curso não é das suas turmas.');

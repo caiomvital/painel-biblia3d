@@ -296,6 +296,7 @@ model Class {
   lessonReports LessonReport[]
   attitudes     Attitude[]
   events        SchoolEvent[]
+  syllabus      ClassSyllabusItem[]
 
   @@index([courseId])
   @@index([teacherId])
@@ -979,4 +980,19 @@ model SchoolEvent {
 
   @@index([startsAt])
   @@index([classId])
+}
+
+/// Conteúdo programático da turma: cada item é uma aula (código, tema e tópicos). Os pais leem; o professor escolhe a aula ao registrar o dia.
+model ClassSyllabusItem {
+  id         String   @id @default(cuid())
+  classId    String
+  orderIndex Int      @default(1)
+  title      String
+  topics     String[] @default([])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([classId, orderIndex])
 }
