@@ -14,7 +14,20 @@ describe('cleanSyllabus', () => {
     expect(() => cleanSyllabus({})).toThrow();
   });
   test('limita módulos e tópicos', () => {
-    expect(() => cleanSyllabus({ modules: Array.from({ length: 41 }, () => ({ title: 'Módulo' })) })).toThrow();
+    expect(() => cleanSyllabus({ modules: Array.from({ length: 81 }, () => ({ title: 'Módulo' })) })).toThrow();
     expect(() => cleanSyllabus({ modules: [{ title: 'Módulo', topics: Array.from({ length: 21 }, (_, i) => `t${i}`) }] })).toThrow();
   });
+});
+
+import { lessonsForSuffix } from '@/lib/syllabus-b3d50';
+describe('aulas do Diógenes', () => {
+  for (const suf of ['A', 'B', 'C'] as const) {
+    test(`a lista da turma ${suf} passa na validação e traz as aulas sem sufixo`, () => {
+      const list = lessonsForSuffix(suf);
+      expect(list.length).toBeGreaterThan(10);
+      expect(list.some((l) => l.code === '050')).toBe(true);
+      expect(list.every((l) => l.suffix === '' || l.suffix === suf)).toBe(true);
+      expect(() => cleanSyllabus({ modules: list.map((l) => ({ title: l.title, description: '', topics: l.topics })) })).not.toThrow();
+    });
+  }
 });

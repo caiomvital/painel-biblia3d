@@ -4,7 +4,7 @@ export type SyllabusModuleInput = { title: string; description: string | null; t
 export function cleanSyllabus(body: unknown): SyllabusModuleInput[] {
   const list = (body as { modules?: unknown })?.modules;
   if (!Array.isArray(list)) throw new Error('Envie a lista de módulos.');
-  if (list.length > 40) throw new Error('No máximo 40 módulos.');
+  if (list.length > 80) throw new Error('No máximo 80 itens.');
   return list.map((raw, i) => {
     const m = raw as Record<string, unknown>;
     const title = String(m.title ?? '').trim();
