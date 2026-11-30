@@ -32,10 +32,10 @@ export function FooterNav({ view, onGo }: { view: View; onGo: (v: View) => void 
   const count = items.length + (showHome ? 1 : 0);
   return (
     <nav aria-label="Menu principal" data-testid="footer-nav"
-      className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#7d5cff]/60 bg-[#1b1550]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_18px_rgb(0_0_0/0.35)] backdrop-blur">
-      <ul className="mx-auto grid max-w-xl items-center gap-1.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
+      className={`fixed inset-x-0 bottom-0 z-30 border-t-2 border-[#7d5cff]/60 bg-[#1b1550]/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_18px_rgb(0_0_0/0.35)] backdrop-blur lg:inset-x-auto lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:rounded-3xl lg:border-2 lg:px-3 lg:pb-2 ${view === 'home' ? 'lg:hidden' : ''}`}>
+      <ul className="mx-auto grid max-w-xl items-center gap-1.5 lg:flex lg:max-w-none" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {items.map((it) => (
-          <li key={it.view} className="min-w-0">
+          <li key={it.view} className="min-w-0 lg:w-24">
             <button type="button" data-testid={it.testId} aria-label={it.label}
               onClick={() => { playSound('tap'); onGo(it.view); }}
               className="game-press block w-full rounded-2xl focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white">
@@ -45,7 +45,7 @@ export function FooterNav({ view, onGo }: { view: View; onGo: (v: View) => void 
           </li>
         ))}
         {showHome && (
-          <li className="min-w-0">
+          <li className="min-w-0 lg:w-24">
             <button type="button" data-testid="go-home" aria-label="Início" onClick={() => { playSound('tap'); onGo('home'); }}
               className="game-press flex aspect-[1.22/1] w-full items-center justify-center rounded-2xl border-2 border-[#7d5cff]/70 bg-gradient-to-b from-[#3a2f86] to-[#241d5c] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white">
               <LiveMascot bare size={3} label="" />
