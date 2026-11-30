@@ -104,6 +104,12 @@
   50% { filter: drop-shadow(0 0 0.9rem rgb(255 210 63 / 0.75)); }
 }
 .game-glow { animation: b3d-glow 1.8s ease-in-out infinite; }
+/* Texto que pulsa e brilha ("Clica e abre o baú"). */
+@keyframes b3d-glow-text {
+  0%, 100% { opacity: 0.8; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); filter: drop-shadow(0 0 0.8rem rgb(255 210 63 / 0.9)); }
+}
+.game-glow-text { animation: b3d-glow-text 1.6s ease-in-out infinite; }
 /* Pulinho para chamar a atenção (mascote da tela inicial). */
 @keyframes b3d-bounce {
   0%, 60%, 100% { transform: translateY(0); }
@@ -115,7 +121,7 @@
 @media (prefers-reduced-motion: reduce) {
   .game-bounce { animation: none; }
   .game-press, .game-press:active:not(:disabled) { transition: none; transform: none; }
-  .game-glow { animation: none; }
+  .game-glow, .game-glow-text { animation: none; }
 }
 
 /*
