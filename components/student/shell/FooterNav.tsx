@@ -13,11 +13,10 @@ const ITEMS: Item[] = [
   { view: 'learned', testId: 'nav-learned', label: 'O que aprendi', art: '/jornada/btn-aprendi.webp' },
   { view: 'games', testId: 'nav-games', label: 'Meus Jogos', art: '/jornada/btn-jogos.webp' },
   { view: 'auction', testId: 'nav-auction', label: 'Leilão', art: '/jornada/btn-leilao.webp' },
-  { view: 'parents', testId: 'nav-parents', label: 'Área dos pais' },
 ];
 
 function current(view: View): View {
-  if (view === 'syllabus') return 'parents';
+  if (view === 'parents' || view === 'syllabus') return 'learned';
   return view;
 }
 
@@ -31,7 +30,7 @@ export function FooterNav({ view, onGo }: { view: View; onGo: (v: View) => void 
   return (
     <nav aria-label="Menu principal" data-testid="footer-nav"
       className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-game-line bg-game-surface/95 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 shadow-[0_-6px_18px_rgb(0_0_0/0.35)] backdrop-blur">
-      <ul className={`mx-auto grid max-w-xl items-end gap-1.5 ${inItems ? 'grid-cols-5' : 'grid-cols-6'}`}>
+      <ul className={`mx-auto grid max-w-xl items-end gap-1.5 ${inItems ? 'grid-cols-4' : 'grid-cols-5'}`}>
         {!inItems && (
           <li className="min-w-0">
             <button type="button" data-testid="go-home" aria-label="Voltar para o início" onClick={() => { playSound('tap'); onGo('home'); }}

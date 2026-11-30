@@ -1,13 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Card } from '@/components/ui/game';
+import { Button, Card } from '@/components/ui/game';
 import type { KidsHomeData } from '../kids-api';
 import { LessonCard } from '../quests/LessonCard';
 
 /** "O que aprendi": só tem o que fazer quando o professor registrou conteúdo novo. */
-export function LearnedScreen({ home, onNotice, onError, onRefresh }: {
-  home: KidsHomeData; onNotice: (m: string) => void; onError: (m: string) => void; onRefresh: () => void;
+export function LearnedScreen({ home, onNotice, onError, onRefresh, onOpenParents }: {
+  home: KidsHomeData; onOpenParents: () => void; onNotice: (m: string) => void; onError: (m: string) => void; onRefresh: () => void;
 }) {
   const done = (m: string) => { onNotice(m); onRefresh(); };
   return (
@@ -18,6 +18,7 @@ export function LearnedScreen({ home, onNotice, onError, onRefresh }: {
       ) : (
         <Card as="div"><p className="text-game-ink-dim">Seu professor ainda não registrou nada novo. Quando ele registrar, esta tela abre para você.</p></Card>
       )}
+      <Button variant="ghost" className="w-full" onClick={onOpenParents} data-testid="learned-parents">👪 Área dos pais</Button>
     </div>
   );
 }
