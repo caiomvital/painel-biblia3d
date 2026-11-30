@@ -1,20 +1,48 @@
 import React from 'react';
-import { Button, GamepadIcon } from '@/components/ui/game';
+import { GamepadIcon } from '@/components/ui/game';
 import type { GameItem } from './api';
 import { GAMES_TEXT as T } from './copy';
 
 const COVERS = ['from-[#4a6fb0] to-[#243a5c]', 'from-[#2a82ee] to-[#1349a8]', 'from-[#1f9b46] to-[#0f672b]', 'from-[#f1700e] to-[#a8480a]', 'from-[#d6409f] to-[#7a1d5c]'];
 const hash = (s: string) => Array.from(s).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-export function GameCard({ game, onPlay, badge, action }: { game: GameItem; onPlay: (g: GameItem) => void; badge?: string; action?: React.ReactNode }) {
+/** Cinco estrelas. Com onRate o aluno toca para dar a nota; sem, só mostra a média. */
+function Stars({ rating, ratings, mine, onRate, title }: { rating: number; ratings: number; mine: number; onRate?: (n: number) => void; title: string }) {
+  const filled = mine > 0 ? mine : Math.round(rating);
   return (
-    <article data-testid={`game-card-${game.id}`} className="flex flex-col gap-2 rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-4">
-      <div aria-hidden="true" className={`hidden h-24 items-center justify-center rounded-game bg-gradient-to-br text-5xl text-white/90 lg:flex ${COVERS[hash(game.id) % COVERS.length]}`}><GamepadIcon /></div>
-      <h3 className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide">{game.title}</h3>
-      {game.description && <p className="flex-1 text-game-ink-dim">{game.description}</p>}
-      <p className="text-sm text-game-ink-dim">{badge ? `${badge} · ` : `Por ${game.authorName} · `}jogado {game.plays}x</p>
-      <Button size="lg" onClick={() => onPlay(game)} data-testid={`game-play-${game.id}`}>▶ {T.play}</Button>
-      {action}
+    <div className="flex items-center gap-1" data-testid="game-stars">
+      <div role={onRate ? 'group' : 'img'} aria-label={onRate ? `Dar estrelas ao jogo ${title}` : `Nota ${rating.toFixed(1)} de 5`} className="flex">
+        {[1, 2, 3, 4, 5].map((n) => {
+          const img = (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/jornada/j-estrela${n <= filled ? '' : '-off'}.webp`} alt="" draggable={false} className="size-7" />
+          );
+          return onRate
+            ? <button key={n} type="button" onClick={() => onRate(n)} aria-label={`${n} ${n === 1 ? 'estrela' : 'estrelas'}`} aria-pressed={mine === n} data-testid={`game-star-${n}`} className="game-press p-0.5 focus-visible:outline-3 focus-visible:outline-white">{img}</button>
+            : <span key={n} className="p-0.5">{img}</span>;
+        })}
+      </div>
+      {ratings > 0 && <span className="text-sm text-white/70">({ratings})</span>}
+    </div>
+  );
+}
+
+export function GameCard({ game, onPlay, onRate, badge, action }: { game: GameItem; onPlay: (g: GameItem) => void; onRate?: (g: GameItem, stars: number) => void; badge?: string; action?: React.ReactNode }) {
+  return (
+    <article data-testid={`game-card-${game.id}`} className="flex gap-3 rounded-[1.5rem] border-[3px] border-[#7c4dff] bg-gradient-to-b from-[#2b2a82] to-[#1c1b5e] p-3 shadow-[0_0_18px_rgb(124_77_255/0.3)]">
+      <div aria-hidden="true" className={`grid size-20 shrink-0 text-4xl sm:size-24 sm:text-5xl place-items-center self-center rounded-2xl bg-gradient-to-br text-white/90 ${COVERS[hash(game.id) % COVERS.length]}`}><GamepadIcon /></div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 border-l-2 border-[#4b43b8] pl-3">
+        <h3 className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide">{game.title}</h3>
+        {game.description && <p className="flex-1 text-base leading-snug text-white/80">{game.description}</p>}
+        <p className="text-sm text-white/60">{badge ? `${badge} · ` : `Por ${game.authorName} · `}jogado {game.plays}x</p>
+        <button type="button" onClick={() => onPlay(game)} data-testid={`game-play-${game.id}`} aria-label={`${T.play}: ${game.title}`}
+          className="game-press w-full max-w-[16rem] focus-visible:outline-3 focus-visible:outline-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jornada/j-jogar.webp" alt="" draggable={false} className="w-full" />
+        </button>
+        <Stars rating={game.rating ?? 0} ratings={game.ratings ?? 0} mine={game.myStars ?? 0} title={game.title} onRate={onRate ? (n) => onRate(game, n) : undefined} />
+        {action}
+      </div>
     </article>
   );
 }

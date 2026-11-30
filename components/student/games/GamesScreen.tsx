@@ -7,11 +7,24 @@ import { GAMES_TEXT as T } from './copy';
 import { GameCard } from './GameCard';
 import { GamePlayer } from './GamePlayer';
 
-export function GamesScreen() {
+export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
   const [games, setGames] = useState<GameItem[] | null>(null);
   const [mine, setMine] = useState<MyGame[]>([]);
   const [playing, setPlaying] = useState<GameItem | null>(null);
   const [error, setError] = useState('');
+  const [chosen, setChosen] = useState<'mine' | 'top' | null>(null);
+  const [notice, setNotice] = useState('');
+  const rate = useCallback(async (g: GameItem, stars: number) => {
+    try {
+      const r = await gamesCall(`/api/games/${g.id}/rate`, 'POST', { stars });
+      setNotice(r.gave ? `Obrigado! Você ganhou 2 pontos e o dono do jogo ganhou 10.` : 'Sua nota foi atualizada.');
+      setTimeout(() => setNotice(''), 4000);
+      if (r.gave) onRefresh?.();
+      setGames((cur) => cur && cur.map((x) => x.id === g.id ? { ...x, myStars: stars, rating: r.rating, ratings: r.ratings } : x));
+    } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível dar a estrela.'); }
+  }, [onRefresh]);
+  const tab = chosen ?? (mine.length > 0 ? 'mine' : 'top');
+  const setTab = setChosen;
 
   const load = useCallback(async () => {
     try {
@@ -28,32 +41,44 @@ export function GamesScreen() {
   return (
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]" data-testid="games-screen">
     <div className="min-w-0 space-y-4">
-      <div>
-        <h1 className="font-[family-name:var(--font-game-title)] text-3xl tracking-wide lg:text-4xl">{T.title}</h1>
-        <p className="text-game-ink-dim">{T.intro}</p>
-      </div>
+      <header className="flex flex-col items-center">
+        <h1 className="w-[min(100%,24rem)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jornada/j-faixa.webp" alt={T.title} draggable={false} className="w-full drop-shadow-[0_0_14px_rgb(124_77_255/0.6)]" />
+        </h1>
+      </header>
       {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
+
+      {notice && <div role="status" data-testid="games-notice" className="rounded-game border-2 border-game-primary bg-game-surface p-3 font-semibold">{notice}</div>}
 
       {!games && <p role="status" className="py-8 text-center text-game-ink-dim">{T.loading}</p>}
 
-      {mine.length > 0 && (
-        <section aria-label={T.mine} data-testid="my-games" className="space-y-3">
-          <h2 className="font-[family-name:var(--font-game-title)] text-2xl tracking-wide">{T.mine}</h2>
-          <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {mine.map((m) => (
-              <GameCard key={m.id} game={{ id: m.id, title: m.title, description: m.description, authorName: 'você', plays: m.plays }}
-                onPlay={setPlaying} badge="🌎 No ar" />
-            ))}
-          </div>
+      {games && (
+        <div role="group" aria-label="Quais jogos" className="grid grid-cols-2 gap-2">
+          {([['mine', 'Meus Jogos'], ['top', 'Mais Votados']] as const).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className="game-press relative focus-visible:outline-3 focus-visible:outline-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/jornada/j-aba-${tab === k ? 'on' : 'off'}.webp`} alt="" draggable={false} className="w-full" />
+              <span className={`absolute inset-0 grid place-items-center px-3 text-lg font-bold ${tab === k ? 'text-[#3a2300]' : 'text-white [text-shadow:0_2px_0_rgb(10_10_60/0.6)]'}`}>{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {games && tab === 'mine' && mine.length > 0 && (
+        <section aria-label={T.mine} data-testid="my-games" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {mine.map((m) => (
+            <GameCard key={m.id} game={{ id: m.id, title: m.title, description: m.description, authorName: 'você', plays: m.plays, rating: m.rating, ratings: m.ratings }}
+              onPlay={setPlaying} badge="🌎 No ar" />
+          ))}
         </section>
       )}
 
-      {games && (games.length > 0 || mine.length === 0) && (
+      {games && tab === 'top' && (
         <section aria-label={T.others} className="space-y-3">
-          {mine.length > 0 && <h2 className="font-[family-name:var(--font-game-title)] text-2xl tracking-wide">{T.others}</h2>}
           {games.length === 0 && <p className="py-8 text-center text-game-ink-dim">{T.empty}</p>}
           <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {games.map((g) => <GameCard key={g.id} game={g} onPlay={setPlaying} />)}
+            {[...games].sort((x, y) => (y.rating ?? 0) - (x.rating ?? 0) || (y.ratings ?? 0) - (x.ratings ?? 0) || y.plays - x.plays).map((g) => <GameCard key={g.id} game={g} onPlay={setPlaying} onRate={rate} />)}
           </div>
         </section>
       )}

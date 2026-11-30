@@ -164,6 +164,7 @@ model Profile {
 
 model Student {
   id                 String   @id @default(cuid())
+  gameRatings        GameRating[]
   userId             String   @unique
   registrationNumber String   @unique // Matrícula
   currentXp          Int      @default(0)
@@ -865,8 +866,26 @@ model Game {
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
+  ratings         GameRating[]
+
   @@index([status])
   @@index([authorUserId])
+}
+
+/// Estrelas (1 a 5) que um aluno dá ao jogo de um colega. Uma por aluno e por jogo; dá para trocar a nota.
+model GameRating {
+  id        String   @id @default(cuid())
+  gameId    String
+  studentId String
+  stars     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  game    Game    @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([gameId, studentId])
+  @@index([gameId])
 }
 
 enum LiveQuizStatus {
