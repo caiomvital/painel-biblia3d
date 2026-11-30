@@ -175,7 +175,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {
-    screen = <ThemesScreen home={home} onBack={() => go('profile')} onPreviewEffect={() => setBurst((b) => b + 1)} />;
+    screen = <ThemesScreen home={home} onBack={() => go('profile')} />;
   } else if (view === 'wardrobe') {
     screen = <WardrobeScreen onBack={() => go('profile')} onSaved={reload} />;
   } else if (view === 'profile') {

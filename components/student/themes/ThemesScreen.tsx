@@ -1,8 +1,8 @@
 'use client';
 import React from 'react';
-import { Button, Card, useGameSound } from '@/components/ui/game';
+import { Button, Card } from '@/components/ui/game';
 import { useUserPreferences } from '@/components/layout/UserPreferences';
-import { ACHIEVEMENT_SOUNDS, LEVEL_EFFECTS, THEMES, isThemeUnlocked, type ThemeDef } from '@/lib/game-themes';
+import { THEMES, isThemeUnlocked, type ThemeDef } from '@/lib/game-themes';
 import { COSMETICS } from '@/lib/cosmetics';
 import type { KidsHomeData } from '../kids-api';
 import { ThemeScene } from './scenes';
@@ -13,9 +13,8 @@ const SECTIONS: { title: string; hint: string; match: (t: ThemeDef) => boolean }
   { title: 'Temas para desbloquear', hint: 'Suba de nível para abrir.', match: (t) => t.group === 'desbloqueavel' },
 ];
 
-export function ThemesScreen({ home, onBack, onPreviewEffect }: { home: KidsHomeData; onBack: () => void; onPreviewEffect: () => void }) {
+export function ThemesScreen({ home, onBack }: { home: KidsHomeData; onBack: () => void }) {
   const { preferences, ready, saving, save, error } = useUserPreferences();
-  const { play } = useGameSound();
   const apply = (patch: Partial<typeof preferences>) => void save({ ...preferences, ...patch }).catch(() => undefined);
 
   return (
@@ -51,22 +50,6 @@ export function ThemesScreen({ home, onBack, onPreviewEffect }: { home: KidsHome
           </ul>
         </Card>
       ))}
-
-      <Card title="Ao subir de nível">
-        <div role="group" aria-label="Efeito ao subir de nível" className="flex flex-wrap gap-2">
-          {LEVEL_EFFECTS.map((e) => (
-            <Button key={e.id} variant={preferences.levelEffect === e.id ? 'primary' : 'ghost'} aria-pressed={preferences.levelEffect === e.id}
-              disabled={!ready || saving} onClick={() => apply({ levelEffect: e.id })}>{e.emoji} {e.name}</Button>
-          ))}
-        </div>
-        <div role="group" aria-label="Som da conquista" className="mt-4 flex flex-wrap gap-2">
-          {ACHIEVEMENT_SOUNDS.map((s) => (
-            <Button key={s.id} variant={preferences.achievementSound === s.id ? 'primary' : 'ghost'} aria-pressed={preferences.achievementSound === s.id}
-              disabled={!ready || saving} onClick={() => { apply({ achievementSound: s.id }); play(s.id === 'classico' ? 'levelUp' : s.id === 'sino' ? 'sino' : 'fanfarra'); }}>🔔 {s.name}</Button>
-          ))}
-        </div>
-        <Button className="mt-4" variant="secondary" onClick={onPreviewEffect}>Ver o efeito agora</Button>
-      </Card>
     </div>
   );
 }
