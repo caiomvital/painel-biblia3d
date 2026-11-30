@@ -176,20 +176,21 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit,
     const fb = feedback[step];
     const right = !!fb && fb.chosen === fb.correctIndex;
     return (
-      <Card title={kind === 'daily' ? 'Desafio do dia' : 'Desafio da semana'} data-testid={`quiz-${kind}`}>
+      <section aria-label={kind === 'daily' ? 'Desafio do dia' : 'Desafio da semana'} data-testid={`quiz-${kind}`}
+        className="rounded-[1.75rem] border-[3px] border-[#7c4dff] bg-gradient-to-b from-[#2b2a82] to-[#1c1b5e] p-3 shadow-[0_0_24px_rgb(124_77_255/0.35)]">
         {step === 0 && !fb && <DaviTutor text={DAVI_QUIZ_INTRO} mood="feliz" className="mb-3" />}
         {step === 0 && !fb && (
           <p className="mb-3 text-sm text-game-ink-dim">
             Ganhe pontos e fichas: {POINTS_WRONG} ponto por responder, {POINTS_CORRECT} por acertar e {POINTS_COMPLETE} por concluir!
           </p>
         )}
-        <p className="mb-1 text-sm font-semibold text-game-ink-dim">Pergunta {step + 1} de {quiz.total}</p>
+        <span className="mb-1 inline-block rounded-full border-2 border-[#b79bff] bg-gradient-to-b from-[#8d5cf0] to-[#5a2fc4] px-3 py-0.5 text-sm font-bold text-white">Pergunta {step + 1}</span>
         <fieldset key={q.id} className="space-y-2" disabled={!!fb || checking}>
-          <legend className="mb-2 text-lg font-semibold">{q.text}</legend>
+          <legend className="mb-2 text-lg font-bold">{q.text}</legend>
           {q.options.map((opt, oi) => {
             const state = !fb ? undefined : oi === fb.correctIndex ? 'right' : oi === fb.chosen ? 'wrong' : 'other';
             return (
-              <OptionTile key={oi} type="radio" name={`${kind}-q${step}`} checked={answers[step] === oi} state={state}
+              <OptionTile key={oi} look="quiz" type="radio" name={`${kind}-q${step}`} checked={answers[step] === oi} state={state}
                 onChange={() => void answer(oi)}>{opt}</OptionTile>
             );
           })}
@@ -205,7 +206,7 @@ export function QuizPlayer({ kind, emptyText, onDone, onError, onReward, onExit,
             <Button size="lg" className="w-full" disabled={sending} onClick={() => void send()}>{sending ? 'Enviando…' : 'Tentar de novo'}</Button>
           </div>
         )}
-      </Card>
+      </section>
     );
   }
   return null;

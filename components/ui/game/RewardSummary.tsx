@@ -112,7 +112,7 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
       aria-labelledby="reward-summary-title"
       data-testid="reward-summary"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-[70] overflow-y-auto bg-[linear-gradient(160deg,#2a2f9e_0%,#4b2a9e_55%,#2b1a6e_100%)] font-[family-name:var(--font-game-body)] text-game-ink"
+      className="fixed inset-0 z-[70] overflow-y-auto bg-[radial-gradient(ellipse_at_50%_15%,#2d3fb0_0%,#16206b_45%,#0c1240_100%)] font-[family-name:var(--font-game-body)] text-game-ink"
     >
       {/* padrão sutil de ícones (decorativo) */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 grid grid-cols-5 content-around justify-items-center gap-y-10 text-4xl text-white opacity-[0.07] sm:grid-cols-8">
@@ -133,13 +133,13 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
 
       <div className="absolute right-3 top-3 z-10"><SoundToggle /></div>
 
-      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center gap-4 px-4 pt-14 [@media(max-height:760px)]:gap-2">
+      <div className="relative mx-auto flex min-h-full w-full max-w-md flex-col items-center gap-4 px-4 pt-12 [@media(max-height:900px)]:gap-2 [@media(max-height:900px)]:pt-10">
         <motion.h1
           id="reward-summary-title"
           initial={reduce ? false : { scale: 0.3, opacity: 0, rotate: -6 }}
           animate={{ scale: 1, opacity: 1, rotate: 0 }}
           transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 14 }}
-          className={`text-center font-[family-name:var(--font-game-title)] text-5xl leading-none text-game-primary min-[420px]:text-6xl [@media(max-height:760px)]:!text-4xl ${OUTLINE}`}
+          className={`text-center font-[family-name:var(--font-game-title)] text-5xl leading-none text-white min-[420px]:text-6xl [@media(max-height:900px)]:!text-4xl ${OUTLINE}`}
         >
           {title}
         </motion.h1>
@@ -147,9 +147,9 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
 
         <div className="flex items-center gap-3">
           {/* o mascote acompanha a altura da tela: grande, médio ou pequeno */}
-          <span className="hidden [@media(min-height:761px)]:block"><LiveMascot size={6} cheering={!reduce} label="" /></span>
-          <span className="hidden [@media(min-height:621px)_and_(max-height:760px)]:block"><LiveMascot size={4} cheering={!reduce} label="" /></span>
-          <span className="hidden [@media(max-height:620px)]:block"><LiveMascot size={3} cheering={!reduce} label="" /></span>
+          <span className="hidden [@media(min-height:901px)]:block"><LiveMascot bare size={6} cheering={!reduce} label="" /></span>
+          <span className="hidden [@media(min-height:701px)_and_(max-height:900px)]:block"><LiveMascot bare size={4} cheering={!reduce} label="" /></span>
+          <span className="hidden [@media(max-height:700px)]:block"><LiveMascot bare size={3} cheering={!reduce} label="" /></span>
           {typeof xp === 'number' && (
             <motion.div
               initial={reduce ? false : { scale: 0, opacity: 0 }}
@@ -167,13 +167,13 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
         </div>
 
         {levelUp ? (
-          <p role="status" className="rounded-full border-2 border-game-primary bg-game-surface px-5 py-2 text-xl font-bold text-game-primary">
+          <p role="status" className="rounded-full border-2 border-[#ffb02e] bg-gradient-to-b from-[#7a3d0a] to-[#4d2504] px-5 py-2 text-center text-lg font-bold text-[#ffd76a]">
             Subiu de nível! Agora você é nível {levelUp}
           </p>
         ) : null}
         {progress && <XPBar value={progress.value} max={progress.max} className="w-full max-w-xs" />}
 
-        {tutorSlot && <div className="w-full [@media(max-height:620px)]:hidden">{tutorSlot}</div>}
+        {tutorSlot && <div className="w-full [@media(max-height:700px)]:hidden">{tutorSlot}</div>}
 
         <ul className="w-full space-y-2">
           {items.map((it, i) => (
@@ -182,10 +182,10 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
               initial={reduce ? false : { x: -40, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               transition={reduce ? { duration: 0 } : { delay: rowsStart + i * step, type: 'spring', stiffness: 320, damping: 24 }}
-              className="relative flex min-h-14 items-center gap-3 rounded-full border-2 border-game-line bg-game-surface/90 px-4 py-2 [@media(max-height:760px)]:min-h-11 [@media(max-height:760px)]:py-1"
+              className="relative flex min-h-14 items-center gap-3 rounded-full border-2 border-[#8a6bff] [@media(max-height:900px)]:min-h-11 bg-gradient-to-b from-[#4a3fc4] to-[#2c2490] px-4 py-2 shadow-[0_0_14px_rgb(124_77_255/0.35)] [@media(max-height:760px)]:min-h-11 [@media(max-height:760px)]:py-1"
             >
               <span className="text-2xl text-game-primary">{it.icon}</span>
-              <span className="flex-1 text-lg font-semibold leading-tight">
+              <span className="flex-1 text-base font-semibold leading-tight">
                 {it.label}
                 {typeof it.count === 'number' && <span className="ml-1 text-game-ink-dim">×{it.count}</span>}
               </span>
@@ -205,15 +205,16 @@ export function RewardSummary({ title, subtitle, xp, items, totalCoins, onContin
           initial={reduce ? false : { y: -120, rotate: 0, opacity: 0 }}
           animate={{ y: 0, rotate: -3, opacity: 1 }}
           transition={reduce ? { duration: 0 } : { delay: totalDelay, type: 'spring', stiffness: 260, damping: 12 }}
-          className="relative flex items-center gap-3 rounded-game border-4 border-game-coin-deep bg-game-primary px-6 py-3 text-game-ink-on-light shadow-lg [@media(max-height:760px)]:py-1.5"
+          className="relative aspect-[490/134] w-[min(100%,19rem)] [@media(max-height:760px)]:w-[15rem]"
           data-testid="reward-total"
         >
-          <span className="font-[family-name:var(--font-game-title)] text-xl">TOTAL</span>
-          <span className="flex items-center gap-1 font-[family-name:var(--font-game-title)] text-4xl leading-none">
+          {/* botão do mockup (o número foi apagado da imagem e é escrito aqui) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jornada/d-total.webp" alt="" draggable={false} className="absolute inset-0 size-full drop-shadow-[0_0_18px_rgb(255_190_40/0.6)]" />
+          <span className="absolute left-[47%] top-0 flex h-full w-[27%] items-center justify-center font-[family-name:var(--font-game-title)] text-[2.1rem] leading-none text-[#1a1a4a] [@media(max-height:760px)]:text-3xl">
             <CountUp value={totalCoins} delay={totalDelay + 0.2} reduce={reduce} prefix="+" />
-            <CoinIcon />
           </span>
-          <span className="sr-only">fichas no total</span>
+          <span className="sr-only">TOTAL, fichas no total</span>
           <CoinRise count={7} delay={totalDelay + 0.2} />
         </motion.div>}
 
