@@ -191,7 +191,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   return (
     <MotionConfig reducedMotion="user">
       <MascotLookProvider value={home?.mascotLook ?? {}}>
-      <div className={`${view === 'home' ? 'min-h-dvh pb-2 max-lg:h-dvh max-lg:overflow-hidden max-lg:overscroll-none' : 'min-h-dvh pb-24'} font-[family-name:var(--font-game-body)] text-lg text-game-ink ${hasScene(preferences.theme) ? 'relative z-10' : 'bg-game-bg'}`} data-testid="student-shell">
+      <div className={`${view === 'home' ? 'min-h-dvh pb-24 max-lg:h-dvh max-lg:overflow-hidden max-lg:overscroll-none' : 'min-h-dvh pb-24'} font-[family-name:var(--font-game-body)] text-lg text-game-ink ${hasScene(preferences.theme) ? 'relative z-10' : 'bg-game-bg'}`} data-testid="student-shell">
         <ThemeBackdrop themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <ThemeApplier themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <LevelEffect effect={preferences.levelEffect} burst={burst} />
@@ -212,7 +212,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           {screen}
           {home && <EasterFooter onOpen={() => setLevelOpen(true)} />}
         </div></main>
-        {home && view !== 'home' && !(view === 'quests' && quizPlaying) && (
+        {home && !(view === 'quests' && quizPlaying) && (
           <FooterNav view={view} onGo={go} />
         )}
         {summary && (
