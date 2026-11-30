@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Button, CoinIcon, ItemIcon, LiveMascot, RewardSummary, StarIcon, useGameSound } from '@/components/ui/game';
+import { Button, ItemIcon, LiveMascot, RewardSummary, StarIcon, useGameSound } from '@/components/ui/game';
 import { kidsCall } from '../kids-api';
 
 export type OpenedChest = {
@@ -11,7 +11,7 @@ export type OpenedChest = {
   duplicateCoins: number;
 };
 
-/** Desenho próprio do baú (SVG). A tampa abre; com movimento reduzido só troca de estado. */
+/** Desenho próprio do baú (SVG), no estilo do Diógenes: tampa redonda brilhante, faixas douradas e fechadura. A tampa abre; com movimento reduzido só troca de estado. */
 export function ChestArt({ open, shaking, reduce, width = '13rem', height = '11.4rem' }: { open: boolean; shaking: boolean; reduce: boolean; width?: string; height?: string }) {
   return (
     <motion.svg
@@ -19,17 +19,23 @@ export function ChestArt({ open, shaking, reduce, width = '13rem', height = '11.
       animate={reduce || !shaking ? { rotate: 0, x: 0 } : { rotate: [0, -5, 5, -6, 6, -3, 3, 0], x: [0, -4, 4, -4, 4, -2, 2, 0] }}
       transition={{ duration: 0.9 }}
     >
-      <ellipse cx="80" cy="130" rx="58" ry="8" fill="#000" opacity="0.25" />
-      {open && <circle cx="80" cy="60" r="46" fill="#ffd23f" opacity="0.35" />}
-      <rect x="22" y="62" width="116" height="64" rx="10" fill="#8a4b1d" stroke="#15123a" strokeWidth="5" />
-      <rect x="22" y="84" width="116" height="10" fill="#c27d00" />
-      <g style={{ transformOrigin: '22px 62px', transform: open ? 'rotate(-62deg)' : 'rotate(0deg)', transition: reduce ? 'none' : 'transform 0.45s cubic-bezier(.3,1.6,.5,1)' }}>
-        <path d="M22 62a58 36 0 0 1 116 0Z" fill="#a85d24" stroke="#15123a" strokeWidth="5" strokeLinejoin="round" />
-        <path d="M22 62h116" stroke="#c27d00" strokeWidth="8" />
+      <defs>
+        <linearGradient id="cb-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d9721f" /><stop offset="1" stopColor="#8f3f12" /></linearGradient>
+        <linearGradient id="cb-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f0912f" /><stop offset="1" stopColor="#c0601a" /></linearGradient>
+        <linearGradient id="cb-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe36b" /><stop offset="1" stopColor="#f5a912" /></linearGradient>
+      </defs>
+      <ellipse cx="80" cy="130" rx="62" ry="8" fill="#a259ff" opacity="0.45" />
+      {open && <circle cx="80" cy="62" r="52" fill="#ffd23f" opacity="0.4" />}
+      <rect x="18" y="66" width="124" height="58" rx="14" fill="url(#cb-body)" stroke="#2a1160" strokeWidth="5" />
+      <rect x="18" y="92" width="124" height="12" fill="url(#cb-gold)" stroke="#2a1160" strokeWidth="2.5" />
+      <rect x="18" y="66" width="124" height="12" fill="url(#cb-gold)" stroke="#2a1160" strokeWidth="2.5" />
+      <g style={{ transformOrigin: '18px 66px', transform: open ? 'rotate(-62deg)' : 'rotate(0deg)', transition: reduce ? 'none' : 'transform 0.45s cubic-bezier(.3,1.6,.5,1)' }}>
+        <path d="M18 66C18 30 46 12 80 12s62 18 62 54Z" fill="url(#cb-lid)" stroke="#2a1160" strokeWidth="5" strokeLinejoin="round" />
+        <path d="M34 54C38 38 54 26 72 24" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity="0.45" />
       </g>
-      <rect x="68" y="72" width="24" height="28" rx="6" fill="#ffd23f" stroke="#15123a" strokeWidth="4" />
-      <circle cx="80" cy="83" r="3.6" fill="#15123a" />
-      <rect x="78" y="86" width="4" height="9" rx="2" fill="#15123a" />
+      <rect x="64" y="72" width="32" height="36" rx="9" fill="url(#cb-gold)" stroke="#2a1160" strokeWidth="4.5" />
+      <circle cx="80" cy="86" r="5" fill="#2a1160" />
+      <path d="M77.5 88h5l1.5 13h-8Z" fill="#2a1160" />
     </motion.svg>
   );
 }
@@ -82,14 +88,24 @@ export function ChestOpening({ chestId, label, onClose }: { chestId: string; lab
   }
 
   const opening = phase === 'opening' || phase === 'result';
+  const isOpen = phase === 'result' || (phase === 'opening' && !!result);
+  const shaking = phase === 'opening' && !result;
   return (
     <div role="dialog" aria-modal="true" aria-label="Abrir baú" data-testid="chest-opening"
-      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[linear-gradient(160deg,#2a2f9e_0%,#4b2a9e_55%,#2b1a6e_100%)] px-4 py-10 text-center font-[family-name:var(--font-game-body)] text-game-ink">
-      <p className="text-xl font-semibold">{label}</p>
-      <LiveMascot size={5} cheering={opening && !reduce} />
-      <ChestArt open={phase === 'result' || (phase === 'opening' && !!result)} shaking={phase === 'opening' && !result} reduce={reduce} />
+      className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-3 overflow-hidden bg-[radial-gradient(ellipse_at_50%_55%,#5a2bb8_0%,#2c2a9a_45%,#15145e_100%)] px-4 py-8 text-center font-[family-name:var(--font-game-body)] text-game-ink">
+      <p className="font-[family-name:var(--font-game-title)] text-3xl tracking-wide [text-shadow:0_3px_0_rgb(20_10_80/0.7),0_0_18px_rgb(255_255_255/0.35)]">{label}</p>
+      {/* o robô flutua em cima do baú; o baú também flutua e brilha */}
+      <motion.div animate={reduce ? undefined : { y: [0, -8, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} className="-mb-6 z-10">
+        <LiveMascot bare size={5} cheering={opening && !reduce} />
+      </motion.div>
+      <motion.button ref={btn} type="button" aria-label="Abrir baú" disabled={phase !== 'ready'} onClick={open}
+        animate={reduce || phase !== 'ready' ? undefined : { y: [0, -12, 0] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
+        className="relative rounded-full focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-default">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-[-18%] rounded-full bg-[radial-gradient(circle,rgb(255_210_63/0.55)_0%,rgb(255_160_40/0.2)_45%,transparent_70%)]" />
+        <span className="relative block"><ChestArt open={isOpen} shaking={shaking} reduce={reduce} width="min(78vw,19rem)" height="min(68vw,16.6rem)" /></span>
+      </motion.button>
       {phase === 'opening' ? <p role="status" className="text-2xl font-bold">Abrindo…</p> : (
-        <Button ref={btn} size="lg" variant="primary" icon={<CoinIcon />} onClick={open} className="min-h-16 w-full max-w-xs text-2xl">Abrir baú</Button>
+        <p aria-hidden="true" className={`font-[family-name:var(--font-game-title)] text-3xl tracking-wide text-white [text-shadow:0_0_14px_rgb(255_210_63/0.9),0_3px_0_rgb(20_10_80/0.7)] ${reduce ? '' : 'game-glow-text'}`}>Clica e abre o baú</p>
       )}
       {error && <p role="alert" className="max-w-xs rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</p>}
       {phase === 'ready' && <Button variant="ghost" onClick={() => onClose(openedRef.current)}>Agora não</Button>}
