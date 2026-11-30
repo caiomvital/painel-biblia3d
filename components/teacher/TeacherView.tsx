@@ -5,6 +5,7 @@ import { TeacherKids } from "./TeacherKids";
 import { TeacherRollCall } from "./TeacherRollCall";
 import { TeacherClasses } from "./TeacherClasses";
 import { TeacherLive } from "./TeacherLive";
+import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 
 /** Área do professor (v1): poucas tarefas, cada uma num botão grande. */
@@ -16,6 +17,7 @@ const areas = [
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula" },
   { id: "Jogos", icon: "🎮", hint: "Publique um jogo" },
   { id: "Turmas", icon: "🗓️", hint: "Dias e horários" },
+  { id: "Conteúdo", icon: "📚", hint: "Conteúdo programático" },
 ] as const;
 type Area = (typeof areas)[number]["id"];
 
@@ -72,7 +74,7 @@ export function TeacherView() {
         )}
       </header>
 
-      <nav aria-label="Área do professor" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
+      <nav aria-label="Área do professor" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {areas.map((a) => (
           <button
             key={a.id}
@@ -102,6 +104,7 @@ export function TeacherView() {
       {area === "Quiz ao vivo" && <TeacherLive />}
       {area === "Jogos" && <TeacherKids section="jogos" />}
       {area === "Turmas" && <TeacherClasses classes={data.classes} onSaved={load} />}
+      {area === "Conteúdo" && <SyllabusManager />}
     </section>
   );
 }

@@ -10,7 +10,7 @@ import { ThemeBackdrop } from './themes/ThemeBackdrop';
 import { hasScene } from './themes/scenes';
 import { ThemesScreen } from './themes/ThemesScreen';
 import {
-  Button, Card, CheckIcon, CoinIcon, HUD, HomeIcon, LiveMascot, MoreIcon, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, useGameSound,
+  Button, Card, CheckIcon, CoinIcon, HUD, LiveMascot, MoreIcon, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, useGameSound,
 } from '@/components/ui/game';
 import { levelProgress } from '@/lib/level';
 import { createTapCounter, levelTitle, nextLevelTitle } from '@/lib/easter-eggs';
@@ -36,6 +36,8 @@ import { DayScreen } from './shell/DayScreen';
 import { LearnedScreen } from './shell/LearnedScreen';
 import { EventsScreen } from './shell/EventsScreen';
 import { RankingScreen } from './shell/RankingScreen';
+import { FooterNav } from './shell/FooterNav';
+import { ParentsScreen, SyllabusScreen } from './shell/ParentsScreen';
 import { playSound } from '@/components/ui/game/sound-store';
 import { parentTab, viewFromPanelTarget, type View } from './shell/views';
 
@@ -172,6 +174,10 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
     screen = <GamesScreen onRefresh={reload} />;
   } else if (view === 'events') {
     screen = <EventsScreen />;
+  } else if (view === 'parents') {
+    screen = <ParentsScreen onBack={() => go('home')} onOpenSyllabus={() => go('syllabus')} />;
+  } else if (view === 'syllabus') {
+    screen = <SyllabusScreen onBack={() => go('parents')} />;
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {
@@ -207,12 +213,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           {home && <EasterFooter onOpen={() => setLevelOpen(true)} />}
         </div></main>
         {home && view !== 'home' && !(view === 'quests' && quizPlaying) && (
-          <button type="button" data-testid="go-home" aria-label="Voltar para o início"
-            onClick={() => { playSound('tap'); go('home'); }}
-            style={{ backgroundImage: 'linear-gradient(180deg,#ffd54a 0%,#ffa400 100%)', borderColor: '#fff2b8', ['--btn-edge' as string]: '#b36b00' }}
-            className="game-btn game-press fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-30 flex size-16 items-center justify-center rounded-full border-2 text-[#3b2200] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white [&_svg]:size-8">
-            <HomeIcon />
-          </button>
+          <FooterNav view={view} onGo={go} />
         )}
         {summary && (
           <RewardSummary title={summary.title} subtitle={summary.subtitle} xp={summary.xp} totalCoins={summary.totalCoins}
