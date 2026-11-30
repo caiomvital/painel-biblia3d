@@ -169,7 +169,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'live') {
     screen = <LiveQuizScreen onBack={() => go('home')} />;
   } else if (view === 'games') {
-    screen = <GamesScreen />;
+    screen = <GamesScreen onRefresh={reload} />;
   } else if (view === 'events') {
     screen = <EventsScreen />;
   } else if (view === 'ranking') {

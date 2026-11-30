@@ -94,6 +94,7 @@ async function login(page: Page, project: string) {
 }
 const play = async (page: Page, id: string) => {
   await page.getByTestId("home-games").click();
+  if (!(await page.getByTestId(`game-play-${id}`).isVisible().catch(() => false))) await page.getByRole("button", { name: "Mais Votados" }).click();
   await page.getByTestId(`game-play-${id}`).click();
 };
 

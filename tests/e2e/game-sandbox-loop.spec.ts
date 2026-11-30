@@ -43,6 +43,7 @@ test("sonda: laço infinito num jogo", async ({ browser }, info) => {
   try {
     await login(page, info.project.name);
     await page.getByTestId("home-games").click();
+    if (!(await page.getByTestId(`game-play-${id}`).isVisible().catch(() => false))) await page.getByRole("button", { name: "Mais Votados" }).click();
     await page.getByTestId(`game-play-${id}`).click();
     await expect(page.frameLocator("iframe").locator("#alive")).toBeVisible({ timeout: 60_000 }); // jogo carregado (a 1ª abertura compila a rota)
     await page.waitForTimeout(2_000); // o laço começa 600 ms depois de abrir

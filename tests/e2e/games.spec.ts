@@ -21,10 +21,18 @@ async function login(page: Page, project: string) {
   expect((await response).status()).toBe(200);
 }
 
+const openTopIfNeeded = async (page: Page, id: string) => {
+  // "Meus Jogos" abre primeiro quando o aluno tem jogo; os jogos dos colegas ficam em "Mais Votados".
+  const play = page.getByTestId(`game-play-${id}`);
+  if (!(await play.isVisible().catch(() => false))) await page.getByRole("button", { name: "Mais Votados" }).click();
+  await play.click();
+};
 const ui = {
   openGamesTab: (page: Page) => page.getByTestId("home-games").click(),
+  /** A aba "Mais Votados" tem os jogos dos colegas (a aba "Meus Jogos" abre primeiro quando o aluno tem jogo). */
+  openTop: (page: Page) => page.getByRole("button", { name: "Mais Votados" }).click(),
   card: (page: Page, gameId: string) => page.getByTestId(`game-card-${gameId}`),
-  play: (page: Page, gameId: string) => page.getByTestId(`game-play-${gameId}`).click(),
+  play: (page: Page, gameId: string) => openTopIfNeeded(page, gameId),
   back: (page: Page) => page.getByRole("button", { name: "Voltar", exact: true }).click(),
 };
 
@@ -67,6 +75,7 @@ test("lista só jogos aprovados, autor só pelo primeiro nome", async ({ page },
   const x = fixtures(info.project.name);
   await login(page, info.project.name);
   await ui.openGamesTab(page);
+  await page.getByRole("button", { name: "Mais Votados" }).click();
   await expect(page.getByRole("heading", { name: x.approved.title, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: x.byClassmate.title, exact: true })).toBeVisible();
   await expect(page.getByText(x.theirs.title)).toHaveCount(0); // pendente de outro aluno não aparece
