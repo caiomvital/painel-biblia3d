@@ -165,7 +165,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'day') {
     screen = <DayScreen home={home} onGo={go} onNotice={setNotice} onError={setError} onRefresh={reload} />;
   } else if (view === 'learned') {
-    screen = <LearnedScreen home={home} onNotice={setNotice} onError={setError} onRefresh={reload} />;
+    screen = <LearnedScreen home={home} onNotice={setNotice} onError={setError} onRefresh={reload} onOpenParents={() => go('parents')} />;
   } else if (view === 'auction') {
     screen = <AuctionScreen home={home} onRefresh={reload} />;
   } else if (view === 'live') {
@@ -175,7 +175,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'events') {
     screen = <EventsScreen />;
   } else if (view === 'parents') {
-    screen = <ParentsScreen onBack={() => go('home')} onOpenSyllabus={() => go('syllabus')} />;
+    screen = <ParentsScreen onBack={() => go('learned')} onOpenSyllabus={() => go('syllabus')} />;
   } else if (view === 'syllabus') {
     screen = <SyllabusScreen onBack={() => go('parents')} />;
   } else if (view === 'ranking') {
@@ -195,7 +195,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
         <ThemeBackdrop themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <ThemeApplier themeId={preferences.theme} look={home?.mascotLook ?? {}} />
         <LevelEffect effect={preferences.levelEffect} burst={burst} />
-        <HUD wide coins={home?.coins.available ?? 0} points={home?.points ?? 0} actions={<>
+        <HUD wide name={home?.firstName} coins={home?.coins.available ?? 0} points={home?.points ?? 0} actions={<>
           {home && (
             <Button variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="Meus dados e mais" data-testid="home-menu" className="relative size-9! sm:size-10!">
               <MoreIcon />
