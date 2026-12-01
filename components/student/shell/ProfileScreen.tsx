@@ -8,8 +8,8 @@ import { InstallAppCard } from './InstallAppCard';
 import { setAvatar, useAvatar, type AvatarKind } from '../avatar';
 
 const AVATARS: { kind: AvatarKind; label: string; img: string | null }[] = [
-  { kind: 'menina', label: 'Menina', img: '/ui/avatar-menina.webp' },
-  { kind: 'menino', label: 'Menino', img: '/ui/avatar-menino.webp' },
+  { kind: 'menina', label: 'Menina', img: '/ui/avatar-menina-v2.webp' },
+  { kind: 'menino', label: 'Menino', img: '/ui/avatar-menino-v2.webp' },
   { kind: 'lofi', label: MASCOT_NAME, img: null },
 ];
 
