@@ -10,7 +10,7 @@ import { ThemeBackdrop } from './themes/ThemeBackdrop';
 import { hasScene } from './themes/scenes';
 import { ThemesScreen } from './themes/ThemesScreen';
 import {
-  Button, Card, CheckIcon, CoinIcon, HUD, LiveMascot, MoreIcon, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, useGameSound,
+  Button, Card, CheckIcon, CoinIcon, HUD, LiveMascot, MascotLookProvider, RewardPop, RewardSummary, StarIcon, TrophyIcon, useGameSound,
 } from '@/components/ui/game';
 import { levelProgress } from '@/lib/level';
 import { createTapCounter, levelTitle, nextLevelTitle } from '@/lib/easter-eggs';
@@ -197,10 +197,11 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
         <LevelEffect effect={preferences.levelEffect} burst={burst} />
         <HUD wide name={home?.firstName} coins={home?.coins.available ?? 0} points={home?.points ?? 0} actions={<>
           {home && (
-            <Button variant="ghost" size="icon" onClick={() => setMenuOpen(true)} aria-label="Meus dados e mais" data-testid="home-menu" className="relative size-9! sm:size-10!">
-              <MoreIcon />
+            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Meus dados e mais" data-testid="home-menu" className="game-press relative size-12 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white sm:size-14">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/ui/engrenagem.webp" alt="" draggable={false} className="size-full object-contain" />
               {unread ? <span className="absolute -right-1 -top-1 size-4 rounded-full bg-game-danger" aria-hidden /> : null}
-            </Button>
+            </button>
           )}
         </>}
           onProfile={home ? () => go('profile') : undefined} profileActive={parentTab(view) === 'profile'} />

@@ -11,8 +11,11 @@ export function OptionTile({ type, name, checked, onChange, children, state, loo
   if (look === 'quiz') {
     // Botão azul do mockup (imagem esticada nas laterais); certa = verde, errada = vermelha (mudando o tom da imagem).
     const filter = state === 'right' ? 'hue-rotate(-70deg) saturate(0.85) brightness(0.95)' : state === 'wrong' ? 'hue-rotate(150deg) saturate(0.85) brightness(1.05)' : state === 'other' ? 'grayscale(0.6) brightness(0.7)' : undefined;
+    // Altura fixa: a arte do botão não pode esticar (senão a bolinha vira oval). Texto longo diminui a letra para caber.
+    const len = typeof children === 'string' ? children.length : 0;
+    const size = len <= 52 ? 'text-lg' : len <= 70 ? 'text-base' : len <= 96 ? 'text-sm' : 'text-xs';
     return (
-      <label className="relative flex min-h-14 cursor-pointer items-center py-1 pl-[4.4rem] pr-[2rem] text-lg font-bold text-white focus-within:outline-3 focus-within:outline-white">
+      <label className={`relative flex h-[3.75rem] cursor-pointer items-center py-1 pl-[4.4rem] pr-[2rem] ${size} font-bold text-white focus-within:outline-3 focus-within:outline-white`}>
         <input type={type} name={name} checked={checked} onChange={onChange} className="peer sr-only" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 border-solid" style={{ borderWidth: '0 2rem 0 4.4rem', borderImage: 'url(/jornada/d-resposta.webp) 0 50 0 110 fill stretch', filter }} />
         <span aria-hidden="true" className="pointer-events-none absolute left-[1.65rem] top-1/2 grid size-[2.35rem] -translate-y-1/2 place-items-center rounded-full text-lg leading-none">

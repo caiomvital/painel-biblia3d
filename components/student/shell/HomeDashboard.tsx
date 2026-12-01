@@ -54,7 +54,7 @@ export function HomeDashboard({ home, celebrate, onGo, chest, children }: {
             onClick={() => onGo('quests')} glow={quizPending} done={home.quiz.completedToday} />
           <JourneyButton grid art="/jornada/btn-aprendi.webp" testId="home-learned" tone="orange" title="O que aprendi"
             hint={!home.lesson ? 'Esperando o professor registrar a aula' : `Hoje na aula: ${home.lesson.topics.slice(0, 3).join(' · ')}${lessonOpen ? '. Conte para nós!' : ''}`}
-            onClick={() => onGo('learned')} disabled={!home.lesson} glow={lessonOpen} done={!!home.lesson?.done} />
+            onClick={() => onGo('learned')} glow={lessonOpen} done={!!home.lesson?.done} />
           <JourneyButton grid art="/jornada/btn-jogos.webp" testId="home-games" tone="blue" title="Meus Jogos" hint="Jogue e crie o seu"
             onClick={() => onGo('games')} />
           <JourneyButton grid art="/jornada/btn-leilao.webp" testId="home-auction-corner" tone="green" title="Leilão" hint="Dê lances com as suas fichas"
