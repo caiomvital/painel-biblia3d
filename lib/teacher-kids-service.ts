@@ -67,7 +67,7 @@ export async function getTeacherKids(userId: string) {
       count: ratingAgg._count,
       comments: ratingList.map((r) => ({ score: r.score, comment: r.comment as string })),
     },
-    reports: reports.map((r) => ({ id: r.id, className: r.class.name, day: r.day, topics: r.topics, answered: r._count.checks })),
+    reports: reports.map((r) => ({ id: r.id, className: r.class.name, day: r.day, title: r.title, topics: r.topics, answered: r._count.checks })),
     questions: questions.map((q) => ({
       id: q.id, text: q.text, options: q.options, correctIndex: q.correctIndex, status: q.status, topic: q.topic, classId: q.classId,
       className: q.classId ? classNames.get(q.classId) ?? null : null,
@@ -75,7 +75,7 @@ export async function getTeacherKids(userId: string) {
   };
 }
 
-export async function saveLessonReport(userId: string, input: { classId?: unknown; day?: unknown; topics?: unknown }) {
+export async function saveLessonReport(userId: string, input: { classId?: unknown; day?: unknown; topics?: unknown; title?: unknown }) {
   const teacher = await teacherOf(userId);
   const cls = await ownClass(teacher.id, input.classId);
   const day = typeof input.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.day) ? input.day : brazilDay();
@@ -85,14 +85,15 @@ export async function saveLessonReport(userId: string, input: { classId?: unknow
     .map((t) => String(t).trim().replace(/\s+/g, ' ')).filter(Boolean);
   if (lines.length < 1 || lines.length > 10) throw new Error('Informe de 1 a 10 tópicos, um por linha.');
   if (lines.some((t) => t.length > 120)) throw new Error('Cada tópico pode ter no máximo 120 caracteres.');
+  const title = typeof input.title === 'string' ? input.title.trim().replace(/\s+/g, ' ').slice(0, 80) || null : null;
   const existing = await prisma.lessonReport.findUnique({ where: { classId_day: { classId: cls.id, day } } });
   if (existing && existing.teacherId !== teacher.id) throw new Error('Esta aula já foi registrada por outro professor.');
   if (existing && (await prisma.lessonCheck.count({ where: { reportId: existing.id } })) > 0) {
     throw new Error('Os alunos já responderam esta aula; não dá mais para alterar os tópicos.');
   }
   const report = existing
-    ? await prisma.lessonReport.update({ where: { id: existing.id }, data: { topics: lines } })
-    : await prisma.lessonReport.create({ data: { classId: cls.id, teacherId: teacher.id, day, topics: lines } });
+    ? await prisma.lessonReport.update({ where: { id: existing.id }, data: { topics: lines, title } })
+    : await prisma.lessonReport.create({ data: { classId: cls.id, teacherId: teacher.id, day, title, topics: lines } });
   const awarded = await awardTeacher(teacher.id, TEACHER_POINTS_REPORT, `Aula registrada (${cls.name}, ${day})`, `REPORT_${report.id}`);
   return { reportId: report.id, awarded: awarded ? TEACHER_POINTS_REPORT : 0 };
 }

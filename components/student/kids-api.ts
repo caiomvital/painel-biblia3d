@@ -16,7 +16,7 @@ export type KidsHomeData = {
   rankAcademia: Rank;
   quiz: QuizSummary;
   weekly: QuizSummary;
-  lesson: { reportId: string; day: string; topics: string[]; done: boolean; checked: number[]; pointsAwarded: number } | null;
+  lesson: { reportId: string; day: string; title: string | null; topics: string[]; done: boolean; checked: number[]; pointsAwarded: number } | null;
   rating: { teacherName: string; done: boolean; score: number | null } | null;
   googleReviewUrl: string | null;
 };
