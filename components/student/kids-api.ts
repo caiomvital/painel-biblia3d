@@ -4,6 +4,8 @@ export type KidsHomeData = {
   firstName: string;
   /** Visual equipado do Lofi (códigos do catálogo). */
   mascotLook: import('@/lib/mascot-look').MascotLook;
+  /** Carinha do topo escolhida pelo aluno; null = ainda não escolheu. */
+  avatar: 'menina' | 'menino' | 'lofi' | null;
   points: number;
   level: number;
   coins: { balance: number; reserved: number; available: number };

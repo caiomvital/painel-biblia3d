@@ -32,8 +32,6 @@ export default defineConfig({
     baseURL,
     trace: "on",
     screenshot: "only-on-failure",
-    // A tela "Quem é você?" (primeiro acesso do aluno) cobriria o painel: os testes já chegam com o avatar escolhido.
-    storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: "b3d:avatar", value: "lofi" }] }] },
     launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
       : {},

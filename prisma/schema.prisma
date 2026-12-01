@@ -198,6 +198,8 @@ model Student {
   items             StudentItem[]
   /// Visual equipado do Lofi ({color, accessory, background, frame} = códigos de CosmeticItem). Validado no servidor.
   mascotLook        Json                   @default("{}")
+  /// Carinha do topo escolhida pelo aluno: menina, menino ou lofi. Nulo = ainda não escolheu.
+  avatar            String?
   /// Cadastro novo aguardando a equipe revisar e liberar o acesso (alunos antigos ficam false e entram direto).
   accessPending     Boolean                @default(false)
 

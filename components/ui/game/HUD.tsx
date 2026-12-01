@@ -32,7 +32,7 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
   const avatar = useAvatar();
   const pct = Math.max(0, Math.min(100, Math.round((xpIntoLevel / Math.max(1, xpForLevel)) * 100)));
   const who = (<>
-    <img src="/ui/topo-placa.webp" alt="" draggable={false} className="absolute inset-y-0 left-[3.1rem] h-full w-[calc(100%-3.1rem)] object-fill" />
+    <img src="/ui/topo-placa-v2.webp" alt="" draggable={false} className="absolute inset-y-0 left-[3.1rem] h-full w-[calc(100%-3.1rem)] object-fill" />
     <span className="absolute left-0 top-0 z-10 grid h-full aspect-square place-items-center overflow-hidden rounded-[0.9rem]" aria-hidden="true">
       {avatar === 'lofi' ? (
         <span className="grid size-full place-items-center rounded-[0.9rem] border-2 border-[#59c8ff] bg-[#bfe9ff]"><LiveMascot bare size={2} label="" /></span>

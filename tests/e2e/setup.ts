@@ -42,6 +42,7 @@ export default async function setup() {
                       create: {
                         id: `${f[role]}_profile`,
                         registrationNumber: f[role],
+                        avatar: "lofi", // os testes não passam pela tela "Escolha seu Avatar"
                       },
                     },
                   }),
