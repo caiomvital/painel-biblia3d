@@ -127,7 +127,7 @@ async function lessonForStudent(studentId: string, classId: string | null) {
   if (!report) return null;
   const check = report.checks[0];
   return {
-    reportId: report.id, day: report.day, topics: report.topics,
+    reportId: report.id, day: report.day, title: report.title, topics: report.topics,
     done: !!check, checked: check?.checked ?? [], pointsAwarded: check?.pointsAwarded ?? 0,
   };
 }

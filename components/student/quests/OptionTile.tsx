@@ -6,8 +6,20 @@ export function OptionTile({ type, name, checked, onChange, children, state, loo
   /** Depois de conferir: a certa fica verde, a errada escolhida fica vermelha. */
   state?: 'right' | 'wrong' | 'other';
   /** 'quiz' = botão azul arredondado do Desafio (arte do mockup). */
-  look?: 'quiz';
+  look?: 'quiz' | 'lesson';
 }) {
+  if (look === 'lesson') {
+    // Barra azul do desenho "Minha aula": o texto à esquerda e a caixinha de marcar à direita.
+    const len = typeof children === 'string' ? children.length : 0;
+    const size = len <= 40 ? 'text-base' : len <= 70 ? 'text-sm' : 'text-xs';
+    return (
+      <label className={`relative flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 border-[#8fd0ff] bg-gradient-to-b from-[#3fa2ff] to-[#1d58df] py-2 pl-4 pr-3 ${size} font-bold leading-tight text-white shadow-[0_3px_0_#123a9a,0_0_10px_rgb(63_162_255/0.45)] focus-within:outline-3 focus-within:outline-white`}>
+        <input type={type} name={name} checked={checked} onChange={onChange} className="peer sr-only" />
+        <span className="min-w-0 flex-1 text-left [text-shadow:0_2px_0_rgb(10_30_110/0.7)]">{children}</span>
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-lg border-2 border-[#4a2ab0] bg-white text-lg leading-none text-[#12994a] shadow-inner">{checked ? '✔' : ''}</span>
+      </label>
+    );
+  }
   if (look === 'quiz') {
     // Botão azul do mockup (imagem esticada nas laterais); certa = verde, errada = vermelha (mudando o tom da imagem).
     const filter = state === 'right' ? 'hue-rotate(-70deg) saturate(0.85) brightness(0.95)' : state === 'wrong' ? 'hue-rotate(150deg) saturate(0.85) brightness(1.05)' : state === 'other' ? 'grayscale(0.6) brightness(0.7)' : undefined;

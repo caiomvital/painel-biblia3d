@@ -8,7 +8,7 @@ type Data = {
   points: number; rank: { position: number; total: number }; today: string;
   rules: { report: number; question: number };
   rating: { average: number | null; count: number; comments: { score: number; comment: string }[] };
-  reports: { id: string; className: string; day: string; topics: string[]; answered: number }[];
+  reports: { id: string; className: string; day: string; title: string | null; topics: string[]; answered: number }[];
   questions: { id: string; text: string; options: string[]; correctIndex: number; status: string; topic: string | null; classId: string | null; className: string | null }[];
 };
 
@@ -114,6 +114,7 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
   const [topicFilter, setTopicFilter] = useState("");
   const [repClass, setRepClass] = useState("");
   const [repTopics, setRepTopics] = useState("");
+  const [repTitle, setRepTitle] = useState("");
 
   const load = useCallback(async () => {
     try { setData(await call("/api/teacher/kids")); setError(""); }
@@ -125,7 +126,7 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
     setBusy(true); setError(""); setNotice("");
     try {
       const r = await call("/api/teacher/kids", "POST", payload);
-      setNotice(ok(r)); setFormKey((k) => k + 1); await load();
+      setNotice(ok(r)); setFormKey((k) => k + 1); setRepTopics(""); setRepTitle(""); await load();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
 
@@ -148,22 +149,24 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
         <p className="text-xs text-slate-400">Um tópico por linha (até 10). Pode cadastrar a aula antes: as crianças só veem na data da aula, como checklist para marcar o que aprenderam.</p>
         <form key={`r${formKey}`} className="space-y-3" onSubmit={(e) => {
           e.preventDefault(); const f = new FormData(e.currentTarget);
-          submit({ action: "report", classId: f.get("classId"), day: f.get("day"), topics: String(f.get("topics") ?? "").split("\n") },
+          submit({ action: "report", classId: f.get("classId"), day: f.get("day"), topics: String(f.get("topics") ?? "").split("\n"), title: repTitle },
             (r) => r.awarded ? `Aula registrada! Você ganhou ${r.awarded} ponto(s).` : "Aula atualizada.");
         }}>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-xs text-slate-300">Turma
-              <select name="classId" required disabled={noClass} className={field} value={repClass || data.classes[0]?.id || ""} onChange={(e) => { setRepClass(e.target.value); setRepTopics(""); }}>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+              <select name="classId" required disabled={noClass} className={field} value={repClass || data.classes[0]?.id || ""} onChange={(e) => { setRepClass(e.target.value); setRepTopics(""); setRepTitle(""); }}>{data.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
             <label className="text-xs text-slate-300">Data da aula
               <input name="day" type="date" defaultValue={data.today} className={field} /></label>
           </div>
           {(data.syllabus[repClass || data.classes[0]?.id || ""] ?? []).length > 0 && (
             <label className="block text-xs text-slate-300">Aula do conteúdo programático (preenche os tópicos)
-              <select data-testid="report-lesson" className={field} defaultValue="" onChange={(e) => { const it = (data.syllabus[repClass || data.classes[0]?.id || ""] ?? [])[Number(e.target.value)]; if (it) setRepTopics(it.topics.slice(0, 10).join("\n")); }}>
+              <select data-testid="report-lesson" className={field} defaultValue="" onChange={(e) => { const it = (data.syllabus[repClass || data.classes[0]?.id || ""] ?? [])[Number(e.target.value)]; if (it) { setRepTopics(it.topics.slice(0, 10).join("\n")); setRepTitle(it.title); } }}>
                 <option value="">Escolha a aula...</option>
                 {(data.syllabus[repClass || data.classes[0]?.id || ""] ?? []).map((it, i) => <option key={i} value={i}>{it.title}</option>)}
               </select></label>
           )}
+          <label className="block text-xs text-slate-300">Nome da aula (aparece para o aluno)
+            <input name="title" maxLength={80} value={repTitle} onChange={(e) => setRepTitle(e.target.value)} placeholder="Ex.: Criação de Sites" className={field} /></label>
           <label className="block text-xs text-slate-300">Tópicos
             <textarea name="topics" required rows={5} value={repTopics} onChange={(e) => setRepTopics(e.target.value)} placeholder={"O que é uma inteligência artificial\nComo fazer um bom pedido (prompt)\nCriamos um objeto 3D"} className={field} /></label>
           <button type="submit" disabled={busy || noClass} className={button}>Registrar aula</button>
