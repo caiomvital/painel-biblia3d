@@ -37,6 +37,7 @@ import { LearnedScreen } from './shell/LearnedScreen';
 import { EventsScreen } from './shell/EventsScreen';
 import { RankingScreen } from './shell/RankingScreen';
 import { FooterNav } from './shell/FooterNav';
+import { AvatarWelcome } from './shell/AvatarWelcome';
 import { ParentsScreen, SyllabusScreen } from './shell/ParentsScreen';
 import { playSound } from '@/components/ui/game/sound-store';
 import { parentTab, viewFromPanelTarget, type View } from './shell/views';
@@ -205,6 +206,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           )}
         </>}
           onProfile={home ? () => go('profile') : undefined} profileActive={parentTab(view) === 'profile'} />
+        {home && <AvatarWelcome />}
         <RewardPop reward={reward} onDone={() => setReward(null)} />
         <Migalhas home={home} view={view} />
         <main className="mx-auto max-w-3xl space-y-4 px-4 py-4 lg:max-w-none lg:px-8 lg:py-6"><div className={`mx-auto w-full space-y-4 ${view === 'home' || view === 'games' || view === 'auction' ? 'max-w-7xl' : 'max-w-4xl'}`}>

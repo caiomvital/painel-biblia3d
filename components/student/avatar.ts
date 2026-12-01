@@ -11,6 +11,11 @@ function read(): AvatarKind {
 export function useAvatar(): AvatarKind {
   return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; }, read, () => 'lofi');
 }
+/** Já escolheu o avatar neste aparelho? (No servidor responde "sim", para a tela de escolha só aparecer no navegador.) */
+export function useAvatarChosen(): boolean {
+  return useSyncExternalStore((cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; },
+    () => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } }, () => true);
+}
 export function setAvatar(kind: AvatarKind) {
   try { localStorage.setItem(KEY, kind); } catch { /* sem armazenamento: vale só nesta tela */ }
   listeners.forEach((l) => l());
