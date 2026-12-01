@@ -46,7 +46,7 @@ const ICONS = { star: <StarIcon />, coin: <CoinIcon />, check: <CheckIcon />, tr
 
 export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) => {
   const [view, setView] = useState<View>('home');
-  const [quizPlaying, setQuizPlaying] = useState(false);
+  const [, setQuizPlaying] = useState(false);
   const [reward, setReward] = useState<{ id: number; amount: number } | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [notice, setNotice] = useState('');
@@ -215,7 +215,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           {screen}
           {home && <EasterFooter onOpen={() => setLevelOpen(true)} />}
         </div></main>
-        {home && !(view === 'quests' && quizPlaying) && (
+        {home && (
           <FooterNav view={view} onGo={go} />
         )}
         {summary && (
