@@ -178,6 +178,7 @@ export async function getKidsHome(studentId: string) {
     name: student.user.name,
     firstName: student.user.name.split(' ')[0],
     mascotLook: parseLook(student.mascotLook),
+    avatar: student.avatar === 'menina' || student.avatar === 'menino' || student.avatar === 'lofi' ? student.avatar : null,
     points: student.currentXp,
     level: levelFromXp(student.currentXp),
     // saldo de fichas (campo novo, aditivo): total, reservado em lances ativos e disponível para gastar
@@ -241,6 +242,13 @@ function parseBirthDate(value: unknown): Date | null {
   return date;
 }
 export { parseBirthDate };
+
+/** Guarda a carinha do topo (menina, menino ou lofi). */
+export async function saveAvatar(studentId: string, avatar: unknown) {
+  if (avatar !== 'menina' && avatar !== 'menino' && avatar !== 'lofi') throw new Error('Escolha menina, menino ou Lofi.');
+  await prisma.student.update({ where: { id: studentId }, data: { avatar } });
+  return { avatar };
+}
 
 export async function saveKidsProfile(studentId: string, input: { birthDate?: unknown; guardianName?: unknown }) {
   const birth = parseBirthDate(input.birthDate);
