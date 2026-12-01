@@ -6,6 +6,8 @@ import { awardPoints } from '@/lib/kids-service';
 /** Quem dá a estrela ganha 2 pontos; o dono do jogo ganha 10. Cada aluno rende isso uma vez por jogo (trocar a nota não paga de novo). Só XP, sem fichas. */
 const RATER_POINTS = 2;
 const OWNER_POINTS = 10;
+/** Depois de votar num jogo, o aluno só pode mudar a nota depois de 7 dias. */
+const VOTE_LOCK_MS = 7 * 86_400_000;
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -18,6 +20,15 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   if (!game || game.status !== 'APPROVED' || !game.isPublic) return NextResponse.json({ error: 'Este jogo não está disponível.' }, { status: 404 });
   if (game.authorStudentId === session.studentId) return NextResponse.json({ error: 'Você não pode dar estrela ao seu próprio jogo.' }, { status: 403 });
   const studentId = session.studentId;
+  // Um voto por jogo a cada 7 dias: a nota só pode ser trocada depois disso.
+  const previous = await prisma.gameRating.findUnique({ where: { gameId_studentId: { gameId: id, studentId } }, select: { updatedAt: true } });
+  if (previous) {
+    const left = previous.updatedAt.getTime() + VOTE_LOCK_MS - Date.now();
+    if (left > 0) {
+      const days = Math.ceil(left / 86_400_000);
+      return NextResponse.json({ error: `Você já votou neste jogo. Dá para mudar a nota em ${days} ${days === 1 ? 'dia' : 'dias'}.` }, { status: 429 });
+    }
+  }
   await prisma.gameRating.upsert({
     where: { gameId_studentId: { gameId: id, studentId } },
     create: { gameId: id, studentId, stars }, update: { stars },
