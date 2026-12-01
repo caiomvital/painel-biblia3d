@@ -44,7 +44,7 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
       <header className="flex flex-col items-center">
         <h1 className="w-[min(100%,24rem)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jornada/j-faixa.webp" alt={T.title} draggable={false} className="w-full drop-shadow-[0_0_14px_rgb(124_77_255/0.6)]" />
+          <img src="/jornada/j-faixa.webp" alt={T.title} draggable={false} className="[mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent)] w-full drop-shadow-[0_0_14px_rgb(124_77_255/0.6)]" />
         </h1>
       </header>
       {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
