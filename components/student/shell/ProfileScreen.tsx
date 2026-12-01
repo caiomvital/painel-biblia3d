@@ -36,13 +36,12 @@ export function ProfileScreen({ home, onGo, onLogout }: { home: KidsHomeData; on
         <p className="text-game-ink-dim">Escolha a carinha que aparece no topo.</p>
         <div role="radiogroup" aria-label="Avatar" className="mt-3 grid grid-cols-3 gap-2">
           {AVATARS.map((a) => (
-            <button key={a.kind} type="button" role="radio" aria-checked={avatar === a.kind} data-testid={`avatar-${a.kind}`} onClick={() => setAvatar(a.kind)}
-              className={`game-press flex flex-col items-center gap-1 rounded-2xl border-2 p-2 font-bold ${avatar === a.kind ? 'border-[#ffd54a] bg-[#ffd54a]/15' : 'border-game-line bg-game-surface-2'}`}>
+            <button key={a.kind} type="button" role="radio" aria-label={a.label} aria-checked={avatar === a.kind} data-testid={`avatar-${a.kind}`} onClick={() => setAvatar(a.kind)}
+              className={`game-press flex items-center justify-center rounded-2xl border-2 p-2 ${avatar === a.kind ? 'border-[#ffd54a] bg-[#ffd54a]/15' : 'border-game-line bg-game-surface-2'}`}>
               {a.img ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={a.img} alt="" draggable={false} className="size-16 object-contain" />
               ) : <Mascot size={3.5} />}
-              {a.label}
             </button>
           ))}
         </div>

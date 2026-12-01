@@ -74,6 +74,18 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
         </section>
       )}
 
+      {games && tab === 'mine' && mine.length === 0 && (
+        <section aria-label="Seus jogos" data-testid="my-games-empty" className="rounded-[1.75rem] border-2 border-[#8d5cf0] bg-gradient-to-b from-[#2a2170] to-[#1d1654] px-4 py-8 text-center shadow-[0_0_18px_rgb(124_77_255/0.45)]">
+          <p aria-hidden="true" className="text-3xl">🎮 ⭐ 🚀</p>
+          <p aria-label="Seus jogos vão ficar aqui!" className="mt-2 flex flex-wrap justify-center gap-x-3 font-[family-name:var(--font-game-title)] text-4xl italic leading-tight tracking-wide [text-shadow:0_3px_0_rgb(10_10_60/0.85)] sm:text-5xl">
+            {([['Seus', '#ff6bb5'], ['jogos', '#ffd54a'], ['vão', '#5ee6a8'], ['ficar', '#59c8ff'], ['aqui!', '#c9a2ff']] as const).map(([w, c], i) => (
+              <span key={w} aria-hidden="true" style={{ color: c }} className={i % 2 ? 'inline-block -rotate-2' : 'inline-block rotate-2'}>{w}</span>
+            ))}
+          </p>
+          <p aria-hidden="true" className="mt-2 text-3xl">✨ 🏆 ✨</p>
+        </section>
+      )}
+
       {games && tab === 'top' && (
         <section aria-label={T.others} className="space-y-3">
           {games.length === 0 && <p className="py-8 text-center text-game-ink-dim">{T.empty}</p>}
