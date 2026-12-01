@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { LiveMascot, MASCOT_NAME } from '@/components/ui/game';
 import type { KidsHomeData } from '../kids-api';
 import { QuizPlayer } from '../quests/QuizPlayer';
 import type { RewardSummaryData } from '@/lib/reward-summary';
@@ -14,10 +13,9 @@ export function ChallengeScreen({ home, onError, onRefresh, onReward, onExit, on
   return (
     <div className="space-y-4" data-testid="challenge-screen">
       <header className="flex flex-col items-center">
-        <LiveMascot bare size={4} cheering label={`${MASCOT_NAME}, o robô`} />
-        <h1 className="-mt-3 w-[min(100%,22rem)]">
+        <h1 className="w-[min(100%,22rem)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/jornada/d-faixa.webp" alt="Desafio" draggable={false} className="w-full drop-shadow-[0_0_14px_rgb(124_77_255/0.6)]" />
+          <img src="/jornada/d-faixa.webp" alt="Desafio" draggable={false} className="[mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent)] w-full drop-shadow-[0_0_14px_rgb(124_77_255/0.6)]" />
         </h1>
       </header>
       <div role="group" aria-label="Qual desafio" className="flex gap-2">

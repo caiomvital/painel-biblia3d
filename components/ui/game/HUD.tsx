@@ -41,11 +41,11 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
       )}
     </span>
     <span className="relative z-10 ml-[4.1rem] flex min-w-0 flex-col justify-center text-left leading-tight">
-      {name && <span className="block max-w-[7rem] truncate font-[family-name:var(--font-game-title)] text-base sm:max-w-[12rem] sm:text-lg">{name}</span>}
+      {name && <span className="block max-w-[5.5rem] truncate font-[family-name:var(--font-game-title)] text-base min-[400px]:max-w-[7rem] sm:max-w-[12rem] sm:text-lg">{name}</span>}
       <span className="flex items-center gap-1 text-sm font-bold text-[#ffd54a]"><TrophyIcon width="1em" height="1em" /><AnimatedNumber value={points} /></span>
     </span>
   </>);
-  const box = 'relative flex h-14 min-w-[10.5rem] items-center pr-4 sm:h-16 sm:min-w-[13rem]';
+  const box = 'relative flex h-14 min-w-[9rem] items-center pr-3 sm:h-16 sm:min-w-[13rem] sm:pr-4';
   return (
     <header className={`sticky top-0 z-30 border-b-2 border-game-line bg-game-bg/95 px-3 py-1.5 backdrop-blur sm:py-2 ${className}`}>
       <div className={`mx-auto flex ${wide ? 'max-w-3xl lg:max-w-7xl' : 'max-w-3xl'} flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap sm:gap-x-3`}>
@@ -70,7 +70,7 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
           </div>
         </div>
 
-        <div className="relative ml-auto flex h-12 w-[7.5rem] shrink-0 items-center sm:ml-0 sm:h-14 sm:w-[9rem]" aria-label={`${coins} fichas`} data-easter="coin">
+        <div className="relative ml-auto flex h-12 w-[6.5rem] shrink-0 items-center sm:ml-0 sm:h-14 sm:w-[9rem]" aria-label={`${coins} fichas`} data-easter="coin">
           <img src="/ui/pilula-fichas.webp" alt="" draggable={false} className="absolute inset-0 size-full object-fill" />
           <AnimatedNumber value={coins} className="relative ml-[3rem] font-[family-name:var(--font-game-title)] text-lg sm:text-xl" />
         </div>
