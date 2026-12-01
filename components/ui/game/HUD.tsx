@@ -37,7 +37,7 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
       {avatar === 'lofi' ? (
         <span className="grid size-full place-items-center rounded-[0.9rem] border-2 border-[#59c8ff] bg-[#bfe9ff]"><LiveMascot bare size={2} label="" /></span>
       ) : (
-        <img src={`/ui/avatar-${avatar}.webp`} alt="" draggable={false} className="size-full object-contain" />
+        <img src={`/ui/avatar-${avatar}-v2.webp`} alt="" draggable={false} className="size-full object-contain" />
       )}
     </span>
     <span className="relative z-10 ml-[4.1rem] flex min-w-0 flex-col justify-center text-left leading-tight">
