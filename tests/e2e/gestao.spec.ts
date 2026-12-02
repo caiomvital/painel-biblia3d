@@ -25,7 +25,7 @@ test.afterAll(async () => {
 test("direção cria uma temporada de leilão pela tela e valida os dados", async ({ page }, info) => {
   const title = `Temporada e2e ${info.project.name}`;
   await directorLogin(page, info.project.name);
-  await page.getByRole("navigation", { name: "Áreas do diretor" }).getByRole("button", { name: "Gamificação e Leilões", exact: true }).click();
+  await page.getByRole("navigation", { name: "Áreas do diretor" }).getByRole("button", { name: "Leilão", exact: true }).click();
   const box = page.getByTestId("new-season");
   await box.evaluate((el) => { (el as HTMLDetailsElement).open = true; });
   await box.locator('input[name="title"]').fill(title);
