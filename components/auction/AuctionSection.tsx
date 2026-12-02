@@ -10,7 +10,7 @@ import { MyBidsList } from '@/components/student/auction/MyBidsList';
 import { Statement } from '@/components/student/auction/Statement';
 import { WinCelebration } from '@/components/student/auction/WinCelebration';
 import { WindowNotice, type BidWindow } from '@/components/student/auction/WindowNotice';
-import { AUCTION_TEXT as T, howLines } from '@/components/student/auction/copy';
+import { AUCTION_TEXT as T } from '@/components/student/auction/copy';
 import { Faixa } from '@/components/student/shell/Faixa';
 
 export interface AuctionItem {
@@ -26,6 +26,9 @@ export interface AuctionItem {
   isMyHighestBid: boolean;
   totalBids: number;
   endsInSeconds: number;
+  /** Quando abre para lances (ISO) e quantos segundos faltam; 0 = já abriu. */
+  startsAt?: string;
+  opensInSeconds?: number;
   marketValue: string;
   isFeatured?: boolean;
   status?: string;
@@ -101,8 +104,12 @@ export const AuctionSection: React.FC<AuctionSectionProps> = ({
   const [biddingSuccess, setBiddingSuccess] = useState<string | null>(null);
   const [bidError, setBidError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<AuctionView>('lots');
-  const [showHow, setShowHow] = useState(false);
   const [bidWindow, setBidWindow] = useState<BidWindow | null>(null);
+  // Só há prêmio "em breve" (nenhum aberto): o aviso diz em que dia o leilão abre.
+  const upcoming = items.filter((i) => (i.opensInSeconds ?? 0) > 0 && i.startsAt).sort((a, b) => (a.startsAt! < b.startsAt! ? -1 : 1));
+  const opensOn = upcoming.length > 0 && upcoming.length === items.length
+    ? new Date(upcoming[0].startsAt!).toLocaleDateString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: '2-digit', year: '2-digit' })
+    : undefined;
   const [myBids, setMyBids] = useState<StudentAuctionItemBidSummary[]>([]);
   const [coinTransactions, setCoinTransactions] = useState<StudentCoinTransactionItem[]>([]);
 
@@ -298,7 +305,7 @@ export const AuctionSection: React.FC<AuctionSectionProps> = ({
         <p className="sr-only">{T.intro}</p>
       </div>
 
-      <div className="lg:col-start-1"><WindowNotice window={bidWindow} /></div>
+      <div className="lg:col-start-1"><WindowNotice window={bidWindow} opensOn={opensOn} /></div>
 
       <div className="lg:col-start-2 lg:row-span-4 lg:row-start-1">
         <BalanceBar available={studentCoins.availableCoins} reserved={studentCoins.reservedCoins} total={studentCoins.coinBalance} />
@@ -306,7 +313,7 @@ export const AuctionSection: React.FC<AuctionSectionProps> = ({
 
       <div className="hidden grid-cols-3 gap-3 lg:col-start-1 lg:grid" data-testid="auction-stats">
         {[
-          ['Prêmios abertos', items.filter((i) => i.endsInSeconds > 0).length],
+          ['Prêmios abertos', items.filter((i) => i.endsInSeconds > 0 && !i.opensInSeconds).length],
           ['Você está liderando', items.filter((i) => i.isMyHighestBid).length],
           ['Meus lances', myBids.length],
         ].map(([label, value]) => (
@@ -317,14 +324,6 @@ export const AuctionSection: React.FC<AuctionSectionProps> = ({
         ))}
       </div>
 
-      <div className="lg:col-start-1">
-        <Button variant="ghost" aria-expanded={showHow} aria-controls="auction-how" onClick={() => setShowHow((v) => !v)}>{T.howTitle}</Button>
-        {showHow && (
-          <ul id="auction-how" className="mt-2 list-disc space-y-1 rounded-game-lg bg-game-surface p-4 pl-8 text-game-ink-dim">
-            {howLines(bidWindow).map((line) => <li key={line}>{line}</li>)}
-          </ul>
-        )}
-      </div>
       </div>
 
       {notice && (
