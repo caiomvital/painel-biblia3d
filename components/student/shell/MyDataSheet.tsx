@@ -1,15 +1,38 @@
 'use client';
+/* eslint-disable @next/next/no-img-element */
 
 import React, { useEffect, useRef } from 'react';
-import { Button, TrophyIcon, BellIcon, CalendarIcon, SoundOffIcon, SoundOnIcon, useGameSound } from '@/components/ui/game';
+import { Button, Mascot, SoundOffIcon, SoundOnIcon, useGameSound } from '@/components/ui/game';
 import { useUserPreferences } from '@/components/layout/UserPreferences';
 import { textSizes } from '@/lib/panel-preferences';
 import { setDaviGuide, useDaviGuide } from '../guide/useDaviGuide';
+import { useAvatar } from '../avatar';
 import type { KidsHomeData } from '../kids-api';
 import type { View } from './views';
 
 const ord = (n: number) => `${n}º`;
 const SIZE_LABEL: Record<(typeof textSizes)[number], string> = { normal: 'Normal', large: 'Grande', larger: 'Enorme' };
+
+/** Botão comprido azul do Diógenes: ícone à esquerda, texto no meio. */
+function Pill({ children, icon, onClick, testId, ...rest }: { children: React.ReactNode; icon?: React.ReactNode; onClick: () => void; testId?: string; 'aria-pressed'?: boolean }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testId} {...rest}
+      className="game-press relative flex min-h-14 w-full items-center justify-center bg-[length:100%_100%] bg-no-repeat px-14 text-lg font-bold text-white [background-image:url(/ui/cfg-botao-v1.webp)] [text-shadow:0_2px_0_rgb(10_10_60/0.6)] focus-visible:outline-3 focus-visible:outline-white">
+      {icon && <span className="absolute left-5 grid w-12 place-items-center">{icon}</span>}
+      {children}
+    </button>
+  );
+}
+
+/** Quadradinho roxo com a arte pronta (o texto já vem desenhado). */
+function Tile({ art, label, onClick, testId, badge }: { art: string; label: string; onClick: () => void; testId: string; badge?: number }) {
+  return (
+    <button type="button" onClick={onClick} data-testid={testId} aria-label={label} className="game-press relative focus-visible:outline-3 focus-visible:outline-white">
+      <img src={art} alt="" draggable={false} className="w-full" />
+      {badge ? <span className="absolute right-1 top-1 min-w-5 rounded-full bg-game-danger px-1 text-xs font-bold leading-5 text-white">{badge > 9 ? '9+' : badge}</span> : null}
+    </button>
+  );
+}
 
 /** Menu de três pontinhos: os dados do aluno e os atalhos que saíram da tela inicial. */
 export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, onLogout, onClose }: {
@@ -18,6 +41,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
   const { enabled, toggle } = useGameSound();
   const { preferences, ready, saving, save } = useUserPreferences();
   const daviOn = useDaviGuide();
+  const avatar = useAvatar();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
   const go = (v: View) => { onClose(); onGo(v); };
@@ -26,41 +50,40 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
   );
   return (
     <dialog ref={ref} aria-label="Menu" onCancel={onClose} onClick={(e) => { if (e.target === ref.current) onClose(); }} data-testid="my-data-sheet"
-      className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-0 text-game-ink shadow-2xl backdrop:bg-black/70">
+      className="m-auto max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-[1.75rem] border-2 border-[#8d5cf0] bg-gradient-to-b from-[#1d1a6b] to-[#0f1245] p-0 text-game-ink shadow-[0_0_24px_rgb(124_77_255/0.55)] backdrop:bg-black/70">
       <div className="p-4">
-        <div className="mb-2 flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <h2 className="font-[family-name:var(--font-game-title)] text-2xl tracking-wide">Menu</h2>
-          <Button variant="ghost" onClick={onClose} autoFocus>Fechar</Button>
+          <button type="button" onClick={onClose} autoFocus aria-label="Fechar" className="game-press grid size-10 place-items-center rounded-full border-2 border-[#4f7bff] bg-[#14215f] text-xl font-bold focus-visible:outline-3 focus-visible:outline-white">✕</button>
         </div>
-        <Button variant="ghost" className="mt-4 w-full" onClick={() => go('profile')} data-testid="sheet-profile">Perfil</Button>
-        <Button variant="ghost" className="mt-2 w-full" onClick={() => go('parents')} data-testid="sheet-parents">👪 Área dos pais</Button>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          <Button variant="ghost" className="flex-col gap-1 py-2" onClick={() => go('events')} data-testid="sheet-events"><CalendarIcon />Eventos</Button>
-          <Button variant="ghost" className="flex-col gap-1 py-2" onClick={() => go('ranking')}><TrophyIcon />Ranking</Button>
-          <Button variant="ghost" className="relative flex-col gap-1 py-2" onClick={() => { onClose(); onOpenNotices(); }}><BellIcon />Avisos{unread ? <span className="absolute right-1 top-1 min-w-5 rounded-full bg-game-danger px-1 text-xs font-bold leading-5 text-white">{unread > 9 ? '9+' : unread}</span> : null}</Button>
+        <div className="space-y-2.5">
+          <Pill onClick={() => go('profile')} testId="sheet-profile" icon={avatar === 'lofi' ? <div className="grid size-11 place-items-center"><Mascot size={2} /></div> : <img src={`/ui/avatar-${avatar}-v2.webp`} alt="" draggable={false} className="size-11 rounded-full border-2 border-[#8d5cf0] object-cover" />}>Perfil</Pill>
+          <Pill onClick={() => go('learned')} testId="sheet-cronograma" icon={<span aria-hidden="true" className="text-3xl">🗓️</span>}>Cronograma</Pill>
+          <div className="grid grid-cols-3 gap-2">
+            <Tile art="/ui/cfg-eventos-v1.webp" label="Eventos" onClick={() => go('events')} testId="sheet-events" />
+            <Tile art="/ui/cfg-ranking-v1.webp" label="Ranking" onClick={() => go('ranking')} testId="sheet-ranking" />
+            <Tile art="/ui/cfg-avisos-v1.webp" label="Avisos" onClick={() => { onClose(); onOpenNotices(); }} testId="sheet-notices" badge={unread} />
+          </div>
+          <Pill onClick={() => go('parents')} testId="sheet-parents" icon={<span aria-hidden="true" className="text-3xl">👪</span>}>Área dos pais</Pill>
         </div>
         {/* Tudo o que é configuração fica aqui, nos três pontinhos. */}
-        <section aria-label="Ajustes" className="mt-4 space-y-3 border-t-2 border-game-line pt-3" data-testid="sheet-settings">
-          <h3 className="font-[family-name:var(--font-game-title)] text-xl tracking-wide">Ajustes</h3>
-          <Button variant="ghost" className="w-full" aria-pressed={enabled} onClick={toggle} icon={enabled ? <SoundOnIcon /> : <SoundOffIcon />}>
-            {enabled ? 'Som ligado' : 'Som desligado'}
-          </Button>
+        <section aria-label="Ajustes" className="mt-4 space-y-2.5 border-t-2 border-[#4f3bd0] pt-4" data-testid="sheet-settings">
+          <Pill aria-pressed={enabled} onClick={toggle} icon={enabled ? <SoundOnIcon /> : <SoundOffIcon />}>{enabled ? 'Som ligado' : 'Som desligado'}</Pill>
           <div role="group" aria-label="Tamanho do texto">
-            <p className="mb-2 font-semibold">Tamanho do texto</p>
-            <div className="flex flex-wrap gap-2">
+            <p className="mb-1.5 font-bold">Tamanho do texto</p>
+            <div className="grid grid-cols-3 gap-2">
               {textSizes.map((size) => (
-                <Button key={size} variant={preferences.textSize === size ? 'primary' : 'ghost'} aria-pressed={preferences.textSize === size}
-                  disabled={!ready || saving} onClick={() => void save({ ...preferences, textSize: size }).catch(() => undefined)}>
+                <button key={size} type="button" aria-pressed={preferences.textSize === size}
+                  disabled={!ready || saving} onClick={() => void save({ ...preferences, textSize: size }).catch(() => undefined)}
+                  className={`game-press min-h-11 rounded-full border-2 px-2 font-bold focus-visible:outline-3 focus-visible:outline-white disabled:opacity-60 ${preferences.textSize === size ? 'border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] text-[#3b2200] shadow-[0_3px_0_#b36b00]' : 'border-[#4f7bff] bg-[#14215f] text-white'}`}>
                   {SIZE_LABEL[size]}
-                </Button>
+                </button>
               ))}
             </div>
           </div>
-          <Button variant="ghost" className="w-full" aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} data-testid="profile-davi">
-            {daviOn ? 'Davi ligado' : 'Davi desligado'}
-          </Button>
-          <Button variant="ghost" className="w-full" onClick={() => go('themes')} data-testid="profile-themes">Escolher tema</Button>
-          <Button variant="ghost" className="w-full" onClick={() => { onClose(); onOpenAccount(); }}>Minha conta</Button>
+          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src="/ui/cfg-davi-v2.webp" alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? 'Davi ligado' : 'Davi desligado'}</Pill>
+          <Pill onClick={() => go('themes')} testId="profile-themes" icon={<img src="/ui/cfg-tema-v1.webp" alt="" draggable={false} className="h-9 w-auto" />}>Escolher tema</Pill>
+          <Pill onClick={() => { onClose(); onOpenAccount(); }} icon={<span aria-hidden="true" className="text-3xl">🪪</span>}>Minha conta</Pill>
         </section>
         <h3 className="mt-4 border-t-2 border-game-line pt-3 font-[family-name:var(--font-game-title)] text-xl tracking-wide">Meus dados</h3>
         <dl>
@@ -73,7 +96,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
           {row('Na escola', `${ord(home.rankAcademia.position)} de ${home.rankAcademia.total}`)}
           {home.guardianName && row('Responsável', home.guardianName)}
         </dl>
-        {onLogout && <div className="sticky bottom-0 -mx-4 mt-4 border-t-2 border-game-line bg-game-surface px-4 py-3"><Button variant="danger" className="w-full" onClick={() => { onClose(); onLogout(); }} data-testid="sheet-logout">Sair</Button></div>}
+        {onLogout && <div className="sticky bottom-0 -mx-4 mt-4 border-t-2 border-[#4f3bd0] bg-[#0f1245] px-4 py-3"><Button variant="danger" className="w-full" onClick={() => { onClose(); onLogout(); }} data-testid="sheet-logout">Sair</Button></div>}
       </div>
     </dialog>
   );
