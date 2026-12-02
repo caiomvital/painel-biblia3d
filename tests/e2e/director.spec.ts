@@ -55,16 +55,12 @@ test("Direção: áreas atuais do painel, sem vestígios do sistema antigo", asy
 }, info) => {
   await login(page, info.project.name);
   const nav = page.getByRole("navigation", { name: "Áreas do diretor" });
-  for (const name of [
-    "Visão Geral",
-    "Cursos",
-    "Turmas",
-    "Professores",
-    "Gamificação e Leilões",
-    "Alunos",
-    "Atitudes",
-  ])
+  for (const name of ["Início", "Alunos", "Leilão", "Configurações"])
     await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "Configurações", exact: true }).click();
+  const config = page.getByRole("navigation", { name: "Configurações da escola" });
+  for (const name of ["Cursos", "Turmas", "Professores", "Eventos", "Atitudes", "Conteúdo Programático"])
+    await expect(config.getByRole("button", { name, exact: true })).toBeVisible();
   for (const name of ["Aulas e Presenças", "Currículos", "Crianças", "Matrículas"])
     await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(0);
   const initial = await (
@@ -73,7 +69,7 @@ test("Direção: áreas atuais do painel, sem vestígios do sistema antigo", asy
   expect(JSON.stringify(initial)).not.toContain("passwordHash");
   await expect(page.getByText("Presenças pendentes")).toHaveCount(0);
   await expect(page.getByText("Diários pendentes")).toHaveCount(0);
-  await nav.getByRole("button", { name: "Turmas", exact: true }).click();
+  await config.getByRole("button", { name: "Turmas", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Nova Turma", exact: true }),
   ).toBeVisible();
@@ -139,7 +135,7 @@ test("Marco 9: controles existentes de XP, Coins e lotes persistem e mantêm led
   await login(page, info.project.name);
   await page
     .getByRole("navigation", { name: "Áreas do diretor" })
-    .getByRole("button", { name: "Gamificação e Leilões", exact: true })
+    .getByRole("button", { name: "Leilão", exact: true })
     .click();
   const studentId = `${f.outsider}_profile`;
   const before = await db.student.findUniqueOrThrow({

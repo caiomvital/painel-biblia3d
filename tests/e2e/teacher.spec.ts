@@ -100,7 +100,10 @@ test("Professor: áreas atuais do painel, sem vestígios do sistema antigo", asy
   const f = ids(info.project.name);
   await login(page, info.project.name);
   const nav = page.getByRole("navigation", { name: "Área do professor" });
-  for (const name of ["Chamada", "Aula de hoje", "Atitudes", "Perguntas", "Quiz ao vivo", "Jogos", "Turmas"])
+  for (const name of ["Chamada", "Aula de hoje", "Mais"])
+    await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
+  await nav.getByRole("button", { name: "Mais", exact: true }).click();
+  for (const name of ["Atitudes", "Perguntas", "Quiz ao vivo", "Jogos", "Turmas", "Conteúdo"])
     await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
   for (const name of ["Aulas e Diário", "Exercícios", "Presenças", "Visão Geral", "Minhas Turmas", "Alunos", "Eventos"])
     await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(0);
@@ -110,10 +113,10 @@ test("Professor: áreas atuais do painel, sem vestígios do sistema antigo", asy
   expect(before.classes.map((c: { id: string }) => c.id)).toEqual([f.class]);
   // cada botão abre só a sua tarefa
   await expect(page.getByTestId("teacher-game-upload")).toHaveCount(0);
-  await nav.getByRole("button", { name: "Mais", exact: true }).click();
+  if (!(await page.getByTestId("professor-mais-menu").isVisible())) await nav.getByRole("button", { name: "Mais", exact: true }).click();
   await nav.getByRole("button", { name: "Jogos", exact: true }).click();
   await expect(page.getByTestId("teacher-game-upload")).toBeVisible();
-  await nav.getByRole("button", { name: "Mais", exact: true }).click();
+  if (!(await page.getByTestId("professor-mais-menu").isVisible())) await nav.getByRole("button", { name: "Mais", exact: true }).click();
   await nav.getByRole("button", { name: "Perguntas", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Meu banco de perguntas/ })).toBeVisible();
   await expect(page.getByText("Seus pontos de professor")).toHaveCount(0);
@@ -165,7 +168,7 @@ test("Professor: áreas atuais do painel, sem vestígios do sistema antigo", asy
   expect((await patch({ classId: f.class, daysOfWeek: "XXX", startTime: "09:00", endTime: "10:00" })).status()).toBe(400);
   expect((await patch({ classId: f.otherClass, daysOfWeek: "SAB", startTime: "09:00", endTime: "10:00" })).status()).toBe(400);
   await db.class.update({ where: { id: f.class }, data: { daysOfWeek: original.daysOfWeek, scheduleTime: original.scheduleTime } });
-  await nav.getByRole("button", { name: "Mais", exact: true }).click();
+  if (!(await page.getByTestId("professor-mais-menu").isVisible())) await nav.getByRole("button", { name: "Mais", exact: true }).click();
   await nav.getByRole("button", { name: "Turmas", exact: true }).click();
   await expect(page.getByTestId(`class-schedule-${f.class}`)).toBeVisible();
 });

@@ -29,6 +29,13 @@ const tabs = [
   "Conteúdo Programático",
 ] as const;
 type Tab = (typeof tabs)[number];
+/** Navegação simples: 4 áreas no topo; o cadastro da escola (cursos, turmas, professores…) fica dentro de Configurações. */
+const groups: { label: string; tabs: readonly Tab[] }[] = [
+  { label: "Início", tabs: ["Visão Geral"] },
+  { label: "Alunos", tabs: ["Alunos"] },
+  { label: "Leilão", tabs: ["Gamificação e Leilões"] },
+  { label: "Configurações", tabs: ["Turmas", "Professores", "Cursos", "Eventos", "Atitudes", "Conteúdo Programático"] },
+];
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
 function Empty({ children }: { children: React.ReactNode }) {
@@ -202,19 +209,36 @@ export function DirectorView() {
       </header>
       <nav
         aria-label="Áreas do diretor"
-        className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-2 md:grid-cols-3 xl:grid-cols-8"
+        className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-800 bg-slate-900 p-2 md:grid-cols-4"
       >
-        {tabs.map((t) => (
-          <button
-            key={t}
-            aria-current={tab === t ? "page" : undefined}
-            onClick={() => navigate(t)}
-            className={`${buttonClass} ${tab === t ? "bg-amber-500/25 border-amber-400" : ""}`}
-          >
-            {t}
-          </button>
-        ))}
+        {groups.map((g) => {
+          const active = g.tabs.includes(tab);
+          return (
+            <button
+              key={g.label}
+              aria-current={active ? "page" : undefined}
+              onClick={() => { if (!active) navigate(g.tabs[0]); }}
+              className={`${buttonClass} min-h-12 font-semibold ${active ? "bg-amber-500/25 border-amber-400" : ""}`}
+            >
+              {g.label}
+            </button>
+          );
+        })}
       </nav>
+      {groups[3].tabs.includes(tab) && (
+        <nav aria-label="Configurações da escola" className="flex flex-wrap gap-2" data-testid="director-config-menu">
+          {groups[3].tabs.map((t) => (
+            <button
+              key={t}
+              aria-current={tab === t ? "page" : undefined}
+              onClick={() => navigate(t)}
+              className={`${buttonClass} text-sm ${tab === t ? "bg-amber-500/25 border-amber-400" : ""}`}
+            >
+              {t}
+            </button>
+          ))}
+        </nav>
+      )}
       {error && (
         <div role="alert" className="text-rose-300">
           {error}
