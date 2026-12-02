@@ -84,10 +84,10 @@ export async function awardPoints(
   }
 }
 
-/** Toques nos botões: 1 XP por toque, no mínimo 20 s entre dois, no máximo 15 XP por dia, só XP (sem fichas). */
+/** Toques nos botões: 1 XP por toque, no mínimo 20 s entre dois, sem teto por dia (pedido do Diógenes), só XP (sem fichas). */
 export const TAP_XP = 1;
 export const TAP_COOLDOWN_MS = 20_000;
-export const TAP_DAILY_CAP = 15;
+export const TAP_DAILY_CAP = Number.POSITIVE_INFINITY;
 
 export async function awardTap(studentId: string, now = new Date()): Promise<{ awarded: boolean; reason?: 'cooldown' | 'cap' }> {
   const day = brazilDay(now);
@@ -101,6 +101,39 @@ export async function awardTap(studentId: string, now = new Date()): Promise<{ a
   // a referência inclui o número do toque: dois pedidos simultâneos disputam a mesma e só um vence
   const ok = await awardPoints(studentId, TAP_XP, 'Toque no painel', `${prefix}${today.length + 1}`, 'ACTIVITY', { coins: 0 });
   return ok ? { awarded: true } : { awarded: false, reason: 'cooldown' };
+}
+
+/** Moedas que todo aluno ganha por dia (pedido do Diógenes). Idempotente por dia de Recife. */
+export const DAILY_COINS = 5;
+
+export async function awardDailyCoins(studentId: string, now = new Date()): Promise<boolean> {
+  const originReference = `DAILYCOINS_${brazilDay(now)}`;
+  const done = await prisma.coinTransaction.findUnique({ where: { studentId_originReference: { studentId, originReference } }, select: { id: true } });
+  if (done) return false;
+  try {
+    await prisma.$transaction([
+      prisma.coinTransaction.create({ data: { studentId, amount: DAILY_COINS, type: 'EARNED', description: 'Moedas do dia', originReference } }),
+      prisma.student.update({ where: { id: studentId }, data: { coinBalance: { increment: DAILY_COINS } } }),
+    ]);
+    return true;
+  } catch (error: any) {
+    if (error?.code === 'P2002' || String(error?.message).includes('Unique constraint')) return false;
+    throw error;
+  }
+}
+
+/** Autor ganha 3 pontos (só XP) quando um colega abre o jogo dele; no mínimo 20 s entre dois, para não ganhar abrindo e fechando. */
+export const GAME_OPEN_XP = 3;
+export const GAME_OPEN_COOLDOWN_MS = 20_000;
+
+export async function awardGameOpened(authorStudentId: string, now = new Date()): Promise<boolean> {
+  const prefix = `GAMEOPEN_${brazilDay(now)}_`;
+  const today = await prisma.pointTransaction.findMany({
+    where: { studentId: authorStudentId, originReference: { startsWith: prefix } },
+    orderBy: { createdAt: 'desc' }, select: { createdAt: true },
+  });
+  if (today[0] && now.getTime() - today[0].createdAt.getTime() < GAME_OPEN_COOLDOWN_MS) return false;
+  return awardPoints(authorStudentId, GAME_OPEN_XP, 'Colega abriu seu jogo', `${prefix}${today.length + 1}`, 'ACTIVITY', { coins: 0 });
 }
 
 async function rankOf(xp: number, where: Record<string, unknown>) {
@@ -144,6 +177,7 @@ async function quizSummary(studentId: string, kind: QuizKindName, classId: strin
 }
 
 export async function getKidsHome(studentId: string) {
+  await awardDailyCoins(studentId).catch(() => undefined); // moedas do dia, também para quem não saiu do painel
   // O banco fica longe (cada ida e volta custa ~0,6 s): o que não depende do aluno ou da turma já sai junto com a leitura do aluno.
   const early = Promise.all([
     prisma.teacherRating.findUnique({ where: { studentId_week: { studentId, week: brazilWeekKey() } } }),
