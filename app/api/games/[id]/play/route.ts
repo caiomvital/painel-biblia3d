@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { injectGameShim } from '@/lib/game-shim';
 import { teacherStudentIds } from '@/lib/teacher-games';
+import { awardGameOpened } from '@/lib/kids-service';
 
 // Serve o jogo isolado: sem acesso à sessão do site e sem acesso à rede.
 const GAME_CSP =
@@ -37,6 +38,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ id: string
   if (!gameHtmlAllowedHere(game.html)) return errorPage('Este jogo não está disponível agora.', 404);
   if (game.status === 'APPROVED' && game.isPublic && session.role === 'ALUNO' && game.authorStudentId !== session.studentId) {
     prisma.game.update({ where: { id }, data: { plays: { increment: 1 } } }).catch(() => undefined);
+    if (game.authorStudentId) awardGameOpened(game.authorStudentId).catch(() => undefined);
   }
   // Aviso amigável injetado antes do código do jogo (desligável em lib/game-shim.ts).
   return new NextResponse(injectGameShim(game.html), {
