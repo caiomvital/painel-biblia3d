@@ -30,11 +30,11 @@ describe('Leilão para crianças: textos e estados', () => {
     expect(itemEmoji('qualquer')).toBe('🎁');
   });
   test('texto da janela informa abertura e fechamento', () => {
-    const w = { open: false, opensAt: '19:00', closesAt: '00:00' };
-    expect(describeWindow(w)).toBe('Lances das 19h até meia-noite');
-    expect(windowNoticeText(w)).toBe('Fechado agora. Lances das 19h até meia-noite.');
-    expect(windowNoticeText({ ...w, open: true })).toBe('Aberto agora! Lances até meia-noite.');
-    expect(howLines(w)[0]).toBe('Lances das 19h até meia-noite.');
+    const w = { open: false, opensAt: '08:00', closesAt: '18:00' };
+    expect(describeWindow(w)).toBe('Lances das 8h até 18h');
+    expect(windowNoticeText(w)).toBe('Fechado agora. Lances das 8h até 18h.');
+    expect(windowNoticeText({ ...w, open: true })).toBe('Aberto agora! Lances até 18h.');
+    expect(howLines(w)[0]).toBe('Lances das 8h até 18h.');
     expect(howLines(null)).toHaveLength(3);
   });
   test('mensagens do servidor trocam "Coins" por "fichas" (só na tela)', () => {

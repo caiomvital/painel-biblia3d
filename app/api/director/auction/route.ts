@@ -94,6 +94,7 @@ export async function POST(req: Request) {
       marketValue: marketValue || 'R$ 0,00',
       minNextBid: Number(minNextBid) || 100,
       iconType: iconType || 'keyboard',
+      imageUrl: typeof body.imageUrl === 'string' ? body.imageUrl : undefined,
       isFeatured: !!isFeatured,
       endsInSeconds: Number(endsInSeconds) || 3600 * 48,
     }));

@@ -391,7 +391,8 @@ export async function getAuctionOverview(studentId?: string, seedDefaults = true
 
   // 3. Itens do leilão
   const items = await prisma.auctionItem.findMany({
-    where: season ? { seasonId: season.id } : undefined,
+    // Aluno só vê prêmio que já abriu (startsAt); a diretoria vê todos.
+    where: { ...(season ? { seasonId: season.id } : {}), ...(studentId ? { startsAt: { lte: new Date() } } : {}) },
     orderBy: [{ isFeatured: 'desc' }, { createdAt: 'asc' }],
     include: {
       highestBidder: {
@@ -605,17 +606,20 @@ export async function getStudentCoinTransactions(studentId: string): Promise<Stu
 // ==========================================
 
 /** Hora (0-23, horário de Recife) em que a janela de lances abre todos os dias. */
-export const AUCTION_OPEN_HOUR_RECIFE = 19;
+export const AUCTION_OPEN_HOUR_RECIFE = 8;
+/** Hora (0-23, horário de Recife) em que a janela fecha (o lance vale até 17:59:59). */
+export const AUCTION_CLOSE_HOUR_RECIFE = 18;
 
 /**
  * Janela de lances do leilão. Mesma regra que existia inline em placeAuctionBid, agora reutilizável.
  *
  * Fuso: `nowMs - 3h` desloca o relógio para o horário de Recife/Brasília (UTC-3, sem horário de verão
  * desde 2019); `getUTCHours()` lê, nesse relógio já deslocado, a HORA LOCAL de Recife (não o UTC puro).
- * Aberto das 19:00:00 às 23:59:59 de Recife; fecha à meia-noite (00:00) e reabre às 19h do dia seguinte.
+ * Aberto das 08:00:00 às 17:59:59 de Recife; fecha às 18h e reabre às 8h do dia seguinte.
  */
 export function isAuctionOpen(nowMs: number = Date.now()): boolean {
-  return new Date(nowMs - 3 * 3600 * 1000).getUTCHours() >= AUCTION_OPEN_HOUR_RECIFE;
+  const h = new Date(nowMs - 3 * 3600 * 1000).getUTCHours();
+  return h >= AUCTION_OPEN_HOUR_RECIFE && h < AUCTION_CLOSE_HOUR_RECIFE;
 }
 
 export async function placeAuctionBid(
@@ -631,9 +635,9 @@ export async function placeAuctionBid(
   error?: string;
 }> {
   if (!Number.isSafeInteger(amount) || amount <= 0) return {success:false,error:'Valor do lance inválido.'};
-  // Leilão aberto todos os dias a partir das 19h (horário de Recife, UTC-3).
+  // Leilão aberto todos os dias das 8h às 18h (horário de Recife, UTC-3).
   if (!isAuctionOpen()) {
-    return { success: false, error: 'O leilão abre todo dia às 19h. Volte às 19h para dar o seu lance!' };
+    return { success: false, error: 'Os lances vão das 8h às 18h. Volte nesse horário para dar o seu lance!' };
   }
   try {
     const txResult = await prisma.$transaction(async (tx) => {
@@ -645,12 +649,13 @@ export async function placeAuctionBid(
           title: string;
           status: string;
           endsAt: Date;
+          startsAt: Date;
           currentBid: number;
           minNextBid: number;
           highestBidderId: string | null;
         }>
       >`
-        SELECT id, "seasonId", title, status, "endsAt", "currentBid", "minNextBid", "highestBidderId"
+        SELECT id, "seasonId", title, status, "endsAt", "startsAt", "currentBid", "minNextBid", "highestBidderId"
         FROM "AuctionItem"
         WHERE id = ${itemId}
         FOR UPDATE;
@@ -665,6 +670,9 @@ export async function placeAuctionBid(
       const now = new Date();
       if (item.status !== 'ACTIVE' || new Date(item.endsAt).getTime() <= now.getTime()) {
         return { success: false, error: 'Este lote já está encerrado ou pausado para novos lances.' };
+      }
+      if (new Date(item.startsAt).getTime() > now.getTime()) {
+        return { success: false, error: 'Este prêmio ainda não abriu para lances.' };
       }
 
       // 3. Obter temporada e minBidIncrement
@@ -934,6 +942,9 @@ export async function createAuctionItemByDirector(data: {
   isFeatured?: boolean;
   endsInSeconds?: number;
   seasonId?: string;
+  imageUrl?: string;
+  startsAt?: Date;
+  endsAt?: Date;
 }) {
   let season = await prisma.auctionSeason.findFirst({
     where: { status: AuctionStatus.ACTIVE },
@@ -947,7 +958,7 @@ export async function createAuctionItemByDirector(data: {
   const seasonId = data.seasonId || season?.id || 'season_biblia3d_2026_1';
   const minBid = Number(data.minNextBid) || 100;
   const duration = Number(data.endsInSeconds) || 3600 * 48;
-  const endsAt = new Date(Date.now() + duration * 1000);
+  const endsAt = data.endsAt ?? new Date(Date.now() + duration * 1000);
 
   const newItem = await prisma.auctionItem.create({
     data: {
@@ -960,11 +971,12 @@ export async function createAuctionItemByDirector(data: {
       currentBid: minBid,
       minNextBid: minBid + (season?.minBidIncrement || 50),
       iconType: data.iconType || 'keyboard',
+      imageUrl: typeof data.imageUrl === 'string' && /^\/leilao\/[\w.-]+$/.test(data.imageUrl) ? data.imageUrl : null,
       isFeatured: Boolean(data.isFeatured),
       highestBidderName: 'Sem lances',
       totalBids: 0,
       status: AuctionStatus.ACTIVE,
-      startsAt: new Date(),
+      startsAt: data.startsAt ?? new Date(),
       endsAt,
     },
   });
