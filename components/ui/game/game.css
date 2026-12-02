@@ -136,3 +136,19 @@
   --color-game-ink-dim: #b4bfd0;
   --color-game-xp-track: #162033;
 }
+
+/* Céu azul-noite do tema padrão: degradê, nuvens roxas macias nos cantos e um brilho no alto (desenho do Diógenes). */
+.b3d-sky {
+  --nuvem: rgb(46 38 125 / 0.9);
+  background-color: #0e1450;
+  background-image:
+    radial-gradient(ellipse 2.6rem 1.5rem at 1.2rem 9.2rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 3.6rem 2.1rem at 4rem 9.6rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 3rem 1.6rem at 7rem 10.2rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 2.6rem 1.5rem at calc(100% - 1.2rem) 9.2rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 3.6rem 2.1rem at calc(100% - 4rem) 9.6rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 3rem 1.6rem at calc(100% - 7rem) 10.2rem, var(--nuvem) 98%, transparent),
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgb(124 77 255 / 0.28), transparent 70%),
+    linear-gradient(180deg, #121a5e 0%, #0b1038 60%, #090d2c 100%);
+  background-repeat: no-repeat;
+}

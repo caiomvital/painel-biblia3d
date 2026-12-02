@@ -1,9 +1,14 @@
 import React from 'react';
-import { GamepadIcon } from '@/components/ui/game';
 import type { GameItem } from './api';
 import { GAMES_TEXT as T } from './copy';
 
 const COVERS = ['from-[#4a6fb0] to-[#243a5c]', 'from-[#2a82ee] to-[#1349a8]', 'from-[#1f9b46] to-[#0f672b]', 'from-[#f1700e] to-[#a8480a]', 'from-[#d6409f] to-[#7a1d5c]'];
+const ICONS: [RegExp, string][] = [
+  [/mem[óo]ria|par(es)?\b|carta/i, '🃏'], [/estrela/i, '⭐'], [/n[úu]mero|adivinh|\b123\b|conta|soma|mat/i, '🔢'],
+  [/quiz|pergunta|b[íi]blia|vers[íi]culo/i, '📖'], [/palavra|letra|forca|ca[çc]a/i, '🔤'], [/corrida|corre|pula|jump/i, '🏃'],
+  [/davi|golias|arca|no[ée]|jesus|moi/i, '✝️'], [/cobra|bola|tiro|nave|espa[çc]o/i, '🚀'], [/cor(es)?\b|pint/i, '🎨'],
+];
+const POOL = ['🎲', '🧩', '🎯', '🚀', '🦄', '🏆', '🎈', '🪄'];
 const hash = (s: string) => Array.from(s).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** Cinco estrelas. Com onRate o aluno toca para dar a nota; sem, só mostra a média. */
@@ -27,10 +32,16 @@ function Stars({ rating, ratings, mine, onRate, title }: { rating: number; ratin
   );
 }
 
+/** Ícone do jogo: pelo assunto do título/descrição; sem pista, um dos ícones da lista (sempre o mesmo para o mesmo jogo). */
+function gameIcon(g: { id: string; title: string; description: string | null }) {
+  const text = `${g.title} ${g.description ?? ''}`;
+  return ICONS.find(([re]) => re.test(text))?.[1] ?? POOL[hash(g.id) % POOL.length];
+}
+
 export function GameCard({ game, onPlay, onRate, badge, action }: { game: GameItem; onPlay: (g: GameItem) => void; onRate?: (g: GameItem, stars: number) => void; badge?: string; action?: React.ReactNode }) {
   return (
     <article data-testid={`game-card-${game.id}`} className="flex gap-3 rounded-[1.5rem] border-[3px] border-[#7c4dff] bg-gradient-to-b from-[#2b2a82] to-[#1c1b5e] p-3 shadow-[0_0_18px_rgb(124_77_255/0.3)]">
-      <div aria-hidden="true" className={`grid size-20 shrink-0 text-4xl sm:size-24 sm:text-5xl place-items-center self-center rounded-2xl bg-gradient-to-br text-white/90 ${COVERS[hash(game.id) % COVERS.length]}`}><GamepadIcon /></div>
+      <div aria-hidden="true" className={`grid size-20 shrink-0 text-5xl sm:size-24 sm:text-6xl place-items-center self-center rounded-2xl bg-gradient-to-br text-white/90 shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)] ${COVERS[hash(game.id) % COVERS.length]}`}>{gameIcon(game)}</div>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 border-l-2 border-[#4b43b8] pl-3">
         <h3 className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide">{game.title}</h3>
         {game.description && <p className="flex-1 text-base leading-snug text-white/80">{game.description}</p>}

@@ -27,7 +27,7 @@ const test = base.extend<{ health: void }>({
 });
 async function login(page: Page, project: string, role = "director") {
   await page.goto("/");
-  await page.getByTestId("login-continuar").click();
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(ids(project).email(role));
   await page.locator("#login-password").fill(password);
   const response = page.waitForResponse(

@@ -16,7 +16,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // 'escolha' = tela "Escolha seu login"; depois do botão Entrar vem o formulário do perfil escolhido.
+  // 'escolha' = tela "Escolha seu login"; ao tocar em Aluno ou Professor abre o formulário do perfil.
   const [step, setStep] = useState<'escolha' | 'form'>('escolha');
   const [who, setWho] = useState<'ALUNO' | 'PROFESSOR'>('ALUNO');
 
@@ -60,7 +60,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Escolha seu login">
             {([['ALUNO', 'Aluno', '/jornada/login-aluno.png'], ['PROFESSOR', 'Professor', '/jornada/login-professor.png']] as const).map(([id, label, img]) => (
               <button key={id} type="button" role="radio" aria-checked={who === id} data-testid={`login-${id.toLowerCase()}`}
-                onClick={() => { playSound('tap'); setWho(id); }}
+                onClick={() => { playSound('tap'); setWho(id); setStep('form'); }}
                 className={`game-btn game-press flex flex-col items-center gap-2 rounded-game-lg border-2 p-3 ${who === id ? 'border-game-success bg-game-bg shadow-[0_0_18px_rgb(95_220_114/0.55)]' : 'border-game-line bg-game-surface-2'}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={img} alt="" draggable={false} className="h-28 w-auto object-contain" />
@@ -68,7 +68,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
               </button>
             ))}
           </div>
-          <Button size="lg" className="mt-5 w-full" onClick={() => setStep('form')} data-testid="login-continuar">Entrar</Button>
         </div>
         <div className="mt-4 flex justify-center"><PWAInstallButton /></div>
       </div>
