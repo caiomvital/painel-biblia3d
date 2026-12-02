@@ -34,10 +34,6 @@ export function HomeDashboard({ home, celebrate, onGo, chest, children }: {
           <div data-easter="lofi" className={quizPending ? 'game-bounce' : ''}><LiveMascot bare size={4.5} cheering={celebrate} label={`${MASCOT_NAME}, o robô`} /></div>
           <div className="min-w-56 flex-1">
             <h1 className="font-[family-name:var(--font-game-title)] text-3xl leading-tight tracking-wide">Olá, {home.firstName}!</h1>
-            <div className="mt-2 max-w-sm">
-              <div className="mb-1 flex justify-between text-sm font-semibold"><span>Nível {lp.level}</span><span className="text-game-ink-dim">Faltam {lp.xpToNext} XP para o nível {lp.level + 1}</span></div>
-              <XPBar value={lp.xpIntoLevel} max={lp.xpForLevel} />
-            </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Stat icon={<StarIcon className="text-game-primary" />} label="Pontos" value={home.points} />
