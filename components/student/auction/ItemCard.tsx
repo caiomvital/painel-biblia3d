@@ -8,6 +8,24 @@ import { StatusBadge } from './StatusBadge';
 export function ItemCard({ item, balance, withdrawing, onBid, onWithdraw }: {
   item: AuctionItem; balance: number; withdrawing: boolean; onBid: (item: AuctionItem) => void; onWithdraw: (id: string) => void;
 }) {
+  // Prêmio "em breve": só mostra o prêmio e o valor, sem lance (o servidor também recusa lance antes de abrir).
+  if ((item.opensInSeconds ?? 0) > 0) {
+    return (
+      <article data-testid={`auction-item-${item.id}`} data-upcoming="true"
+        className="flex items-center gap-4 rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-3">
+        {item.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.imageUrl} alt="" draggable={false} className="h-24 w-36 shrink-0 rounded-game bg-[#0a1450] object-contain" />
+        ) : (
+          <span aria-hidden="true" className="flex size-20 shrink-0 items-center justify-center rounded-game bg-game-bg text-4xl">{itemEmoji(item.iconType)}</span>
+        )}
+        <div className="min-w-0 flex-1">
+          <h3 className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide">{item.title}</h3>
+          <p className="mt-1 text-lg font-semibold">{item.minNextBid} moedas</p>
+        </div>
+      </article>
+    );
+  }
   const canBid = balance >= item.minNextBid;
   const soon = item.endsInSeconds > 0 && item.endsInSeconds < 3600 * 12;
   const leader = leaderLabel(item.isMyHighestBid, item.highestBidder);

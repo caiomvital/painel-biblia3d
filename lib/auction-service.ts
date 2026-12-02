@@ -381,7 +381,8 @@ export async function getAuctionOverview(studentId?: string, seedDefaults = true
   }
 
   const itemsCount = await prisma.auctionItem.count();
-  if (seedDefaults && (!season || itemsCount === 0)) {
+  // Dados de demonstração (teclado, moletom…) nunca entram em produção: o leilão real só tem o que a direção cadastrou.
+  if (seedDefaults && process.env.NODE_ENV !== 'production' && (!season || itemsCount === 0)) {
     await seedInitialAuctionData();
     season = await prisma.auctionSeason.findFirst({
       where: { status: AuctionStatus.ACTIVE },
@@ -391,8 +392,8 @@ export async function getAuctionOverview(studentId?: string, seedDefaults = true
 
   // 3. Itens do leilão
   const items = await prisma.auctionItem.findMany({
-    // Aluno só vê prêmio que já abriu (startsAt); a diretoria vê todos.
-    where: { ...(season ? { seasonId: season.id } : {}), ...(studentId ? { startsAt: { lte: new Date() } } : {}) },
+    // Aluno também vê o prêmio que ainda vai abrir ("Abre dd/mm"), mas o lance só vale a partir de startsAt (placeAuctionBid).
+    where: season ? { seasonId: season.id } : {},
     orderBy: [{ isFeatured: 'desc' }, { createdAt: 'asc' }],
     include: {
       highestBidder: {
@@ -422,6 +423,8 @@ export async function getAuctionOverview(studentId?: string, seedDefaults = true
       isMyHighestBid,
       totalBids: item.totalBids,
       endsInSeconds,
+      startsAt: item.startsAt.toISOString(),
+      opensInSeconds: Math.max(0, Math.ceil((item.startsAt.getTime() - now) / 1000)),
       marketValue: item.marketValue,
       isFeatured: item.isFeatured,
       status: item.status,
