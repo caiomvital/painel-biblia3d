@@ -53,8 +53,8 @@ async function login(page: Page, project: string, role = "teacher") {
 
   await page.goto("/");
 
-  await page.getByTestId("login-continuar").click();
 
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(ids(project).email(role));
 
   await page.locator("#login-password").fill(password);
@@ -208,8 +208,8 @@ test("Marco 8: API docente recusa aluno e professor de outra turma", async ({
 
   await page.goto("/");
 
-  await page.getByTestId("login-continuar").click();
 
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(f.email("student"));
 
   await page.locator("#login-password").fill(password);

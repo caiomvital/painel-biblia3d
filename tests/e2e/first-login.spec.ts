@@ -48,7 +48,7 @@ test.afterAll(async ({}, info) => {
 async function loginUi(page: Page, who: string, pass: string) {
   await page.request.post("/api/auth/logout", { headers: { Origin: origin } });
   await page.goto("/");
-  await page.getByTestId("login-continuar").click();
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(who);
   await page.locator("#login-password").fill(pass);
   const response = page.waitForResponse((r) => r.url().endsWith("/api/auth/login") && r.request().method() === "POST");

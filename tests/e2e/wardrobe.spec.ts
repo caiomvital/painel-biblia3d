@@ -74,7 +74,7 @@ test("servidor: só equipa o que o aluno tem, no encaixe certo; coleção não r
 async function loginUi(page: Page, email: string) {
   await page.request.post("/api/auth/logout", { headers: H });
   await page.goto("/");
-  await page.getByTestId("login-continuar").click();
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
   const response = page.waitForResponse((r) => r.url().endsWith("/api/auth/login") && r.request().method() === "POST");

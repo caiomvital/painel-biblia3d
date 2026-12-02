@@ -27,7 +27,15 @@ function Cronograma({ home }: { home: KidsHomeData }) {
   if (error) return <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>;
   if (!aulas) return <p role="status" className="py-8 text-center text-game-ink-dim">Carregando…</p>;
   if (aulas.length === 0) {
-    return <Card as="div"><p className="text-game-ink-dim">O cronograma da sua turma ainda não foi publicado. Volte em breve!</p></Card>;
+    return (
+      <section aria-label="Cronograma" data-testid="cronograma-vazio" className="relative mx-auto w-full max-w-md">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/ui/aviso-programatico-v1.webp" alt="" draggable={false} className="w-full" />
+        <p className="absolute inset-x-[10%] bottom-[14%] top-[52%] grid place-items-center text-center text-xl font-bold leading-snug text-white [text-shadow:0_2px_0_rgb(10_10_60/0.7)] sm:text-2xl">
+          O conteúdo programático ainda não foi publicado. Volte em breve!
+        </p>
+      </section>
+    );
   }
   // Abre na aula de hoje, se o professor já registrou uma que bate com a lista; senão, na primeira.
   const today = home.lesson?.topics ?? [];

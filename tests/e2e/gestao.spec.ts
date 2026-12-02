@@ -7,7 +7,7 @@ const H = { Origin: origin };
 
 async function directorLogin(page: Page, project: string) {
   await page.goto("/");
-  await page.getByTestId("login-continuar").click();
+  await page.getByTestId("login-aluno").click();
   await page.locator("#login-email").fill(ids(project).email("director"));
   await page.locator("#login-password").fill(password);
   const response = page.waitForResponse((r) => r.url().endsWith("/api/auth/login") && r.request().method() === "POST");
