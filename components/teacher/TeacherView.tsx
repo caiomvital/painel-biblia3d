@@ -8,10 +8,12 @@ import { TeacherLive } from "./TeacherLive";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 
-/** Área do professor (v1): poucas tarefas, cada uma num botão grande. */
-const areas = [
+/** Área do professor (v2): o dia a dia em dois botões grandes (Chamada e Aula de hoje); o resto fica em "Mais". */
+const mainAreas = [
   { id: "Chamada", icon: "✅", hint: "Quem veio hoje" },
   { id: "Aula de hoje", icon: "📖", hint: "Registre os tópicos" },
+] as const;
+const moreAreas = [
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula" },
@@ -19,7 +21,8 @@ const areas = [
   { id: "Turmas", icon: "🗓️", hint: "Dias e horários" },
   { id: "Conteúdo", icon: "📚", hint: "Conteúdo programático" },
 ] as const;
-type Area = (typeof areas)[number]["id"];
+type Area = (typeof mainAreas)[number]["id"] | (typeof moreAreas)[number]["id"] | "Mais";
+const isMore = (a: Area) => a === "Mais" || moreAreas.some((m) => m.id === a);
 
 const button = "rounded-lg border border-white/15 px-3 py-2 hover:bg-white/10 disabled:opacity-50 text-sm";
 
@@ -74,20 +77,49 @@ export function TeacherView() {
         )}
       </header>
 
-      <nav aria-label="Área do professor" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {areas.map((a) => (
+      <nav aria-label="Área do professor" className="space-y-3">
+        <div className="grid grid-cols-3 gap-3">
+          {mainAreas.map((a) => (
+            <button
+              key={a.id}
+              aria-label={a.id}
+              aria-current={area === a.id ? "page" : undefined}
+              onClick={() => setArea(a.id)}
+              className={`flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
+            >
+              <span aria-hidden="true" className="text-4xl">{a.icon}</span>
+              <span className="text-lg font-bold">{a.id}</span>
+              <span className="text-xs text-white/60">{a.hint}</span>
+            </button>
+          ))}
           <button
-            key={a.id}
-            aria-label={a.id}
-            aria-current={area === a.id ? "page" : undefined}
-            onClick={() => setArea(a.id)}
-            className={`flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
+            aria-label="Mais"
+            aria-expanded={isMore(area)}
+            data-testid="professor-mais"
+            onClick={() => setArea(isMore(area) ? "Chamada" : "Mais")}
+            className={`flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${isMore(area) ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
           >
-            <span aria-hidden="true" className="text-3xl">{a.icon}</span>
-            <span className="font-semibold">{a.id}</span>
-            <span className="text-xs text-white/60">{a.hint}</span>
+            <span aria-hidden="true" className="text-4xl">⋯</span>
+            <span className="text-lg font-bold">Mais</span>
+            <span className="text-xs text-white/60">Atitudes, turmas e outros</span>
           </button>
-        ))}
+        </div>
+        {isMore(area) && (
+          <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="professor-mais-menu">
+            {moreAreas.map((a) => (
+              <button
+                key={a.id}
+                aria-label={a.id}
+                aria-current={area === a.id ? "page" : undefined}
+                onClick={() => setArea(a.id)}
+                className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-sm font-semibold transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15"}`}
+              >
+                <span aria-hidden="true" className="text-xl">{a.icon}</span>
+                {a.id}
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
 
       {error && (
