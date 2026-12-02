@@ -82,6 +82,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-20 w-auto" draggable={false} />
       </div>
       <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <button type="button" data-testid="login-voltar" onClick={() => { playSound('tap'); setStep('escolha'); setError(null); setChoices(null); }}
+            className="game-btn game-press min-h-11 rounded-game border-2 border-game-line bg-game-surface-2 px-4 font-bold">← Voltar</button>
+          <span className="font-[family-name:var(--font-game-title)] text-lg uppercase tracking-wide">{who === 'ALUNO' ? 'Aluno' : 'Professor'}</span>
+        </div>
         {error && (
           <p role="alert" className="mb-4 rounded-game border-2 border-game-danger bg-game-bg p-3 font-semibold">{error}</p>
         )}
@@ -106,7 +111,6 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
               className={`${field} mt-1`} />
           </label>
           <Button type="submit" size="lg" disabled={loading} className="w-full">{loading ? 'Entrando…' : 'Entrar'}</Button>
-          <Button variant="ghost" className="w-full" onClick={() => { setStep('escolha'); setError(null); setChoices(null); }}>Voltar</Button>
         </form>
       </div>
       <div className="mt-4 flex justify-center"><PWAInstallButton /></div>
