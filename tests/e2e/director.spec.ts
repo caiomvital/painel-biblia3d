@@ -141,6 +141,7 @@ test("Marco 9: controles existentes de XP, Coins e lotes persistem e mantêm led
   const before = await db.student.findUniqueOrThrow({
     where: { id: studentId },
   });
+  await page.getByText("Ajustes manuais de pontos e fichas", { exact: true }).click();
   await page.getByLabel("Aluno para ajuste").selectOption(studentId);
   await page.getByLabel("Novo total de pontos").fill(String(before.currentXp + 7));
   await page
