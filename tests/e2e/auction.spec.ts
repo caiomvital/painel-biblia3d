@@ -27,12 +27,12 @@ const ui = {
 };
 
 /**
- * A regra real fica no servidor (placeAuctionBid: aberto a partir das 19h de Recife, UTC-3).
+ * A regra real fica no servidor (placeAuctionBid: aberto das 8h às 18h de Recife, UTC-3).
  * O teste só precisa saber o que esperar: por padrão usa a hora real; para simular o leilão aberto
  * em qualquer horário, rode o servidor com o relógio deslocado e defina B3D_E2E_AUCTION_OPEN=1.
  */
 const auctionOpenNow = () =>
-  process.env.B3D_E2E_AUCTION_OPEN === "1" || new Date(Date.now() - 3 * 3600 * 1000).getUTCHours() >= 19;
+  process.env.B3D_E2E_AUCTION_OPEN === "1" || (() => { const h = new Date(Date.now() - 3 * 3600 * 1000).getUTCHours(); return h >= 8 && h < 18; })();
 
 test.describe.configure({ mode: "serial" });
 test.afterAll(async () => db.$disconnect());
@@ -92,13 +92,13 @@ test("lance, reserva e saldo conferem no banco (e retirar libera as fichas)", as
   await ui.openAuctionTab(page);
   // O aviso da janela vem do servidor e tem de concordar com o que o servidor vai fazer com o lance.
   await expect(page.getByTestId("auction-window")).toHaveAttribute("data-open", auctionOpenNow() ? "true" : "false");
-  await expect(page.getByTestId("auction-window")).toContainText("meia-noite"); // informa também o fechamento
+  await expect(page.getByTestId("auction-window")).toContainText("18h"); // informa também o fechamento
   await ui.openBid(page, x.itemA.id);
   await ui.confirmBid(page);
 
   if (!auctionOpenNow()) {
-    // Fora da janela das 19h o servidor recusa: nada pode ser reservado.
-    await expect(page.getByText(/abre todo dia às 19h/)).toBeVisible();
+    // Fora da janela das 8h às 18h o servidor recusa: nada pode ser reservado.
+    await expect(page.getByText(/Os lances vão das 8h às 18h/)).toBeVisible();
     expect(await db.coinReservation.count({ where: { studentId: x.studentId, itemId: x.itemA.id } })).toBe(0);
     expect((await db.student.findUniqueOrThrow({ where: { id: x.studentId } })).coinBalance).toBe(1000);
     return;

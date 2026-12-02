@@ -13,7 +13,7 @@ const steps: Record<TourRole, Step[]> = {
   ALUNO: [
     { emoji: '🏠', title: 'Início', text: 'Aqui ficam seu nível, seus pontos, sua sequência de dias e o Lofi, o robozinho laranja que acompanha você. Entrar todo dia já rende pontos.' },
     { emoji: '🎯', title: 'Desafios', text: 'O desafio do dia traz 5 perguntas iguais para a turma toda. Cada acerto vale pontos, e gabaritar dá bônus. Depois das aulas você também marca o que aprendeu e avalia o professor.' },
-    { emoji: '🔨', title: 'Leilão', text: 'Pontos viram fichas. Use as fichas para dar lances em prêmios reais. Os lances abrem a partir das 19h, e dá para retirar o lance e correr para outro prêmio. Gastar fichas não diminui seu nível.' },
+    { emoji: '🔨', title: 'Leilão', text: 'Pontos viram fichas. Use as fichas para dar lances em prêmios reais. Os lances vão das 8h às 18h, e dá para retirar o lance e correr para outro prêmio. Gastar fichas não diminui seu nível.' },
     { emoji: '🎮', title: 'Jogos', text: 'Jogos feitos para a turma. Você também pode criar o seu e enviar: depois que a direção aprovar, ele aparece para todo mundo.' },
     { emoji: '⭐', title: 'Perfil e Lofi', text: 'Abra baús e deixe o Lofi e o Davi com a sua cara: cores, acessórios e fundos desbloqueados ao longo do caminho.' },
   ],
