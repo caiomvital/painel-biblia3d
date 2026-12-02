@@ -81,7 +81,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
               ))}
             </div>
           </div>
-          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src="/ui/cfg-davi-v2.webp" alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? 'Davi ligado' : 'Davi desligado'}</Pill>
+          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src="/ui/cfg-davi-v3.webp" alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? 'Davi ligado' : 'Davi desligado'}</Pill>
           <Pill onClick={() => go('themes')} testId="profile-themes" icon={<img src="/ui/cfg-tema-v1.webp" alt="" draggable={false} className="h-9 w-auto" />}>Escolher tema</Pill>
           <Pill onClick={() => { onClose(); onOpenAccount(); }} icon={<span aria-hidden="true" className="text-3xl">🪪</span>}>Minha conta</Pill>
         </section>
