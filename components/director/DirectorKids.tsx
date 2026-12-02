@@ -101,83 +101,6 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
       {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{notice}</p>}
 
-      <section className={panel}>
-        <h3 className="text-lg font-bold text-white">Prêmio do mês</h3>
-        <form key={prize?.title ?? "novo"} onSubmit={savePrize} className="grid gap-3 sm:grid-cols-3">
-          <label className="text-xs text-slate-300 sm:col-span-2">Nome do prêmio
-            <input name="title" required defaultValue={prize?.title ?? ""} className={fieldClass} />
-          </label>
-          <label className="text-xs text-slate-300">Meta de pontos
-            <input name="pointsGoal" type="number" min={1} required defaultValue={prize?.pointsGoal ?? 500} className={fieldClass} />
-          </label>
-          <label className="text-xs text-slate-300 sm:col-span-3">Descrição (opcional)
-            <input name="description" defaultValue={prize?.description ?? ""} className={fieldClass} />
-          </label>
-          <button className={buttonClass} type="submit">Salvar prêmio</button>
-        </form>
-      </section>
-
-      <section className={panel}>
-        <h3 className="text-lg font-bold text-white">Jogos ({games.length})</h3>
-        <p className="text-xs text-slate-400">Os jogos rodam isolados (sem acesso à conta nem à internet). Jogos enviados pelas crianças ficam pendentes até você aprovar. Use “Testar” para jogar antes de aprovar.</p>
-        <p id="games-test-warning" role="note" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200">
-          ⚠ “Testar” abre o jogo em outra aba. Ele roda isolado, mas pode travar essa aba (por exemplo, com um laço infinito) ou mostrar conteúdo impróprio. Jogue o jogo inteiro antes de aprovar.
-        </p>
-        <ul className="space-y-2">
-          {games.map((g) => (
-            <li key={g.id} className="rounded-xl border border-slate-800 p-3 text-sm text-slate-200">
-              <p className="font-semibold text-white">{g.title} <span className="text-[11px] font-normal text-slate-400">· por {g.authorName} · {g.isPublic === false ? "só do autor (privado)" : statusText[g.status]} · {g.plays} partida(s)</span></p>
-              {g.navRisk && <p role="note" data-testid="game-nav-risk" className="text-xs text-amber-300">⚠ Este código tem endereço externo ou troca de página (location, meta refresh ou link http). Confira antes de aprovar.</p>}
-              {g.description && <p className="text-xs text-slate-400">{g.description}</p>}
-              <div className="mt-2 flex flex-wrap gap-2">
-                <a className={buttonClass} href={`/api/games/${g.id}/play`} target="_blank" rel="noopener noreferrer" aria-describedby="games-test-warning" title="Abre em outra aba. Pode travar a aba se o jogo tiver laço infinito. Jogue antes de aprovar.">Testar (nova aba)</a>
-                {g.status !== "APPROVED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "APPROVED" }), "Jogo aprovado.")}>Aprovar</button>}
-                {g.status !== "REJECTED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "REJECTED" }), "Jogo rejeitado.")}>Rejeitar</button>}
-                <button className={buttonClass} onClick={() => run(() => api(`/api/director/kids/games?id=${g.id}`, "DELETE"), "Jogo apagado.")}>Apagar</button>
-              </div>
-            </li>
-          ))}
-          {!games.length && <li className="text-sm text-slate-400">Nenhum jogo ainda.</li>}
-        </ul>
-        <form key={gameFormKey} className="grid gap-2 rounded-xl border border-slate-800 p-3 sm:grid-cols-2" onSubmit={(e) => {
-          e.preventDefault(); const f = new FormData(e.currentTarget);
-          run(async () => {
-            await api("/api/director/kids/games", "POST", { title: f.get("title"), authorName: f.get("authorName"), description: f.get("description"), html: f.get("html") });
-            setGameFormKey((k) => k + 1);
-          }, "Jogo publicado.");
-        }}>
-          <label className="text-xs text-slate-300">Nome do jogo<input name="title" required className={fieldClass} /></label>
-          <label className="text-xs text-slate-300">Criado por<input name="authorName" required className={fieldClass} /></label>
-          <label className="text-xs text-slate-300 sm:col-span-2">Como se joga (opcional)<input name="description" className={fieldClass} /></label>
-          <label className="text-xs text-slate-300 sm:col-span-2">Código HTML do jogo<textarea name="html" required rows={5} className={`${fieldClass} font-mono text-xs`} /></label>
-          <button className={buttonClass} type="submit">Publicar jogo</button>
-        </form>
-      </section>
-
-      <section className={panel}>
-        <h3 className="text-lg font-bold text-white">Avaliação dos professores</h3>
-        <form key={ratings?.googleReviewUrl ?? "g"} className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
-          e.preventDefault(); const f = new FormData(e.currentTarget);
-          run(() => api("/api/director/kids/ratings", "PUT", { googleReviewUrl: f.get("url") }), "Link do Google salvo.");
-        }}>
-          <label className="min-w-[240px] flex-1 text-xs text-slate-300">Link de avaliação do Google (opcional)
-            <input name="url" type="url" defaultValue={ratings?.googleReviewUrl ?? ""} placeholder="https://g.page/r/..." className={fieldClass} /></label>
-          <button className={buttonClass} type="submit">Salvar link</button>
-        </form>
-        <p className="text-[11px] text-slate-400">O convite para avaliar no Google aparece para todas as crianças depois que elas avaliam o professor, sem importar a nota.</p>
-        {ratings && ratings.teachers.length === 0 && <p className="text-sm text-slate-400">Ainda não há avaliações.</p>}
-        {ratings?.teachers.map((t) => (
-          <p key={t.name} className="text-sm text-slate-200"><span className="font-semibold text-white">{t.name}</span>: média {t.average?.toString().replace(".", ",")} de 10 ({t.count} avaliação(ões))</p>
-        ))}
-        {ratings && ratings.recent.length > 0 && (
-          <ul className="space-y-1 border-t border-slate-800 pt-2 text-xs text-slate-300">
-            {ratings.recent.map((r) => (
-              <li key={r.id}>{r.student} → {r.teacher}: nota <b>{r.score}</b>, {enjoyText[r.enjoying]}{r.comment ? ` — “${r.comment}”` : ""}</li>
-            ))}
-          </ul>
-        )}
-      </section>
-
       {students.some((s) => s.accessPending) && (
         <section className={`${panel} border-amber-500/40`} data-testid="access-review">
           <h3 className="text-lg font-bold text-white">Aguardando liberação ({students.filter((s) => s.accessPending).length})</h3>
@@ -243,6 +166,83 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
           </form>
         )}
       </section>
+
+      <details className={panel}>
+        <summary className="cursor-pointer text-lg font-bold text-white">Prêmio do mês</summary>
+        <form key={prize?.title ?? "novo"} onSubmit={savePrize} className="grid gap-3 sm:grid-cols-3">
+          <label className="text-xs text-slate-300 sm:col-span-2">Nome do prêmio
+            <input name="title" required defaultValue={prize?.title ?? ""} className={fieldClass} />
+          </label>
+          <label className="text-xs text-slate-300">Meta de pontos
+            <input name="pointsGoal" type="number" min={1} required defaultValue={prize?.pointsGoal ?? 500} className={fieldClass} />
+          </label>
+          <label className="text-xs text-slate-300 sm:col-span-3">Descrição (opcional)
+            <input name="description" defaultValue={prize?.description ?? ""} className={fieldClass} />
+          </label>
+          <button className={buttonClass} type="submit">Salvar prêmio</button>
+        </form>
+      </details>
+
+      <details className={panel}>
+        <summary className="cursor-pointer text-lg font-bold text-white">Jogos ({games.length})</summary>
+        <p className="text-xs text-slate-400">Os jogos rodam isolados (sem acesso à conta nem à internet). Jogos enviados pelas crianças ficam pendentes até você aprovar. Use “Testar” para jogar antes de aprovar.</p>
+        <p id="games-test-warning" role="note" className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-200">
+          ⚠ “Testar” abre o jogo em outra aba. Ele roda isolado, mas pode travar essa aba (por exemplo, com um laço infinito) ou mostrar conteúdo impróprio. Jogue o jogo inteiro antes de aprovar.
+        </p>
+        <ul className="space-y-2">
+          {games.map((g) => (
+            <li key={g.id} className="rounded-xl border border-slate-800 p-3 text-sm text-slate-200">
+              <p className="font-semibold text-white">{g.title} <span className="text-[11px] font-normal text-slate-400">· por {g.authorName} · {g.isPublic === false ? "só do autor (privado)" : statusText[g.status]} · {g.plays} partida(s)</span></p>
+              {g.navRisk && <p role="note" data-testid="game-nav-risk" className="text-xs text-amber-300">⚠ Este código tem endereço externo ou troca de página (location, meta refresh ou link http). Confira antes de aprovar.</p>}
+              {g.description && <p className="text-xs text-slate-400">{g.description}</p>}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <a className={buttonClass} href={`/api/games/${g.id}/play`} target="_blank" rel="noopener noreferrer" aria-describedby="games-test-warning" title="Abre em outra aba. Pode travar a aba se o jogo tiver laço infinito. Jogue antes de aprovar.">Testar (nova aba)</a>
+                {g.status !== "APPROVED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "APPROVED" }), "Jogo aprovado.")}>Aprovar</button>}
+                {g.status !== "REJECTED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "REJECTED" }), "Jogo rejeitado.")}>Rejeitar</button>}
+                <button className={buttonClass} onClick={() => run(() => api(`/api/director/kids/games?id=${g.id}`, "DELETE"), "Jogo apagado.")}>Apagar</button>
+              </div>
+            </li>
+          ))}
+          {!games.length && <li className="text-sm text-slate-400">Nenhum jogo ainda.</li>}
+        </ul>
+        <form key={gameFormKey} className="grid gap-2 rounded-xl border border-slate-800 p-3 sm:grid-cols-2" onSubmit={(e) => {
+          e.preventDefault(); const f = new FormData(e.currentTarget);
+          run(async () => {
+            await api("/api/director/kids/games", "POST", { title: f.get("title"), authorName: f.get("authorName"), description: f.get("description"), html: f.get("html") });
+            setGameFormKey((k) => k + 1);
+          }, "Jogo publicado.");
+        }}>
+          <label className="text-xs text-slate-300">Nome do jogo<input name="title" required className={fieldClass} /></label>
+          <label className="text-xs text-slate-300">Criado por<input name="authorName" required className={fieldClass} /></label>
+          <label className="text-xs text-slate-300 sm:col-span-2">Como se joga (opcional)<input name="description" className={fieldClass} /></label>
+          <label className="text-xs text-slate-300 sm:col-span-2">Código HTML do jogo<textarea name="html" required rows={5} className={`${fieldClass} font-mono text-xs`} /></label>
+          <button className={buttonClass} type="submit">Publicar jogo</button>
+        </form>
+      </details>
+
+      <details className={panel}>
+        <summary className="cursor-pointer text-lg font-bold text-white">Avaliação dos professores</summary>
+        <form key={ratings?.googleReviewUrl ?? "g"} className="flex flex-wrap items-end gap-2" onSubmit={(e) => {
+          e.preventDefault(); const f = new FormData(e.currentTarget);
+          run(() => api("/api/director/kids/ratings", "PUT", { googleReviewUrl: f.get("url") }), "Link do Google salvo.");
+        }}>
+          <label className="min-w-[240px] flex-1 text-xs text-slate-300">Link de avaliação do Google (opcional)
+            <input name="url" type="url" defaultValue={ratings?.googleReviewUrl ?? ""} placeholder="https://g.page/r/..." className={fieldClass} /></label>
+          <button className={buttonClass} type="submit">Salvar link</button>
+        </form>
+        <p className="text-[11px] text-slate-400">O convite para avaliar no Google aparece para todas as crianças depois que elas avaliam o professor, sem importar a nota.</p>
+        {ratings && ratings.teachers.length === 0 && <p className="text-sm text-slate-400">Ainda não há avaliações.</p>}
+        {ratings?.teachers.map((t) => (
+          <p key={t.name} className="text-sm text-slate-200"><span className="font-semibold text-white">{t.name}</span>: média {t.average?.toString().replace(".", ",")} de 10 ({t.count} avaliação(ões))</p>
+        ))}
+        {ratings && ratings.recent.length > 0 && (
+          <ul className="space-y-1 border-t border-slate-800 pt-2 text-xs text-slate-300">
+            {ratings.recent.map((r) => (
+              <li key={r.id}>{r.student} → {r.teacher}: nota <b>{r.score}</b>, {enjoyText[r.enjoying]}{r.comment ? ` — “${r.comment}”` : ""}</li>
+            ))}
+          </ul>
+        )}
+      </details>
 
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
