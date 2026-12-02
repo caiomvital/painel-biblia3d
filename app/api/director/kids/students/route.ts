@@ -16,7 +16,7 @@ export async function GET() {
   if (!(await director())) return NextResponse.json({ error: 'Acesso restrito à direção.' }, { status: 403 });
   const rows = await prisma.student.findMany({
     where: { OR: [{ guardianPhone: { not: null } }, { accessPending: true }] },
-    include: { user: { select: { name: true } }, enrollments: { where: { status: 'ACTIVE' }, include: { class: { select: { name: true } } } } },
+    include: { user: { select: { name: true } }, enrollments: { where: { status: 'ACTIVE' }, orderBy: { enrolledAt: 'asc' }, include: { class: { select: { name: true } } } } },
     orderBy: { user: { name: 'asc' } },
   });
   const classes = await prisma.class.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
