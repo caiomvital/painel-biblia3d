@@ -11,6 +11,20 @@ import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { brazilDay } from './kids-service';
 
+/** Turma "Academia Bíblia 3D": todos os alunos pertencem a ela (desafios para todos); a turma de horário é a específica. */
+export const ACADEMY_CLASS_CODE = 'B3D-ACAD';
+
+/** Garante a matrícula ativa do aluno na Academia (se a turma existir). Não faz nada se já estiver. */
+export async function ensureAcademyEnrollment(tx: Pick<typeof prisma, 'class' | 'enrollment'>, studentId: string) {
+  const academy = await tx.class.findUnique({ where: { code: ACADEMY_CLASS_CODE }, select: { id: true } });
+  if (!academy) return;
+  await tx.enrollment.upsert({
+    where: { studentId_classId: { studentId, classId: academy.id } },
+    create: { studentId, classId: academy.id, status: 'ACTIVE' },
+    update: {},
+  });
+}
+
 // ==========================================
 // 1. AUTENTICAÇÃO E XP DE LOGIN (FASE 1 & 10)
 // ==========================================
@@ -944,7 +958,7 @@ export async function moveStudentToClassByDirector(studentId: string, classId: s
   return prisma.$transaction(async (tx) => {
     const cls = await tx.class.findUnique({ where: { id: classId } });
     if (!cls || !(await tx.student.findUnique({ where: { id: studentId } }))) throw new Error("Aluno ou turma não encontrado.");
-    await tx.enrollment.updateMany({ where: { studentId, status: "ACTIVE", classId: { not: classId } }, data: { status: "DROPPED" } });
+    await tx.enrollment.updateMany({ where: { studentId, status: "ACTIVE", classId: { not: classId }, class: { code: { not: ACADEMY_CLASS_CODE } } }, data: { status: "DROPPED" } });
     const enrollment = await tx.enrollment.upsert({
       where: { studentId_classId: { studentId, classId } },
       update: { status: "ACTIVE" },
@@ -1044,6 +1058,8 @@ export async function createStudentByDirector(data: {
         });
       }
     }
+
+    await ensureAcademyEnrollment(tx, student.id);
 
     return {
       id: student.id,
@@ -1146,7 +1162,7 @@ export async function updateStudentByDirector(
     let className = 'Sem turma atribuída';
     if (data.classId !== undefined) {
       if (data.classId && !await tx.class.findUnique({ where: { id: data.classId } })) throw new Error('Turma inválida.');
-      await tx.enrollment.updateMany({ where: { studentId: student.id, status: 'ACTIVE', ...(data.classId ? { classId: { not: data.classId } } : {}) }, data: { status: 'DROPPED' } });
+      await tx.enrollment.updateMany({ where: { studentId: student.id, status: 'ACTIVE', class: { code: { not: ACADEMY_CLASS_CODE } }, ...(data.classId ? { classId: { not: data.classId } } : {}) }, data: { status: 'DROPPED' } });
       if (data.classId) {
         const cls = await tx.class.findUniqueOrThrow({ where: { id: data.classId } });
         className = cls.name;

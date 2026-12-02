@@ -191,7 +191,7 @@ export async function getKidsHome(studentId: string) {
     where: { id: studentId },
     include: {
       user: { select: { name: true } },
-      enrollments: { where: { status: 'ACTIVE' }, include: { class: { select: { id: true, name: true, teacher: { select: { user: { select: { name: true } } } } } } } },
+      enrollments: { where: { status: 'ACTIVE' }, orderBy: { enrolledAt: 'asc' }, include: { class: { select: { id: true, name: true, teacher: { select: { user: { select: { name: true } } } } } } } },
     },
   });
   if (!student) throw new Error('Aluno não encontrado.');
