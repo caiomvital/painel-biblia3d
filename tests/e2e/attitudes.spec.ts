@@ -142,6 +142,7 @@ test("prints da tela do professor (360px e 768px)", async ({ page }, info) => {
   test.skip(!dir, "só gera prints quando B3D_SHOTS_DIR está definido");
   const f = ids(info.project.name);
   await loginUi(page, f.email("teacher"));
+  await page.getByRole("button", { name: "Mais", exact: true }).click();
   await page.getByRole("button", { name: "Atitudes", exact: true }).click();
   const panel = page.getByTestId("attitudes-panel");
   await expect(panel).toBeVisible();
