@@ -8,15 +8,17 @@ export function AuctionTabs({ value, onChange, items }: {
   items: { id: AuctionView; label: string; count?: number }[];
 }) {
   return (
-    <div role="tablist" aria-label="Leilão" className="grid grid-cols-3 gap-1.5 rounded-game-lg bg-game-surface p-1.5">
+    <div role="tablist" aria-label="Leilão" className="grid grid-cols-3 gap-1.5">
       {items.map((t) => {
         const on = t.id === value;
         return (
           <button key={t.id} role="tab" aria-selected={on} type="button" onClick={() => onChange(t.id)}
-            className={`min-h-12 rounded-game px-1.5 text-center font-[family-name:var(--font-game-body)] text-sm font-semibold leading-tight sm:px-3 sm:text-base focus-visible:outline-3 focus-visible:outline-white ${
-              on ? 'border-b-4 border-game-primary-deep bg-game-primary text-game-ink-on-light' : 'text-game-ink-dim'
-            }`}>
-            {t.label}{t.count ? ` (${t.count})` : ''}
+            className="game-press relative focus-visible:outline-3 focus-visible:outline-white">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/jornada/j-aba-${on ? 'on' : 'off'}.webp`} alt="" draggable={false} className="w-full" />
+            <span className={`absolute inset-0 grid place-items-center px-1 text-center text-sm font-bold leading-tight sm:text-lg ${on ? 'text-[#3a2300]' : 'text-white [text-shadow:0_2px_0_rgb(10_10_60/0.6)]'}`}>
+              {t.label}{t.count ? ` (${t.count})` : ''}
+            </span>
           </button>
         );
       })}

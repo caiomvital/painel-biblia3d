@@ -11,6 +11,7 @@ import { Statement } from '@/components/student/auction/Statement';
 import { WinCelebration } from '@/components/student/auction/WinCelebration';
 import { WindowNotice, type BidWindow } from '@/components/student/auction/WindowNotice';
 import { AUCTION_TEXT as T, howLines } from '@/components/student/auction/copy';
+import { Faixa } from '@/components/student/shell/Faixa';
 
 export interface AuctionItem {
   id: string;
@@ -291,10 +292,10 @@ export const AuctionSection: React.FC<AuctionSectionProps> = ({
   return (
     <div className="space-y-4" data-testid="auction-screen">
       {/* No computador o saldo vai para uma coluna ao lado e os números do leilão preenchem a faixa de cima. */}
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-5">
       <div className="lg:col-start-1">
-        <h1 className="font-[family-name:var(--font-game-title)] text-3xl tracking-wide lg:text-4xl">{T.title}</h1>
-        <p className="text-game-ink-dim">{T.intro}</p>
+        <Faixa robo={false}>{T.title}</Faixa>
+        <p className="sr-only">{T.intro}</p>
       </div>
 
       <div className="lg:col-start-1"><WindowNotice window={bidWindow} /></div>
