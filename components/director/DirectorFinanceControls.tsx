@@ -344,9 +344,9 @@ export default function DirectorFinanceControls({
           Regras de pontos
         </button>
       </div>
-      <section className="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
-        <h2 className="font-bold">Ajustes manuais de pontos e fichas</h2>
-        <form onSubmit={adjustBalance} className="grid gap-3 sm:grid-cols-2">
+      <details className="rounded-2xl border border-slate-800 bg-slate-900 p-4" data-testid="ajustes-manuais">
+        <summary className="cursor-pointer font-bold">Ajustes manuais de pontos e fichas</summary>
+        <form onSubmit={adjustBalance} className="mt-3 grid gap-3 sm:grid-cols-2">
           <label>
             Aluno para ajuste
             <select
@@ -402,7 +402,7 @@ export default function DirectorFinanceControls({
             Registrar ajuste
           </button>
         </form>
-      </section>
+      </details>
       {activeTab === "auction" && (
         <div className="space-y-6">
           <details className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4" data-testid="new-season" open={seasonOpen} onToggle={(e) => setSeasonOpen((e.currentTarget as HTMLDetailsElement).open)}>
