@@ -7,6 +7,7 @@ import { HEAD_FIT, TUNIC_FIT, partFile } from '@/lib/davi-parts';
 import type { MascotLook } from '@/lib/mascot-look';
 import { useMascotLook } from '@/components/ui/game/Mascot';
 import { setDaviGuide, useDaviGuide } from './useDaviGuide';
+import { TUTOR_NAME, useTutor, type TutorKind } from './useTutor';
 import './davi.css';
 
 /** Peças do Davi em um palco de 700 x 960. Cada linha: arquivo, esquerda, topo, largura (em pixels do palco). */
@@ -85,14 +86,26 @@ export function DaviSprite({ mood, look }: { mood: DaviMood; look?: MascotLook }
   );
 }
 
+/** A Ester: mesma função do Davi, com uma arte por humor (feliz, pensando, comemorando). Pisca a cada tanto, como o Davi. */
+export function EsterSprite({ mood }: { mood: DaviMood }) {
+  return (
+    <div className={`davi davi-in relative block w-full ${mood === 'comemorando' ? 'davi-cheer' : ''}`} style={{ aspectRatio: '372 / 543' }} data-testid="ester-guide" aria-hidden>
+      <span className="davi-bob absolute inset-0">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`/ester/ester-${mood}-v1.webp`} alt="" draggable={false} className="absolute inset-0 size-full object-contain" />
+      </span>
+    </div>
+  );
+}
+
 /** A fala, no lugar da frase fixa abaixo da saudação. */
-export function DaviBubble({ text }: { text: string }) {
+export function DaviBubble({ text, tutor = 'davi' }: { text: string; tutor?: TutorKind }) {
   return (
     <div role="status" className="davi-in-fade flex flex-col items-center rounded-2xl border-2 border-b-4 border-game-line bg-game-surface px-3 py-1.5 text-center text-base font-semibold leading-snug text-game-ink">
-      <span><span className="text-game-primary">Davi: </span>{text}</span>
+      <span><span className="text-game-primary">{TUTOR_NAME[tutor]}: </span>{text}</span>
       <button type="button" onClick={() => setDaviGuide(false)} data-testid="davi-silence"
         className="min-h-9 px-2 text-sm font-normal text-game-ink-dim underline focus-visible:outline-2 focus-visible:outline-white">
-        Silenciar o Davi
+        {tutor === 'ester' ? 'Silenciar a Ester' : 'Silenciar o Davi'}
       </button>
     </div>
   );
@@ -104,6 +117,7 @@ export function DaviBubble({ text }: { text: string }) {
  */
 export function DaviTutor({ text, mood, className = '' }: { text: string; mood: DaviMood; className?: string }) {
   const enabled = useDaviGuide();
+  const tutor = useTutor();
   const [joke, setJoke] = useState<string | null>(null);
   const turn = useRef(0);
   const fiveTaps = useRef(createTapCounter(5, 1500));
@@ -118,8 +132,8 @@ export function DaviTutor({ text, mood, className = '' }: { text: string; mood: 
   };
   return (
     <div className={`flex items-end gap-2 ${className}`} data-testid="davi-tutor">
-      <div className="w-14 shrink-0" onClick={onSpriteTap} data-testid="davi-sprite"><DaviSprite mood={joke ? 'comemorando' : mood} /></div>
-      <div className="mb-2 min-w-0 flex-1 [&>div]:items-start [&>div]:text-left"><DaviBubble text={joke ?? text} /></div>
+      <div className="w-14 shrink-0" onClick={onSpriteTap} data-testid="davi-sprite">{tutor === 'ester' ? <EsterSprite mood={joke ? 'comemorando' : mood} /> : <DaviSprite mood={joke ? 'comemorando' : mood} />}</div>
+      <div className="mb-2 min-w-0 flex-1 [&>div]:items-start [&>div]:text-left"><DaviBubble text={joke ?? text} tutor={tutor} /></div>
     </div>
   );
 }
