@@ -10,6 +10,27 @@ interface LoginFormProps {
   onSuccess: (user: any) => void;
 }
 
+/** Marca do topo do login: Fuctura Kids (texto, até o logotipo oficial chegar). */
+function FucturaKids() {
+  return (
+    <div role="img" className="flex items-center gap-2 font-[family-name:var(--font-game-title)] leading-none" aria-label="Fuctura Kids" data-testid="login-marca">
+      <span className="text-5xl tracking-wide text-white [text-shadow:0_3px_0_rgb(10_10_60/0.8)]">Fuctura</span>
+      <span className="-rotate-3 rounded-2xl border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-3 py-1 text-3xl text-[#3b2200] shadow-[0_3px_0_#b36b00]">Kids</span>
+    </div>
+  );
+}
+
+/** Detalhe discreto no rodapé: o curso (Bíblia 3D). */
+function BibliaFooter() {
+  return (
+    <div className="mt-6 flex flex-col items-center gap-1 opacity-70" data-testid="login-rodape">
+      <span className="text-xs text-game-ink-dim">Curso</span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-8 w-auto" draggable={false} />
+    </div>
+  );
+}
+
 export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -51,10 +72,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   if (step === 'escolha') {
     return (
       <div className="login-tema mx-auto w-full max-w-md font-[family-name:var(--font-game-body)] text-game-ink" data-testid="login-escolha">
-        <div className="mb-6 flex flex-col items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-20 w-auto" draggable={false} />
-        </div>
+        <div className="mb-6 flex flex-col items-center gap-3"><FucturaKids /></div>
         <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 text-center shadow-2xl">
           <h1 className="mb-4 font-[family-name:var(--font-game-title)] text-2xl uppercase tracking-wide">Escolha seu login:</h1>
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Escolha seu login">
@@ -70,6 +88,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
           </div>
         </div>
         <div className="mt-4 flex justify-center"><PWAInstallButton /></div>
+        <BibliaFooter />
       </div>
     );
   }
@@ -77,10 +96,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const field = 'min-h-14 w-full rounded-game border-2 border-game-line bg-game-bg px-4 text-lg text-game-ink placeholder:text-game-ink-dim focus:border-game-primary focus:outline-none';
   return (
     <div className="login-tema mx-auto w-full max-w-md font-[family-name:var(--font-game-body)] text-game-ink" data-testid="login-screen">
-      <div className="mb-5 flex flex-col items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-20 w-auto" draggable={false} />
-      </div>
+      <div className="mb-5 flex flex-col items-center gap-3"><FucturaKids /></div>
       <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
           <button type="button" data-testid="login-voltar" onClick={() => { playSound('tap'); setStep('escolha'); setError(null); setChoices(null); }}
@@ -114,6 +130,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         </form>
       </div>
       <div className="mt-4 flex justify-center"><PWAInstallButton /></div>
+      <BibliaFooter />
     </div>
   );
 };
