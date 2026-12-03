@@ -122,8 +122,8 @@ export async function awardDailyCoins(studentId: string, now = new Date()): Prom
   }
 }
 
-/** Autor ganha 3 pontos (só XP) quando um colega abre o jogo dele; no mínimo 20 s entre dois, para não ganhar abrindo e fechando. */
-export const GAME_OPEN_XP = 3;
+/** Autor ganha 10 pontos (só XP) quando um colega abre o jogo dele; no mínimo 20 s entre dois, para não ganhar abrindo e fechando. */
+export const GAME_OPEN_XP = 10;
 export const GAME_OPEN_COOLDOWN_MS = 20_000;
 
 export async function awardGameOpened(authorStudentId: string, now = new Date()): Promise<boolean> {
@@ -134,6 +134,22 @@ export async function awardGameOpened(authorStudentId: string, now = new Date())
   });
   if (today[0] && now.getTime() - today[0].createdAt.getTime() < GAME_OPEN_COOLDOWN_MS) return false;
   return awardPoints(authorStudentId, GAME_OPEN_XP, 'Colega abriu seu jogo', `${prefix}${today.length + 1}`, 'ACTIVITY', { coins: 0 });
+}
+
+/** Pais que acompanham o conteúdo: 10 pontos na 1ª vez e, depois, a cada abertura com pelo menos meia hora desde a última (só XP). */
+export const PARENTS_VIEW_XP = 10;
+export const PARENTS_VIEW_COOLDOWN_MS = 30 * 60 * 1000;
+
+export async function awardParentsView(studentId: string, now = new Date()): Promise<{ awarded: boolean }> {
+  const prefix = 'PARENTS_';
+  const past = await prisma.pointTransaction.findMany({
+    where: { studentId, originReference: { startsWith: prefix } },
+    orderBy: { createdAt: 'desc' }, select: { createdAt: true },
+  });
+  if (past[0] && now.getTime() - past[0].createdAt.getTime() < PARENTS_VIEW_COOLDOWN_MS) return { awarded: false };
+  // a referência leva o número da abertura: dois pedidos ao mesmo tempo disputam a mesma e só um vence
+  const ok = await awardPoints(studentId, PARENTS_VIEW_XP, past.length === 0 ? 'Pais viram o conteúdo (1ª vez)' : 'Pais acompanharam o conteúdo', `${prefix}${past.length + 1}`, 'ACTIVITY', { coins: 0 });
+  return { awarded: ok };
 }
 
 async function rankOf(xp: number, where: Record<string, unknown>) {
