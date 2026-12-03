@@ -6,7 +6,9 @@ import { Button, Mascot, SoundOffIcon, SoundOnIcon, useGameSound } from '@/compo
 import { useUserPreferences } from '@/components/layout/UserPreferences';
 import { textSizes } from '@/lib/panel-preferences';
 import { setDaviGuide, useDaviGuide } from '../guide/useDaviGuide';
+import { TUTOR_NAME, setTutor, useTutor } from '../guide/useTutor';
 import { useAvatar } from '../avatar';
+import { AvatarFace } from '../AvatarFace';
 import type { KidsHomeData } from '../kids-api';
 import type { View } from './views';
 
@@ -41,6 +43,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
   const { enabled, toggle } = useGameSound();
   const { preferences, ready, saving, save } = useUserPreferences();
   const daviOn = useDaviGuide();
+  const tutor = useTutor();
   const avatar = useAvatar();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; d?.showModal(); return () => d?.close(); }, []);
@@ -57,7 +60,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
           <button type="button" onClick={onClose} autoFocus aria-label="Fechar" className="game-press grid size-10 place-items-center rounded-full border-2 border-[#4f7bff] bg-[#14215f] text-xl font-bold focus-visible:outline-3 focus-visible:outline-white">✕</button>
         </div>
         <div className="space-y-2.5">
-          <Pill onClick={() => go('profile')} testId="sheet-profile" icon={avatar === 'lofi' ? <div className="grid size-11 place-items-center"><Mascot size={2} /></div> : <img src={`/ui/avatar-${avatar}-v2.webp`} alt="" draggable={false} className="size-11 rounded-full border-2 border-[#8d5cf0] object-cover" />}>Perfil</Pill>
+          <Pill onClick={() => go('profile')} testId="sheet-profile" icon={<span className="block size-11 overflow-hidden rounded-full"><AvatarFace kind={avatar} /></span>}>Perfil</Pill>
           <Pill onClick={() => go('learned')} testId="sheet-cronograma" icon={<span aria-hidden="true" className="text-3xl">🗓️</span>}>Cronograma</Pill>
           <div className="grid grid-cols-3 gap-2">
             <Tile art="/ui/cfg-eventos-v1.webp" label="Eventos" onClick={() => go('events')} testId="sheet-events" />
@@ -81,7 +84,8 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
               ))}
             </div>
           </div>
-          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src="/ui/cfg-davi-v3.webp" alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? 'Davi ligado' : 'Davi desligado'}</Pill>
+          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src={tutor === 'ester' ? '/ui/cfg-ester-v1.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? `${TUTOR_NAME[tutor]} ligado` : `${TUTOR_NAME[tutor]} desligado`}</Pill>
+          <Pill onClick={() => setTutor(tutor === 'davi' ? 'ester' : 'davi')} testId="profile-tutor" icon={<img src={tutor === 'davi' ? '/ui/cfg-ester-v1.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className="size-11" />}>Trocar para {tutor === 'davi' ? TUTOR_NAME.ester : TUTOR_NAME.davi}</Pill>
           <Pill onClick={() => go('themes')} testId="profile-themes" icon={<img src="/ui/cfg-tema-v1.webp" alt="" draggable={false} className="h-9 w-auto" />}>Escolher tema</Pill>
           <Pill onClick={() => { onClose(); onOpenAccount(); }} icon={<span aria-hidden="true" className="text-3xl">🪪</span>}>Minha conta</Pill>
         </section>
