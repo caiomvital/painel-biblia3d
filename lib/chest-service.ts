@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
 import { brazilDay } from '@/lib/kids-service';
 import { levelFromXp } from '@/lib/level';
+import { CHESTS_MIN_LEVEL } from '@/lib/unlocks';
 import { COSMETICS, RARITY_LABEL, type RarityName, type SlotName } from '@/lib/cosmetics';
 import {
   DUPLICATE_COINS, addDays, attitudeChestRefs, describeChest, lessonChestRefs, levelChestRefs, quizChestRefs, milestoneHit, nextStreak, pickItem, pickRarity,
@@ -100,6 +101,8 @@ export interface OpenResult {
  */
 export async function openChest(studentId: string, chestId: unknown): Promise<OpenResult> {
   if (typeof chestId !== 'string' || !chestId) throw new Error('Baú inválido.');
+  const owner = await prisma.student.findUnique({ where: { id: studentId }, select: { currentXp: true } });
+  if (!owner || levelFromXp(owner.currentXp) < CHESTS_MIN_LEVEL) throw new Error(`O baú está trancado. Ele abre no nível ${CHESTS_MIN_LEVEL}.`);
   await ensureCatalog();
   const items = await prisma.cosmeticItem.findMany({ where: { active: true } });
   return prisma.$transaction(async (tx) => {
