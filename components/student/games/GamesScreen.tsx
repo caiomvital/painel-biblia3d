@@ -65,7 +65,7 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
         </div>
       )}
 
-      {games && (
+      {games && tab !== 'mine' && (
         <a href="https://biblia.fuctura.com.br/JesusJump_mobile01.html" target="_blank" rel="noopener noreferrer" data-testid="jesus-jump"
           className="game-press group flex items-center gap-4 rounded-[1.75rem] border-2 border-[#ffd54a] bg-gradient-to-b from-[#2a2170] to-[#1d1654] p-3 shadow-[0_0_18px_rgb(255_213_74/0.35)] focus-visible:outline-3 focus-visible:outline-white">
           {/* eslint-disable-next-line @next/next/no-img-element */}
