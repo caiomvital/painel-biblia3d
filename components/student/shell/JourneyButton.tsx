@@ -19,9 +19,11 @@ export type JourneyTone = keyof typeof TONE;
  * Botão grande da tela inicial (faixa colorida com ícone 3D e nome). A `hint` não aparece na tela: só vai no nome do botão, para leitor de tela.
  * Afunda e brilha ao toque (.game-press). `glow` faz o botão pulsar quando há algo novo para fazer.
  */
-export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, disabled, glow, testId, className = '', grid, done, row }: {
+export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, disabled: disabledProp, soon, glow, testId, className = '', grid, done, row }: {
   tone: JourneyTone; img?: string; /** Arte pronta do botão inteiro (ícone, nome e brilho). Com ela, o botão é só a imagem, na proporção do desenho. */ art?: string; emoji?: string; title: string; hint: string; onClick: () => void;
   disabled?: boolean; glow?: boolean; testId: string; className?: string;
+  /** Ainda não existe: fica visível, apagado e sem ação, com "Em breve" por cima. */
+  soon?: boolean;
   /** Versão quadrada da grade 2x2 (app instalado): ícone em cima, nome e dica embaixo. Sem isso, é a faixa larga. */
   grid?: boolean;
   /** Já foi feito hoje: mostra um ✔ verde no canto (no lugar do texto). */
@@ -29,12 +31,18 @@ export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, dis
   /** Faixa baixa (ícone ao lado do nome), usada nos extras do computador. */
   row?: boolean;
 }) {
+  const disabled = disabledProp || soon;
+  const soonBadge = soon ? (
+    <span data-testid={`${testId}-soon`} className="pointer-events-none absolute right-5 top-1/2 z-10 -translate-y-1/2 rotate-3 rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-4 py-1 text-base font-extrabold uppercase tracking-wide text-[#3b2200] shadow-[0_3px_0_#b36b00]">Em breve</span>
+  ) : null;
+  // "Em breve": o botão fica apagado e sem ação; o selo é irmão do botão (não herda o apagado).
+  const wrap = (btn: React.ReactElement) => (soon ? <div className="relative min-w-0">{btn}{soonBadge}</div> : btn);
   const check = done ? (
     <span aria-hidden="true" data-testid={`${testId}-done`} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full border-2 border-white bg-game-success text-xl font-bold leading-none text-white shadow">✓</span>
   ) : null;
   const t = TONE[tone];
   if (art) {
-    return (
+    return wrap(
       <button
         type="button"
         data-testid={testId}
@@ -50,7 +58,7 @@ export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, dis
     );
   }
   if (grid) {
-    return (
+    return wrap(
       <button
         type="button"
         data-testid={testId}
@@ -58,7 +66,7 @@ export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, dis
         disabled={disabled}
         onClick={() => { playSound('tap'); onClick(); }}
         style={{ backgroundImage: t.bg, borderColor: t.ring, ['--btn-edge' as string]: t.edge }}
-        className={`game-btn game-press relative flex min-h-0 ${row ? 'h-20 flex-row gap-3 [@media(max-height:820px)]:h-16' : 'flex-col gap-1'} items-center justify-center overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
+        className={`game-btn game-press relative flex min-h-0 ${soon ? 'w-full' : ''} ${row ? 'h-20 flex-row gap-3 [@media(max-height:820px)]:h-16' : 'flex-col gap-1'} items-center justify-center overflow-hidden rounded-[1.75rem] border-2 p-3 text-center text-white font-[family-name:var(--font-game-body)] disabled:cursor-not-allowed disabled:opacity-60 disabled:saturate-50 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white ${glow ? 'game-glow' : ''} ${className}`}
       >
         {img ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -71,7 +79,7 @@ export function JourneyButton({ tone, img, art, emoji, title, hint, onClick, dis
       </button>
     );
   }
-  return (
+  return wrap(
     <button
       type="button"
       data-testid={testId}

@@ -10,13 +10,13 @@ import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 
 /** Área do professor (v2): o dia a dia em dois botões grandes (Chamada e Aula de hoje); o resto fica em "Mais". */
 const mainAreas = [
-  { id: "Chamada", icon: "✅", hint: "Quem veio hoje" },
+  { id: "Chamada", icon: "✅", hint: "Quem veio hoje", soon: true },
   { id: "Aula de hoje", icon: "📖", hint: "Registre os tópicos" },
 ] as const;
 const moreAreas = [
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
-  { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula" },
+  { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula", soon: true },
   { id: "Jogos", icon: "🎮", hint: "Publique um jogo" },
   { id: "Turmas", icon: "🗓️", hint: "Dias e horários" },
   { id: "Conteúdo", icon: "📚", hint: "Conteúdo programático" },
@@ -24,11 +24,20 @@ const moreAreas = [
 type Area = (typeof mainAreas)[number]["id"] | (typeof moreAreas)[number]["id"] | "Mais";
 const isMore = (a: Area) => a === "Mais" || moreAreas.some((m) => m.id === a);
 
+/** "Em breve" por cima de um botão desabilitado (a função ainda não existe). */
+function SoonBadge({ small }: { small?: boolean }) {
+  return (
+    <span data-testid="em-breve" className={`pointer-events-none absolute z-10 rotate-6 rounded-full border-2 border-amber-200 bg-gradient-to-b from-amber-300 to-amber-500 font-extrabold uppercase tracking-wide text-amber-950 shadow ${small ? "right-1 top-1 px-2 py-0.5 text-[10px]" : "right-2 top-2 px-3 py-1 text-xs"}`}>
+      Em breve
+    </span>
+  );
+}
+
 const button = "rounded-lg border border-white/15 px-3 py-2 hover:bg-white/10 disabled:opacity-50 text-sm";
 
 export function TeacherView() {
   const [data, setData] = useState<TeacherDashboardData | null>(null);
-  const [area, setArea] = useState<Area>("Chamada");
+  const [area, setArea] = useState<Area>("Aula de hoje");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -80,23 +89,26 @@ export function TeacherView() {
       <nav aria-label="Área do professor" className="space-y-3">
         <div className="grid grid-cols-3 gap-3">
           {mainAreas.map((a) => (
+            <div key={a.id} className="relative">
             <button
-              key={a.id}
               aria-label={a.id}
               aria-current={area === a.id ? "page" : undefined}
+              disabled={"soon" in a && a.soon}
               onClick={() => setArea(a.id)}
-              className={`flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
+              className={`flex w-full min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale disabled:hover:bg-white/5 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
             >
               <span aria-hidden="true" className="text-4xl">{a.icon}</span>
               <span className="text-lg font-bold">{a.id}</span>
               <span className="text-xs text-white/60">{a.hint}</span>
             </button>
+            {"soon" in a && a.soon && <SoonBadge />}
+            </div>
           ))}
           <button
             aria-label="Mais"
             aria-expanded={isMore(area)}
             data-testid="professor-mais"
-            onClick={() => setArea(isMore(area) ? "Chamada" : "Mais")}
+            onClick={() => setArea(isMore(area) ? "Aula de hoje" : "Mais")}
             className={`flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${isMore(area) ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
           >
             <span aria-hidden="true" className="text-4xl">⋯</span>
@@ -107,16 +119,19 @@ export function TeacherView() {
         {isMore(area) && (
           <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/5 p-3 sm:grid-cols-3 lg:grid-cols-6" data-testid="professor-mais-menu">
             {moreAreas.map((a) => (
+              <div key={a.id} className="relative">
               <button
-                key={a.id}
                 aria-label={a.id}
                 aria-current={area === a.id ? "page" : undefined}
+                disabled={"soon" in a && a.soon}
                 onClick={() => setArea(a.id)}
-                className={`flex min-h-16 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-sm font-semibold transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15"}`}
+                className={`flex w-full min-h-16 items-center justify-center gap-2 rounded-xl border px-2 py-2 text-sm font-semibold transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale disabled:hover:bg-transparent ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15"}`}
               >
                 <span aria-hidden="true" className="text-xl">{a.icon}</span>
                 {a.id}
               </button>
+              {"soon" in a && a.soon && <SoonBadge small />}
+              </div>
             ))}
           </div>
         )}
