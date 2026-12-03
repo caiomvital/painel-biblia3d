@@ -25,9 +25,9 @@ const KIDS = [
   { login: 'teste.aluno4', name: 'Davi Teste', turma: 1, xp: 30, phone: '81990009004' },
 ];
 const AULAS = [
-  { title: 'B3D 001 · O que é um computador', topics: ['Partes de um computador', 'Hardware e software', 'Como o computador guarda informações', 'Atividade: montar um computador de papel'] },
-  { title: 'B3D 002 · Pastas e arquivos', topics: ['O que é um arquivo', 'Organizando em pastas', 'Nomes de arquivos e extensões', 'Atividade: organizar a área de trabalho'] },
-  { title: 'B3D 003 · Programação em blocos', topics: ['O que é programar', 'Blocos de comando', 'Repetições e eventos', 'Atividade: um personagem que anda e pula'] },
+  { title: 'B3D 051 · Planilhas pt 3 / Formatação condicional', topics: ['Planilhas', 'Formatação condicional'] },
+  { title: 'Aula 054A · Grok pt 3 / Storybook', topics: ['O que é o Grok: IA multitarefa criada pela xAI, de Elon Musk, lançada no fim de 2023', 'Elon Musk e suas empresas: Tesla, SpaceX e Starlink', 'Tela inicial do Grok', 'Criar imagens a partir de uma foto e de um prompt (storybook)'] },
+  { title: 'Aula 062B · Planilhas pt 2', topics: ['Google Planilhas: ferramenta de planilhas online do Google, parecida com o Excel, com colaboração em tempo real', 'O que é uma planilha, uma célula, uma linha e uma coluna', 'Como acessar o Google Planilhas'] },
 ];
 
 async function main() {
