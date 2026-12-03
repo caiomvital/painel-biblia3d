@@ -5,8 +5,8 @@ import React from 'react';
 import { levelProgress } from '@/lib/level';
 import { AnimatedNumber } from './AnimatedNumber';
 import { TrophyIcon } from './icons';
-import { LiveMascot } from './Mascot';
 import { useAvatar } from '@/components/student/avatar';
+import { AvatarFace } from '@/components/student/AvatarFace';
 
 export interface HUDProps {
   /** Fichas (moedas) que a criança pode gastar. */
@@ -34,11 +34,7 @@ export function HUD({ coins, points, actions, onProfile, profileActive = false, 
   const who = (<>
     <img src="/ui/topo-placa-v2.webp" alt="" draggable={false} className="absolute inset-y-0 left-[3.1rem] h-full w-[calc(100%-3.1rem)] object-fill" />
     <span className="absolute left-0 top-0 z-10 grid h-full aspect-square place-items-center overflow-hidden rounded-[0.9rem]" aria-hidden="true">
-      {avatar === 'lofi' ? (
-        <span className="grid size-full place-items-center rounded-[0.9rem] border-2 border-[#59c8ff] bg-[#bfe9ff]"><LiveMascot bare size={2} label="" /></span>
-      ) : (
-        <img src={`/ui/avatar-${avatar}-v2.webp`} alt="" draggable={false} className="size-full object-contain" />
-      )}
+      <AvatarFace kind={avatar} />
     </span>
     <span className="relative z-10 ml-[4.1rem] flex min-w-0 flex-col justify-center text-left leading-tight">
       {name && <span className="block max-w-[5.5rem] truncate font-[family-name:var(--font-game-title)] text-base min-[400px]:max-w-[7rem] sm:max-w-[12rem] sm:text-lg">{name}</span>}
