@@ -89,10 +89,10 @@ export function DaviSprite({ mood, look }: { mood: DaviMood; look?: MascotLook }
 /** A Ester: mesma função do Davi, com uma arte por humor (feliz, pensando, comemorando). Pisca a cada tanto, como o Davi. */
 export function EsterSprite({ mood }: { mood: DaviMood }) {
   return (
-    <div className={`davi davi-in relative block w-full ${mood === 'comemorando' ? 'davi-cheer' : ''}`} style={{ aspectRatio: '372 / 543' }} data-testid="ester-guide" aria-hidden>
+    <div className={`davi davi-in relative block w-full ${mood === 'comemorando' ? 'davi-cheer' : ''}`} style={{ aspectRatio: '428 / 640' }} data-testid="ester-guide" aria-hidden>
       <span className="davi-bob absolute inset-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/ester/ester-${mood}-v1.webp`} alt="" draggable={false} className="absolute inset-0 size-full object-contain" />
+        <img src={`/ester/ester-${mood}-v2.webp`} alt="" draggable={false} className="absolute inset-0 size-full object-contain" />
       </span>
     </div>
   );
