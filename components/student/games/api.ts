@@ -1,4 +1,4 @@
-export type GameItem = { id: string; title: string; description: string | null; authorName: string; plays: number; rating?: number; ratings?: number; myStars?: number };
+export type GameItem = { id: string; title: string; description: string | null; authorName: string; plays: number; rating?: number; ratings?: number; myStars?: number; /** Jogo que abre em outro endereço (ex.: Jesus Jump). */ externalUrl?: string | null; coverUrl?: string | null };
 export type MyGame = { id: string; title: string; description: string | null; status: string; isPublic: boolean; plays: number; rating?: number; ratings?: number };
 
 /** Chamada JSON às APIs /api/games. Lança Error com a mensagem do servidor. */

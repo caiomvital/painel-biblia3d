@@ -869,6 +869,10 @@ model Game {
   plays           Int        @default(0)
   /// Endereço público amigável (ex.: bernardo-nv-corrida-de-foguete). Só jogos aprovados e públicos abrem por ele.
   slug            String?    @unique
+  /// Jogo que roda fora do painel (ex.: Jesus Jump): o cartão abre este link em outra aba. Tem estrelas e entra no Mais Votados como os outros.
+  externalUrl     String?
+  /// Imagem de capa do cartão (caminho em /public), para jogos externos.
+  coverUrl        String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

@@ -19,7 +19,7 @@ function page(message: string, status: number) {
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ slug: string }> }) {
   const { slug } = await ctx.params;
   const game = await prisma.game.findUnique({ where: { slug } });
-  if (!game || game.status !== 'APPROVED' || !game.isPublic || !gameHtmlAllowedHere(game.html)) return page('Este jogo não está disponível agora.', 404);
+  if (!game || game.status !== 'APPROVED' || !game.isPublic || game.externalUrl || !gameHtmlAllowedHere(game.html)) return page('Este jogo não está disponível agora.', 404);
   prisma.game.update({ where: { id: game.id }, data: { plays: { increment: 1 } } }).catch(() => undefined);
   return new NextResponse(injectGameShim(game.html), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': GAME_CSP, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' },

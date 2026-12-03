@@ -8,7 +8,8 @@ export const dynamic = 'force-dynamic';
 /** Página pública de um trabalho de aluno: jogo rodando ou cartão com o link do site/app. */
 async function load(slug: string) {
   if (!/^[a-z0-9-]{3,80}$/.test(slug)) return null;
-  const game = await prisma.game.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, status: true, isPublic: true } });
+  const game = await prisma.game.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, status: true, isPublic: true, externalUrl: true } });
+  if (game && game.status === 'APPROVED' && game.isPublic && game.externalUrl) return { type: 'project' as const, title: game.title, description: game.description, author: publicAuthorName(game.authorName), kind: 'JOGO', url: game.externalUrl };
   if (game && game.status === 'APPROVED' && game.isPublic) return { type: 'game' as const, title: game.title, description: game.description, author: publicAuthorName(game.authorName) };
   const project = await prisma.project.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, kind: true, url: true } });
   if (project) return { type: 'project' as const, title: project.title, description: project.description, author: publicAuthorName(project.authorName), kind: project.kind, url: project.url };
