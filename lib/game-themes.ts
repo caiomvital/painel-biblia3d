@@ -11,6 +11,8 @@ export interface ThemeDef {
   group: ThemeGroup;
   /** Nível mínimo (só para `desbloqueavel`). */
   unlockLevel?: number;
+  /** Preço em moedas: o tema só abre depois de comprado. */
+  price?: number;
   /** Tokens de cor. Em branco = usa o padrão do painel. */
   vars?: Partial<Record<'bg' | 'surface' | 'surface-2' | 'line' | 'ink' | 'ink-dim' | 'ink-on-light' | 'primary' | 'primary-deep' | 'secondary' | 'secondary-deep' | 'xp' | 'xp-track', string>>;
   blurb: string;
@@ -20,20 +22,20 @@ export const THEMES: readonly ThemeDef[] = [
   { id: 'padrao', name: 'Noite Azul', group: 'livre', blurb: 'O visual de sempre.' },
   { id: 'oceano', name: 'Oceano', group: 'livre',
     vars: { bg: '#06283d', surface: '#0b3b5a', 'surface-2': '#0f5280', line: '#2b7cab', 'xp-track': '#052237', primary: '#37d6e6', 'primary-deep': '#1597a6', secondary: '#7fb6ff', 'ink-on-light': '#06283d' }, blurb: 'Azul profundo e bichinhos do mar.' },
-  { id: 'floresta', name: 'Floresta', group: 'livre',
+  { id: 'floresta', name: 'Floresta', group: 'livre', price: 60,
     vars: { bg: '#0f2a1d', surface: '#17402b', 'surface-2': '#1f5a3b', line: '#3f8a5f', 'xp-track': '#0b1f15', primary: '#a3e635', 'primary-deep': '#65a30d', secondary: '#5eead4', 'ink-on-light': '#0f2a1d' }, blurb: 'Verde de mata, coruja e vaga-lume.' },
-  { id: 'por-do-sol', name: 'Pôr do Sol', group: 'livre',
+  { id: 'por-do-sol', name: 'Pôr do Sol', group: 'livre', price: 60,
     vars: { bg: '#3a1236', surface: '#55193f', 'surface-2': '#7a2748', line: '#b44a5c', 'xp-track': '#2a0c27', primary: '#ff9f4a', 'primary-deep': '#c2681a', secondary: '#ff7eb6', 'ink-on-light': '#3a1236' }, blurb: 'Laranja e rosa do fim de tarde.' },
-  { id: 'algodao', name: 'Algodão-doce', group: 'livre',
+  { id: 'algodao', name: 'Algodão-doce', group: 'livre', price: 80,
     vars: { bg: '#fdf2fb', surface: '#ffffff', 'surface-2': '#fce7f6', line: '#e9b6dc', ink: '#3b1a40', 'ink-dim': '#7a4d80', 'ink-on-light': '#3b1a40', 'xp-track': '#f3d3ec', primary: '#ec4899', 'primary-deep': '#be1c78', secondary: '#8b5cf6', 'secondary-deep': '#5b34c4' }, blurb: 'Claro e docinho, bom de dia.' },
-  { id: 'espaco', name: 'Espaço', group: 'livre',
+  { id: 'espaco', name: 'Espaço', group: 'livre', price: 100,
     vars: { bg: '#05060f', surface: '#0d1030', 'surface-2': '#171b4a', line: '#3a3f9a', 'xp-track': '#03040a', primary: '#8b8dff', 'primary-deep': '#4f51d1', secondary: '#22d3ee' }, blurb: 'Foguete, planetas e estrelas.' },
 
-  { id: 'jardim-eden', name: 'Jardim do Éden', group: 'biblico',
+  { id: 'jardim-eden', name: 'Jardim do Éden', group: 'biblico', price: 120,
     vars: { bg: '#12301a', surface: '#1d4a28', 'surface-2': '#286636', line: '#58a468', 'xp-track': '#0c2012', primary: '#f5c542', 'primary-deep': '#b8860b', secondary: '#f08a8a', 'ink-on-light': '#12301a' }, blurb: 'Árvores, frutas e passarinhos do início de tudo.' },
-  { id: 'deserto-davi', name: 'Deserto de Davi', group: 'biblico',
+  { id: 'deserto-davi', name: 'Deserto de Davi', group: 'biblico', price: 120,
     vars: { bg: '#3b2a14', surface: '#503819', 'surface-2': '#6b4c23', line: '#a77f43', 'xp-track': '#2a1d0d', primary: '#ffd36b', 'primary-deep': '#c28f1b', secondary: '#9bd1ff', 'ink-on-light': '#3b2a14' }, blurb: 'Areia, ovelhas e uma funda para Golias.' },
-  { id: 'arca-noe', name: 'Arca de Noé', group: 'biblico',
+  { id: 'arca-noe', name: 'Arca de Noé', group: 'biblico', price: 150,
     vars: { bg: '#1b2f4a', surface: '#26405f', 'surface-2': '#335680', line: '#5f8ab8', 'xp-track': '#122136', primary: '#ffb84d', 'primary-deep': '#c47a12', secondary: '#7ee0a6', 'ink-on-light': '#1b2f4a' }, blurb: 'Chuva, arco-íris e todos os bichos a bordo.' },
 
   { id: 'neon', name: 'Neon', group: 'desbloqueavel', unlockLevel: 2,
@@ -56,7 +58,9 @@ export function themeById(id: string | undefined | null): ThemeDef {
   return THEMES.find((t) => t.id === id) ?? THEMES[0];
 }
 
-export function isThemeUnlocked(theme: ThemeDef, level: number): boolean {
+/** `owned` são as chaves já compradas (`theme:<id>`). Tema com preço só abre comprado; os de nível abrem ao chegar no nível. */
+export function isThemeUnlocked(theme: ThemeDef, level: number, owned: readonly string[] = []): boolean {
+  if (theme.price !== undefined) return owned.includes(`theme:${theme.id}`);
   return theme.group !== 'desbloqueavel' || level >= (theme.unlockLevel ?? 1);
 }
 

@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
-export type AvatarKind = 'lofi' | 'menina' | 'menino';
+export type AvatarKind = 'lofi' | 'menina' | 'menino' | 'davi' | 'davi-rei' | 'lofi-dourado';
 const KEY = 'b3d:avatar';
 const listeners = new Set<() => void>();
-const valid = (v: unknown): v is AvatarKind => v === 'lofi' || v === 'menina' || v === 'menino';
+const valid = (v: unknown): v is AvatarKind => v === 'lofi' || v === 'menina' || v === 'menino' || v === 'davi' || v === 'davi-rei' || v === 'lofi-dourado';
 
 let current: AvatarKind | null = null;
 function read(): AvatarKind {

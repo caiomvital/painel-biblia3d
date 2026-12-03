@@ -4,6 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { parseLook } from '@/lib/mascot-look';
 import { quizBreakdown } from './quiz-points';
 import { POINTS_PER_LESSON_TOPIC } from './lesson-points';
+import { ownedUnlocks } from './unlock-service';
+import { AVATAR_UNLOCKS, avatarKey, isUnlocked } from './unlocks';
 
 export const QUIZ_SIZE = 5;
 export const POINTS_PROFILE = 20;
@@ -228,7 +230,8 @@ export async function getKidsHome(studentId: string) {
     name: student.user.name,
     firstName: student.user.name.split(' ')[0],
     mascotLook: parseLook(student.mascotLook),
-    avatar: student.avatar === 'menina' || student.avatar === 'menino' || student.avatar === 'lofi' ? student.avatar : null,
+    avatar: (AVATAR_KINDS as readonly string[]).includes(student.avatar ?? '') ? student.avatar : null,
+    unlocked: await ownedUnlocks(studentId),
     points: student.currentXp,
     level: levelFromXp(student.currentXp),
     // saldo de fichas (campo novo, aditivo): total, reservado em lances ativos e disponível para gastar
@@ -294,8 +297,15 @@ function parseBirthDate(value: unknown): Date | null {
 export { parseBirthDate };
 
 /** Guarda a carinha do topo (menina, menino ou lofi). */
+export const AVATAR_KINDS = ['menina', 'menino', 'lofi', 'davi', 'davi-rei', 'lofi-dourado'] as const;
+
 export async function saveAvatar(studentId: string, avatar: unknown) {
-  if (avatar !== 'menina' && avatar !== 'menino' && avatar !== 'lofi') throw new Error('Escolha menina, menino ou Lofi.');
+  if (typeof avatar !== 'string' || !(AVATAR_KINDS as readonly string[]).includes(avatar)) throw new Error('Escolha um avatar da lista.');
+  const rule = AVATAR_UNLOCKS[avatar];
+  if (rule) {
+    const [s, owned] = await Promise.all([prisma.student.findUniqueOrThrow({ where: { id: studentId }, select: { currentXp: true } }), ownedUnlocks(studentId)]);
+    if (!isUnlocked(rule, avatarKey(avatar), levelFromXp(s.currentXp), owned)) throw new Error('Esse avatar ainda está bloqueado.');
+  }
   await prisma.student.update({ where: { id: studentId }, data: { avatar } });
   return { avatar };
 }

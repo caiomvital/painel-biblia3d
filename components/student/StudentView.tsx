@@ -185,11 +185,11 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {
-    screen = <ThemesScreen home={home} onBack={() => go('profile')} />;
+    screen = <ThemesScreen home={home} onBack={() => go('profile')} onRefresh={reload} />;
   } else if (view === 'wardrobe') {
     screen = <WardrobeScreen onBack={() => go('profile')} onSaved={reload} />;
   } else if (view === 'profile') {
-    screen = <ProfileScreen home={home} onGo={go} onLogout={onLogout} />;
+    screen = <ProfileScreen home={home} onGo={go} onLogout={onLogout} onRefresh={reload} />;
   }
 
   return (
@@ -209,7 +209,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
           )}
         </>}
           onProfile={home ? () => go('profile') : undefined} profileActive={parentTab(view) === 'profile'} />
-        {home && <AvatarWelcome saved={home.avatar} />}
+        {home && <AvatarWelcome saved={home.avatar} level={home.level} owned={home.unlocked} />}
         <RewardPop reward={reward} onDone={() => setReward(null)} />
         <Migalhas home={home} view={view} />
         <main className="mx-auto max-w-3xl space-y-4 px-4 py-4 lg:max-w-none lg:px-8 lg:py-6"><div className={`mx-auto w-full space-y-4 ${view === 'home' || view === 'games' || view === 'auction' ? 'max-w-7xl' : 'max-w-4xl'}`}>
