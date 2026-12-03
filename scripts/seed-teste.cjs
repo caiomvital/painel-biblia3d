@@ -25,9 +25,9 @@ const KIDS = [
   { login: 'teste.aluno4', name: 'Davi Teste', turma: 1, xp: 30, phone: '81990009004' },
 ];
 const AULAS = [
-  { title: 'B3D 001 · Criação do mundo', topics: ['Gênesis 1', 'O que é um computador'] },
-  { title: 'B3D 002 · Noé e a arca', topics: ['Gênesis 6 a 9', 'Pastas e arquivos'] },
-  { title: 'B3D 003 · Davi e Golias', topics: ['1 Samuel 17', 'Programação em blocos'] },
+  { title: 'B3D 001 · O que é um computador', topics: ['Partes de um computador', 'Hardware e software', 'Como o computador guarda informações', 'Atividade: montar um computador de papel'] },
+  { title: 'B3D 002 · Pastas e arquivos', topics: ['O que é um arquivo', 'Organizando em pastas', 'Nomes de arquivos e extensões', 'Atividade: organizar a área de trabalho'] },
+  { title: 'B3D 003 · Programação em blocos', topics: ['O que é programar', 'Blocos de comando', 'Repetições e eventos', 'Atividade: um personagem que anda e pula'] },
 ];
 
 async function main() {
