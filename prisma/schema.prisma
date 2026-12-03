@@ -867,6 +867,8 @@ model Game {
   /// O autor quer o jogo visível para os colegas. Só aparece para todos quando também está APPROVED (revisão da equipe).
   isPublic        Boolean    @default(false)
   plays           Int        @default(0)
+  /// Endereço público amigável (ex.: bernardo-nv-corrida-de-foguete). Só jogos aprovados e públicos abrem por ele.
+  slug            String?    @unique
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -874,6 +876,24 @@ model Game {
 
   @@index([status])
   @@index([authorUserId])
+}
+
+/// Trabalho de um aluno que mora em outro lugar (site ou app), cadastrado pelo professor com o link. Tem endereço público próprio.
+model Project {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  title           String
+  description     String?
+  /// SITE, APP ou JOGO
+  kind            String   @default("SITE")
+  url             String
+  authorName      String
+  authorStudentId String?
+  createdByUserId String
+  createdAt       DateTime @default(now())
+
+  @@index([createdByUserId])
+  @@index([authorStudentId])
 }
 
 /// Estrelas (1 a 5) que um aluno dá ao jogo de um colega. Uma por aluno e por jogo; dá para trocar a nota.
