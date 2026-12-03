@@ -16,14 +16,15 @@ export function useKidsHome(onGain?: (gain: PointsGain) => void) {
     gainRef.current = onGain;
   });
 
-  const reload = useCallback(async () => {
+  /** `silent`: atualiza os números sem mostrar o efeito de pontos (toques e visitas dos pais são segredo; o efeito é só de desafios e questionários). */
+  const reload = useCallback(async (options?: { silent?: boolean }) => {
     try {
       const h: KidsHomeData = await kidsCall('/api/kids/home');
       const before = lastPoints.current;
       lastPoints.current = h.points;
       setHome(h);
       setError('');
-      if (before !== null && h.points > before) {
+      if (before !== null && h.points > before && options?.silent !== true) {
         gainRef.current?.({ id: Date.now(), amount: h.points - before, leveledUp: levelFromXp(h.points) > levelFromXp(before), level: levelFromXp(h.points) });
       }
     } catch (e) {

@@ -16,6 +16,9 @@ export function BidDialog({ item, amount, balance, error, success, onAmount, onC
     d?.showModal();
     return () => d?.close();
   }, []);
+  const opensOn = (item.opensInSeconds ?? 0) > 0 && item.startsAt
+    ? new Date(item.startsAt).toLocaleDateString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: '2-digit' })
+    : null;
   const quick: { label: string; value: number }[] = [
     { label: `Mínimo (${item.minNextBid})`, value: item.minNextBid },
     { label: '+100', value: item.currentBid + 100 },
@@ -32,6 +35,7 @@ export function BidDialog({ item, amount, balance, error, success, onAmount, onC
         <div><dt className="text-game-ink-dim">Lance atual</dt><dd className="font-semibold">{item.currentBid} fichas</dd></div>
         <div><dt className="text-game-ink-dim">Você tem</dt><dd className="font-semibold">{balance} fichas</dd></div>
       </dl>
+      {opensOn && <p role="status" data-testid="bid-upcoming" className="mb-3 rounded-game border-2 border-[#ffc83a] p-3 font-semibold">O leilão abre em {opensOn}. Você poderá confirmar o lance a partir daí.</p>}
       {success && <p role="status" className="mb-3 rounded-game border-2 border-game-success p-3 font-semibold">{success}</p>}
       {error && <p role="alert" className="mb-3 rounded-game border-2 border-game-danger p-3 font-semibold">{friendlyBidError(error)}</p>}
       {amount < item.minNextBid && !error && (
@@ -46,7 +50,7 @@ export function BidDialog({ item, amount, balance, error, success, onAmount, onC
       </div>
       <div className="mt-5 flex gap-3">
         <Button variant="ghost" onClick={onClose} className="flex-1">Cancelar</Button>
-        <Button onClick={onConfirm} className="flex-1" data-testid="bid-confirm">Confirmar lance</Button>
+        <Button onClick={onConfirm} disabled={!!opensOn} className="flex-1" data-testid="bid-confirm">Confirmar lance</Button>
       </div>
     </dialog>
   );
