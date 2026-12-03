@@ -56,7 +56,7 @@ export function HomeScreen({ home, celebrate, onGo, onNotice, onError, onRefresh
   const lessonOpen = !!home.lesson && !home.lesson.done;
   const pwa = useStandalone();
   const wide = useWide();
-  const chest = useChests(home.points + home.level, onRefresh);
+  const chest = useChests(home.points + home.level, onRefresh, home.level);
 
   const tail = (
     <>

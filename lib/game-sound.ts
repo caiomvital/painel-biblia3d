@@ -2,7 +2,7 @@
  * Efeitos sonoros gerados com a Web Audio API (nenhum arquivo de áudio).
  * Ligado por padrão; a criança pode desligar (a escolha fica salva).
  */
-export type SoundName = 'tap' | 'coin' | 'success' | 'levelUp' | 'sino' | 'fanfarra' | 'buzz' | 'bip' | 'trombeta' | 'retro';
+export type SoundName = 'tap' | 'coin' | 'success' | 'levelUp' | 'sino' | 'fanfarra' | 'buzz' | 'bip' | 'trombeta' | 'retro' | 'trancado';
 
 /** Notas de cada efeito: [frequência em Hz, duração em segundos, atraso em segundos]. */
 const SOUNDS: Record<SoundName, Array<[number, number, number]>> = {
@@ -19,11 +19,13 @@ const SOUNDS: Record<SoundName, Array<[number, number, number]>> = {
   trombeta: [[392, 0.16, 0], [392, 0.16, 0.2], [392, 0.16, 0.4], [523, 0.6, 0.6]],
   // modo retrô: arpejo de videogame de 8 bits (onda quadrada)
   retro: [[262, 0.08, 0], [330, 0.08, 0.08], [392, 0.08, 0.16], [523, 0.08, 0.24], [392, 0.08, 0.32], [523, 0.08, 0.4], [659, 0.3, 0.48]],
+  // cadeado: três "clacs" curtos e secos, como alguém chacoalhando um baú trancado
+  trancado: [[240, 0.035, 0], [200, 0.035, 0.075], [150, 0.06, 0.15]],
   fanfarra: [[523, 0.1, 0], [523, 0.1, 0.12], [523, 0.1, 0.24], [698, 0.32, 0.36], [587, 0.1, 0.72], [784, 0.5, 0.84]],
 };
 
 /** Tipo de onda de cada som: o padrão é suave (triângulo); erro e metal usam serra, 8 bits usa quadrada. */
-const WAVE: Partial<Record<SoundName, OscillatorType>> = { buzz: 'sawtooth', trombeta: 'sawtooth', bip: 'square', retro: 'square' };
+const WAVE: Partial<Record<SoundName, OscillatorType>> = { buzz: 'sawtooth', trombeta: 'sawtooth', bip: 'square', retro: 'square', trancado: 'square' };
 const LOUD: SoundName[] = ['buzz'];
 
 export const SOUND_STORAGE_KEY = 'biblia3d:sound';

@@ -11,6 +11,9 @@ export const AVATAR_UNLOCKS: Record<string, UnlockRule> = {
   'lofi-dourado': { price: 200 },
 };
 
+/** Os baús só abrem a partir deste nível. Antes disso ficam trancados (o aluno continua ganhando, não perde nada). */
+export const CHESTS_MIN_LEVEL = 50;
+
 export const UNLOCK_PREFIX = 'UNLOCK_';
 export const avatarKey = (kind: string) => `avatar:${kind}`;
 export const themeKey = (id: string) => `theme:${id}`;
