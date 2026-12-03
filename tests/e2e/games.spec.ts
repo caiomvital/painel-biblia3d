@@ -22,7 +22,7 @@ async function login(page: Page, project: string) {
 }
 
 const openTopIfNeeded = async (page: Page, id: string) => {
-  // "Mais Votados" abre primeiro (os jogos dos colegas e o Jesus Jump); os do aluno ficam em "Meus Jogos".
+  // Abre em "Meus Jogos" se o aluno tem jogo; senão em "Mais Votados" (colegas e Jesus Jump).
   const play = page.getByTestId(`game-play-${id}`);
   if (!(await play.isVisible().catch(() => false))) await page.getByRole("button", { name: "Mais Votados" }).click();
   await play.click();

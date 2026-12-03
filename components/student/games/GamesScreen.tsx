@@ -23,7 +23,8 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
       setGames((cur) => cur && cur.map((x) => x.id === g.id ? { ...x, myStars: stars, rating: r.rating, ratings: r.ratings } : x));
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível dar a estrela.'); }
   }, [onRefresh]);
-  const tab = chosen ?? 'top';
+  // Pedido do Diógenes: se o aluno tem jogos, a tela abre mostrando os dele; se não tem, abre em Mais Votados.
+  const tab = chosen ?? (mine.length > 0 ? 'mine' : 'top');
   const setTab = setChosen;
 
   const load = useCallback(async () => {
