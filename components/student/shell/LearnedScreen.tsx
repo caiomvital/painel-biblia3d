@@ -60,10 +60,16 @@ function Cronograma({ home }: { home: KidsHomeData }) {
       )}
       <div className="mt-3 flex items-center justify-center gap-4">
         <button type="button" data-testid="cronograma-anterior" aria-label="Aula anterior" disabled={i === 0} onClick={() => go(i - 1)}
-          className="game-press grid size-10 place-items-center rounded-full border-2 border-[#b79bff] bg-gradient-to-b from-[#6a46d8] to-[#4a2ab0] text-lg font-bold leading-none text-white shadow-[0_2px_0_#2a1a7a] disabled:opacity-30">◀</button>
+          className="game-press block w-16 shrink-0 disabled:opacity-30 focus-visible:outline-3 focus-visible:outline-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/ui/seta-esq-v1.webp" alt="" draggable={false} className="block w-full" />
+        </button>
         <p className="min-w-24 text-center text-sm text-game-ink-dim">Aula {i + 1} de {aulas.length}</p>
         <button type="button" data-testid="cronograma-proxima" aria-label="Próxima aula" disabled={i === aulas.length - 1} onClick={() => go(i + 1)}
-          className="game-press grid size-10 place-items-center rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] text-lg font-bold leading-none text-[#3b2200] shadow-[0_2px_0_#b36b00] disabled:opacity-30">▶</button>
+          className="game-press block w-16 shrink-0 disabled:opacity-30 focus-visible:outline-3 focus-visible:outline-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/ui/seta-dir-v1.webp" alt="" draggable={false} className="block w-full" />
+        </button>
       </div>
     </section>
   );
