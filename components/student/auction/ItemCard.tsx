@@ -11,8 +11,8 @@ export function ItemCard({ item, balance, withdrawing, onBid, onWithdraw }: {
   // Prêmio "em breve": só mostra o prêmio e o valor, sem lance (o servidor também recusa lance antes de abrir).
   if ((item.opensInSeconds ?? 0) > 0) {
     return (
-      <article data-testid={`auction-item-${item.id}`} data-upcoming="true"
-        className="flex items-center gap-4 rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-3">
+      <button type="button" onClick={() => onBid(item)} data-testid={`auction-item-${item.id}`} data-upcoming="true"
+        className="game-press flex w-full items-center gap-4 rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-3 text-left focus-visible:outline-3 focus-visible:outline-white">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={item.imageUrl} alt="" draggable={false} className="h-24 w-36 shrink-0 rounded-game bg-[#0a1450] object-contain" />
@@ -23,7 +23,7 @@ export function ItemCard({ item, balance, withdrawing, onBid, onWithdraw }: {
           <h3 className="font-[family-name:var(--font-game-title)] text-xl leading-tight tracking-wide">{item.title}</h3>
           <p className="mt-1 text-lg font-semibold">{item.minNextBid} moedas</p>
         </div>
-      </article>
+      </button>
     );
   }
   const canBid = balance >= item.minNextBid;

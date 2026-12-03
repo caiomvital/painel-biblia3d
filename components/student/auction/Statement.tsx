@@ -3,8 +3,10 @@ import type { StudentCoinTransactionItem } from '@/components/auction/AuctionSec
 import { AUCTION_TEXT as T } from './copy';
 
 /** Histórico de fichas. O sinal (+ / −) vem escrito, não só pela cor. */
-export function Statement({ transactions }: { transactions: StudentCoinTransactionItem[] }) {
-  if (transactions.length === 0) return <p className="py-8 text-center text-game-ink-dim">{T.noHistory}</p>;
+export function Statement({ transactions: all }: { transactions: StudentCoinTransactionItem[] }) {
+  // O histórico do Leilão mostra o que o aluno gastou (arremates e ajustes), não as fichas que ele recebe por estudar.
+  const transactions = all.filter((tx) => tx.type === 'SPENT' || tx.type === 'MANUAL');
+  if (transactions.length === 0) return <p className="py-8 text-center text-game-ink-dim">{T.noBids}</p>;
   return (
     <ul className="space-y-2" data-testid="auction-statement">
       {transactions.map((tx) => (

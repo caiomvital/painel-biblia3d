@@ -120,7 +120,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
       const now = Date.now();
       if (now - last < 20_000) return;
       last = now;
-      fetch('/api/kids/tap', { method: 'POST' }).then((r) => r.json()).then((r) => { if (r?.awarded) void reload(); }).catch(() => {});
+      fetch('/api/kids/tap', { method: 'POST' }).then((r) => r.json()).then((r) => { if (r?.awarded) void reload({ silent: true }); }).catch(() => {});
     }
     document.addEventListener('click', onTap, true);
     return () => document.removeEventListener('click', onTap, true);
@@ -181,7 +181,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'parents') {
     screen = <ParentsScreen onBack={() => go('learned')} onOpenSyllabus={() => go('syllabus')} />;
   } else if (view === 'syllabus') {
-    screen = <SyllabusScreen onBack={() => go('parents')} onGained={reload} />;
+    screen = <SyllabusScreen onBack={() => go('parents')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {
