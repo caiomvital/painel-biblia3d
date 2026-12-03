@@ -3,6 +3,7 @@ import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { gameNavigationRisk } from '@/lib/game-risk';
+import { freeSlug } from '@/lib/project-service';
 
 const MAX_HTML = 200_000;
 
@@ -32,8 +33,8 @@ export async function POST(req: NextRequest) {
     if (html.length < 20 || html.length > MAX_HTML) throw new Error('Cole o código do jogo (até 200 mil caracteres).');
     if (!gameHtmlAllowedHere(html)) throw new Error('Esse conteúdo não é permitido.');
     const description = typeof b.description === 'string' ? b.description.trim().slice(0, 200) || null : null;
-    const game = await prisma.game.create({ data: { title, authorName, description, html, status: 'APPROVED', isPublic: true } });
-    return NextResponse.json({ id: game.id });
+    const game = await prisma.game.create({ data: { title, authorName, description, html, status: 'APPROVED', isPublic: true, slug: await freeSlug(authorName, title) } });
+    return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Não foi possível salvar.' }, { status: 400 });
   }

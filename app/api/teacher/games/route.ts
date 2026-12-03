@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { scanGameHtml, scanMessage } from '@/lib/game-scan';
 import { teacherStudentIds } from '@/lib/teacher-games';
+import { freeSlug } from '@/lib/project-service';
 
 const MAX_HTML = 200_000;
 
@@ -36,9 +37,9 @@ export async function POST(req: NextRequest) {
       authorName = st.user.name;
     }
     const game = await prisma.game.create({
-      data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED' },
+      data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title) },
     });
-    return NextResponse.json({ id: game.id });
+    return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Não foi possível enviar.' }, { status: 400 });
   }
