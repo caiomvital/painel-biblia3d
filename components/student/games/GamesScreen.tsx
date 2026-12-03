@@ -65,6 +65,18 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
         </div>
       )}
 
+      {games && (
+        <a href="https://biblia.fuctura.com.br/JesusJump_mobile01.html" target="_blank" rel="noopener noreferrer" data-testid="jesus-jump"
+          className="game-press group flex items-center gap-4 rounded-[1.75rem] border-2 border-[#ffd54a] bg-gradient-to-b from-[#2a2170] to-[#1d1654] p-3 shadow-[0_0_18px_rgb(255_213_74/0.35)] focus-visible:outline-3 focus-visible:outline-white">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/jogos/jesus-jump-v1.webp" alt="" draggable={false} className="h-24 w-40 shrink-0 rounded-2xl object-cover sm:h-28 sm:w-48" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-game-title)] text-2xl leading-tight tracking-wide">Jesus Jump</span>
+            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-3 py-1 text-sm font-extrabold text-[#3b2200] shadow-[0_3px_0_#b36b00]">▶ Jogar</span>
+          </span>
+        </a>
+      )}
+
       {games && tab === 'mine' && mine.length > 0 && (
         <section aria-label={T.mine} data-testid="my-games" className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {mine.map((m) => (

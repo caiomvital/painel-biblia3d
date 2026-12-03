@@ -59,7 +59,7 @@ export function HomeDashboard({ home, celebrate, onGo, chest, children }: {
 
         {/* Os extras, numa faixa menor. */}
         <div className="grid shrink-0 grid-cols-2 gap-4">
-          <JourneyButton grid testId="home-live" tone="green" img="/jornada/quiz.png" title="Quiz ao vivo" hint="Entre com o PIN do professor"
+          <JourneyButton grid soon testId="home-live" tone="green" img="/jornada/quiz.png" title="Quiz ao vivo" hint="Entre com o PIN do professor"
             onClick={() => onGo('live')} row />
           <JourneyButton grid testId="home-ranking" tone="rose" emoji="🏆" title="Ranking" hint="Veja sua posição"
             onClick={() => onGo('ranking')} row />
