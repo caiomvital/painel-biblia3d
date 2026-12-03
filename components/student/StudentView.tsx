@@ -181,7 +181,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'parents') {
     screen = <ParentsScreen onBack={() => go('learned')} onOpenSyllabus={() => go('syllabus')} />;
   } else if (view === 'syllabus') {
-    screen = <SyllabusScreen onBack={() => go('parents')} />;
+    screen = <SyllabusScreen onBack={() => go('parents')} onGained={reload} />;
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {

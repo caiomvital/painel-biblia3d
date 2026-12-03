@@ -19,15 +19,19 @@ export function ParentsScreen({ onBack, onOpenSyllabus }: { onBack: () => void; 
 }
 
 /** O que será ensinado no curso, escrito pelo professor ou pela direção. */
-export function SyllabusScreen({ onBack }: { onBack: () => void }) {
+export function SyllabusScreen({ onBack, onGained }: { onBack: () => void; onGained?: () => void }) {
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
     const t = setTimeout(async () => {
       try { setCourses((await kidsCall('/api/kids/syllabus')).courses); }
       catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível carregar.'); }
+      // os pais ganham pontos para o aluno: na 1ª vez e, depois, a cada meia hora (o servidor decide)
+      fetch('/api/kids/parents-view', { method: 'POST' }).then((r) => r.json()).then((r) => { if (r?.awarded) onGained?.(); }).catch(() => {});
     }, 0);
     return () => clearTimeout(t);
+    // só ao abrir a tela: o aviso de pontos não deve repetir o pedido quando o painel recarrega
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
