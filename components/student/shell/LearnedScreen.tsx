@@ -58,12 +58,12 @@ function Cronograma({ home }: { home: KidsHomeData }) {
       ) : (
         <p className="mt-3 px-1 text-game-ink-dim">Os tópicos desta aula ainda não foram publicados.</p>
       )}
-      <p className="mt-3 text-center text-sm text-game-ink-dim">Aula {i + 1} de {aulas.length}</p>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" data-testid="cronograma-anterior" disabled={i === 0} onClick={() => go(i - 1)}
-          className="game-press rounded-full border-2 border-[#b79bff] bg-gradient-to-b from-[#6a46d8] to-[#4a2ab0] px-3 py-2 font-bold text-white shadow-[0_3px_0_#2a1a7a] disabled:opacity-40">◀ Aula anterior</button>
-        <button type="button" data-testid="cronograma-proxima" disabled={i === aulas.length - 1} onClick={() => go(i + 1)}
-          className="game-press rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-3 py-2 font-bold text-[#3b2200] shadow-[0_3px_0_#b36b00] disabled:opacity-40">Próxima aula ▶</button>
+      <div className="mt-3 flex items-center justify-center gap-4">
+        <button type="button" data-testid="cronograma-anterior" aria-label="Aula anterior" disabled={i === 0} onClick={() => go(i - 1)}
+          className="game-press grid size-10 place-items-center rounded-full border-2 border-[#b79bff] bg-gradient-to-b from-[#6a46d8] to-[#4a2ab0] text-lg font-bold leading-none text-white shadow-[0_2px_0_#2a1a7a] disabled:opacity-30">◀</button>
+        <p className="min-w-24 text-center text-sm text-game-ink-dim">Aula {i + 1} de {aulas.length}</p>
+        <button type="button" data-testid="cronograma-proxima" aria-label="Próxima aula" disabled={i === aulas.length - 1} onClick={() => go(i + 1)}
+          className="game-press grid size-10 place-items-center rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] text-lg font-bold leading-none text-[#3b2200] shadow-[0_2px_0_#b36b00] disabled:opacity-30">▶</button>
       </div>
     </section>
   );
