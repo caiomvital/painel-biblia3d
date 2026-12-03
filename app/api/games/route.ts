@@ -24,7 +24,7 @@ export async function GET() {
   const games = await prisma.game.findMany({
     where: { status: 'APPROVED', isPublic: true, ...(studentId ? { OR: [{ authorStudentId: null }, { authorStudentId: { not: studentId } }] } : {}) },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, title: true, description: true, authorName: true, authorStudentId: true, plays: true },
+    select: { id: true, title: true, description: true, authorName: true, authorStudentId: true, plays: true, externalUrl: true, coverUrl: true },
   });
   const stats = await ratingStats([...games.map((g) => g.id)], studentId);
   let mine: { id: string; title: string; description: string | null; status: string; isPublic: boolean; plays: number; rating?: number; ratings?: number }[] = [];
