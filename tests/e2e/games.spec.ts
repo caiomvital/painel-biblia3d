@@ -22,7 +22,7 @@ async function login(page: Page, project: string) {
 }
 
 const openTopIfNeeded = async (page: Page, id: string) => {
-  // "Meus Jogos" abre primeiro quando o aluno tem jogo; os jogos dos colegas ficam em "Mais Votados".
+  // "Mais Votados" abre primeiro (os jogos dos colegas e o Jesus Jump); os do aluno ficam em "Meus Jogos".
   const play = page.getByTestId(`game-play-${id}`);
   if (!(await play.isVisible().catch(() => false))) await page.getByRole("button", { name: "Mais Votados" }).click();
   await play.click();
@@ -152,6 +152,7 @@ test("professor publica o jogo do aluno: já fica no ar, com o nome do aluno", a
   // o aluno vê em "Meus jogos"; os colegas veem pelo primeiro nome
   await login(page, info.project.name);
   await ui.openGamesTab(page);
+  await page.getByRole("button", { name: "Meus Jogos" }).click();
   await expect(page.getByTestId("my-games")).toContainText(title);
   const list = await (await page.request.get("/api/games")).json();
   expect(list.mine.map((g: { id: string }) => g.id)).toContain(row.id);

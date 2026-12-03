@@ -23,7 +23,7 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
       setGames((cur) => cur && cur.map((x) => x.id === g.id ? { ...x, myStars: stars, rating: r.rating, ratings: r.ratings } : x));
     } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível dar a estrela.'); }
   }, [onRefresh]);
-  const tab = chosen ?? 'mine';
+  const tab = chosen ?? 'top';
   const setTab = setChosen;
 
   const load = useCallback(async () => {
