@@ -84,8 +84,8 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
               ))}
             </div>
           </div>
-          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src={tutor === 'ester' ? '/ui/cfg-ester-v1.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? `${TUTOR_NAME[tutor]} ligado` : `${TUTOR_NAME[tutor]} desligado`}</Pill>
-          <Pill onClick={() => setTutor(tutor === 'davi' ? 'ester' : 'davi')} testId="profile-tutor" icon={<img src={tutor === 'davi' ? '/ui/cfg-ester-v1.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className="size-11" />}>Trocar para {tutor === 'davi' ? TUTOR_NAME.ester : TUTOR_NAME.davi}</Pill>
+          <Pill aria-pressed={daviOn} onClick={() => setDaviGuide(!daviOn)} testId="profile-davi" icon={<img src={tutor === 'ester' ? '/ui/cfg-ester-v2.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className={`size-11 ${daviOn ? '' : 'opacity-50 grayscale'}`} />}>{daviOn ? `${TUTOR_NAME[tutor]} ligado` : `${TUTOR_NAME[tutor]} desligado`}</Pill>
+          <Pill onClick={() => setTutor(tutor === 'davi' ? 'ester' : 'davi')} testId="profile-tutor" icon={<img src={tutor === 'davi' ? '/ui/cfg-ester-v2.webp' : '/ui/cfg-davi-v3.webp'} alt="" draggable={false} className="size-11" />}>Trocar para {tutor === 'davi' ? TUTOR_NAME.ester : TUTOR_NAME.davi}</Pill>
           <Pill onClick={() => go('themes')} testId="profile-themes" icon={<img src="/ui/cfg-tema-v1.webp" alt="" draggable={false} className="h-9 w-auto" />}>Escolher tema</Pill>
           <Pill onClick={() => { onClose(); onOpenAccount(); }} icon={<span aria-hidden="true" className="text-3xl">🪪</span>}>Minha conta</Pill>
         </section>
