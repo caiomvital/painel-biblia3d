@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { LoginForm } from '@/components/auth/LoginForm';
+import { QuickUpload } from '@/components/teacher/QuickUpload';
 
 type Me = { id: string; name: string; role: string } | null;
 type Student = { id: string; name: string; phoneEnd: string | null; className: string | null };
@@ -86,6 +87,10 @@ export default function EnviarPage() {
     <main className={shell} data-testid="enviar">
       <h1 className="font-[family-name:var(--font-game-title)] text-3xl">Enviar trabalho do aluno</h1>
       <p className="text-white/70">Olá, {me.name}. Ache o aluno, escolha o tipo e cole o link (ou envie o arquivo do jogo). O endereço público é criado na hora.</p>
+
+      <QuickUpload role={me.role} onDone={() => void loadMine()} />
+
+      <p className="pt-2 text-center text-sm font-semibold uppercase tracking-wide text-white/50">ou envie um de cada vez</p>
 
       <section className="space-y-2 rounded-2xl border-2 border-white/15 bg-white/5 p-4">
         <label className="block font-semibold">1. Aluno (nome ou telefone do responsável)

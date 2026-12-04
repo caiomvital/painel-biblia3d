@@ -29,7 +29,8 @@ export async function POST(req: NextRequest) {
     const scan = scanGameHtml(html);
     if (!scan.ok) throw new Error(scanMessage(scan));
     const studentId = typeof b.studentId === 'string' && b.studentId ? b.studentId : null;
-    let authorName = session.name;
+    // sem aluno ligado: o nome que veio do arquivo fica como autor, até alguém localizar o aluno certo (PATCH)
+    let authorName = typeof b.authorLabel === 'string' && b.authorLabel.trim() ? b.authorLabel.trim().replace(/\s+/g, ' ').slice(0, 60) : session.name;
     if (studentId) {
       if (!(await teacherStudentIds(session.id)).includes(studentId)) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
       const st = await prisma.student.findUnique({ where: { id: studentId }, select: { user: { select: { name: true } } } });
@@ -63,11 +64,30 @@ export async function GET(req: NextRequest) {
   if (req.nextUrl.searchParams.get('mine') === '1') {
     const own = await prisma.game.findMany({
       where: { authorUserId: t.id }, orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, description: true, plays: true, createdAt: true, authorStudentId: true, authorName: true },
+      select: { id: true, title: true, description: true, plays: true, createdAt: true, authorStudentId: true, authorName: true, slug: true },
     });
-    return NextResponse.json({ games: own.map(({ authorStudentId, authorName, ...g }) => ({ ...g, authorName: authorStudentId ? authorName : null, createdAt: g.createdAt.toISOString() })) });
+    return NextResponse.json({ games: own.map(({ authorStudentId, authorName, ...g }) => ({ ...g, authorName: authorStudentId ? authorName : null, label: authorStudentId || authorName === t.name ? null : authorName, createdAt: g.createdAt.toISOString() })) });
   }
   return NextResponse.json({ error: 'Informe o que listar.' }, { status: 400 });
+}
+
+/** Liga a um aluno (das turmas do professor) um jogo que ele enviou sem aluno localizado. */
+export async function PATCH(req: NextRequest) {
+  const t = await teacher();
+  if (!t) return NextResponse.json({ error: 'Acesso restrito ao corpo docente.' }, { status: 403 });
+  try {
+    const b = await req.json();
+    const id = String(b.id ?? ''); const studentId = String(b.studentId ?? '');
+    const game = await prisma.game.findUnique({ where: { id }, select: { authorUserId: true } });
+    if (!game || game.authorUserId !== t.id) throw new Error('Você só liga os jogos que você enviou.');
+    if (!(await teacherStudentIds(t.id)).includes(studentId)) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
+    const st = await prisma.student.findUnique({ where: { id: studentId }, select: { user: { select: { name: true } } } });
+    if (!st) throw new Error('Aluno não encontrado.');
+    await prisma.game.update({ where: { id }, data: { authorStudentId: studentId, authorName: st.user.name } });
+    return NextResponse.json({ ok: true });
+  } catch (error: any) {
+    return NextResponse.json({ error: error?.message || 'Não foi possível ligar.' }, { status: 400 });
+  }
 }
 
 /** O professor apaga um jogo que ele mesmo enviou. */
