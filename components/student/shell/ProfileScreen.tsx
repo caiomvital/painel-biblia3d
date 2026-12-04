@@ -29,7 +29,7 @@ export function ProfileScreen({ home, onGo, onLogout, onRefresh }: { home: KidsH
       </Card>
 
       <Card title="Meu avatar">
-        <p className="text-game-ink-dim">Escolha a carinha que aparece no topo. Os bloqueados abrem com nível ou moedas.</p>
+        <p className="text-game-ink-dim">Escolha a carinha que aparece no topo. Os bloqueados abrem em breve!</p>
         <div className="mt-3"><AvatarPicker current={avatar} level={home.level} coins={home.coins.available} owned={home.unlocked} onChanged={onRefresh} /></div>
       </Card>
 
