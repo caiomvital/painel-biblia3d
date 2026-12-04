@@ -5,14 +5,14 @@ import { LoginForm } from '@/components/auth/LoginForm';
 
 type Me = { id: string; name: string; role: string } | null;
 type Student = { id: string; name: string; phoneEnd: string | null; className: string | null };
-type Mode = 'SITE' | 'APP' | 'JOGO_LINK' | 'JOGO_HTML';
+type Mode = 'SITE' | 'JOGO_HTML';
 type Mine = { projects: { id: string; slug: string; title: string; kind: string; authorName: string }[]; games: { id: string; slug: string; title: string; authorName: string }[] };
 
 const field = 'min-h-12 w-full rounded-xl border-2 border-[#4b43b8] bg-[#12124a] px-3 text-lg text-white placeholder:text-white/40 focus:border-[#ffd54a] focus:outline-none';
 const card = 'rounded-[1.5rem] border-[3px] border-[#7c4dff] bg-gradient-to-b from-[#2b2a82] to-[#1c1b5e] p-4 shadow-[0_0_18px_rgb(124_77_255/0.3)]';
 const primary = 'min-h-14 w-full rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-6 text-xl font-extrabold text-[#3b2200] shadow-[0_3px_0_#b36b00] disabled:opacity-50';
-const icon: Record<Mode, string> = { SITE: '🌐', APP: '📱', JOGO_LINK: '🔗', JOGO_HTML: '🎮' };
-const modeLabel: Record<Mode, string> = { SITE: 'Site', APP: 'App', JOGO_LINK: 'Jogo (link)', JOGO_HTML: 'Jogo (arquivo)' };
+const icon: Record<Mode, string> = { SITE: '🌐', JOGO_HTML: '🎮' };
+const modeLabel: Record<Mode, string> = { SITE: 'Site', JOGO_HTML: 'Jogo' };
 
 const Title = ({ children }: { children: React.ReactNode }) => <h1 className="text-center font-[family-name:var(--font-game-title)] text-3xl tracking-wide">{children}</h1>;
 const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
@@ -71,7 +71,7 @@ export default function EnviarPage() {
           ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name }) })
           : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id }) });
       } else {
-        res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: mode === 'JOGO_LINK' ? 'JOGO' : mode, url }) });
+        res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: mode, url }) });
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
