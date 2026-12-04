@@ -22,10 +22,10 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon-b3d-kids-v2.png', sizes: '64x64', type: 'image/png' },
-      { url: '/pwa-192x192-v2.png', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon-fuctura-kids-v3.png', sizes: '64x64', type: 'image/png' },
+      { url: '/pwa-192x192-v3.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: '/apple-touch-icon-v2.png',
+    apple: '/apple-touch-icon-v3.png',
   },
   openGraph: {
     title: 'Bíblia 3D - Painel do Aluno',
