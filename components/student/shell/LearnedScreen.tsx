@@ -50,7 +50,7 @@ function Cronograma({ home }: { home: KidsHomeData }) {
       {aula.topics.length > 0 ? (
         <ul className="mt-3 space-y-2 px-1">
           {aula.topics.map((t, k) => (
-            <li key={k} className="flex items-start gap-2 text-base font-semibold leading-snug">
+            <li key={k} className="flex items-start gap-2 text-base font-normal leading-snug">
               <span aria-hidden="true" className="mt-[0.45rem] size-2.5 shrink-0 rounded-full bg-[#ffd54a] shadow-[0_0_6px_#ffd54a]" />{t}
             </li>
           ))}
@@ -99,7 +99,7 @@ export function LearnedScreen({ home, onNotice, onError, onRefresh, onOpenParent
       ) : (
         <Card as="div"><p className="text-game-ink-dim">Seu professor ainda não registrou nada novo. Quando ele registrar, esta aba mostra a aula para você marcar.</p></Card>
       )}
-      <Button variant="ghost" className="w-full" onClick={onOpenParents} data-testid="learned-parents">👪 Área dos pais</Button>
+      <Button variant="secondary" className="w-full" onClick={onOpenParents} data-testid="learned-parents">👪 Área dos pais</Button>
     </div>
   );
 }

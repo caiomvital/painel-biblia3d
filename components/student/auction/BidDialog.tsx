@@ -26,20 +26,19 @@ export function BidDialog({ item, amount, balance, error, success, onAmount, onC
   ];
   return (
     <dialog ref={ref} aria-label={`Dar lance: ${item.title}`} onCancel={onClose} data-testid="bid-dialog"
-      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-5 text-game-ink backdrop:bg-black/70">
-      <div className="mb-3 flex items-center gap-3">
+      className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-[1.75rem] border-2 border-[#8d5cf0] bg-gradient-to-b from-[#2a2170] to-[#1d1654] p-5 text-game-ink shadow-[0_0_18px_rgb(124_77_255/0.45)] backdrop:bg-black/70">
+      <div className="mb-3 flex items-center gap-2">
         {item.imageUrl ? (
+          // só a imagem do prêmio, sem caixa em volta
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" draggable={false} data-testid="bid-dialog-image" className="h-16 w-24 shrink-0 rounded-game bg-[#0a1450] object-contain" />
+          <img src={item.imageUrl} alt="" draggable={false} data-testid="bid-dialog-image" className="h-16 w-28 shrink-0 object-contain drop-shadow-[0_3px_4px_rgb(0_0_0/0.5)]" />
         ) : (
           <span aria-hidden="true" className="text-4xl">{itemEmoji(item.iconType)}</span>
         )}
-        <h2 className="font-[family-name:var(--font-game-title)] text-2xl leading-tight">{item.title}</h2>
+        <h2 className="min-w-0 flex-1 rounded-full border-2 border-[#8d5cf0] bg-gradient-to-b from-[#5a35c8] to-[#3a2494] px-4 py-2 text-center font-[family-name:var(--font-game-title)] text-2xl leading-tight">{item.title}</h2>
       </div>
-      <dl className="mb-3 grid grid-cols-2 gap-2 rounded-game bg-game-bg p-3 text-sm">
-        <div><dt className="text-game-ink-dim">Lance atual</dt><dd className="font-semibold">{item.currentBid} fichas</dd></div>
-        <div><dt className="text-game-ink-dim">Você tem</dt><dd className="font-semibold">{balance} fichas</dd></div>
-      </dl>
+      <p className="mb-1 text-center text-xl font-extrabold text-[#ffd54a]">Lance atual {item.currentBid} fichas</p>
+      <p className="mb-3 text-center text-sm text-game-ink-dim">Você tem {balance} fichas</p>
       {opensOn && <p role="status" data-testid="bid-upcoming" className="mb-3 rounded-game border-2 border-[#ffc83a] p-3 font-semibold">O leilão abre em {opensOn}. Você poderá confirmar o lance a partir daí.</p>}
       {success && <p role="status" className="mb-3 rounded-game border-2 border-game-success p-3 font-semibold">{success}</p>}
       {error && <p role="alert" className="mb-3 rounded-game border-2 border-game-danger p-3 font-semibold">{friendlyBidError(error)}</p>}
