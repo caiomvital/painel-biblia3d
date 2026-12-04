@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Card, ItemIcon, LiveMascot, MASCOT_NAME } from '@/components/ui/game';
+import { BackArrow } from '@/components/ui/game/BackArrow';
 import { DaviSprite } from '../guide/DaviGuide';
 import { DAVI_KEYS, LOFI_KEYS, LOOK_KEYS, SLOT_OF_KEY, type LookKey, type MascotLook } from '@/lib/mascot-look';
 import { kidsCall } from '../kids-api';
@@ -56,7 +57,7 @@ export function WardrobeScreen({ onBack, onSaved }: { onBack: () => void; onSave
     <div className="space-y-4" data-testid="wardrobe-screen">
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-[family-name:var(--font-game-title)] text-3xl tracking-wide">{who === 'lofi' ? `Meu ${MASCOT_NAME}` : 'Meu Davi'}</h1>
-        <Button variant="ghost" onClick={onBack}>Voltar</Button>
+        <BackArrow onClick={onBack} />
       </div>
       {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
       {notice && <div role="status" className="rounded-game border-2 border-game-success bg-game-surface p-3 font-semibold">{notice}</div>}

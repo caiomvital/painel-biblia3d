@@ -5,7 +5,7 @@ import { AVATAR_UNLOCKS, UNLOCK_PREFIX, avatarKey, themeKey } from '@/lib/unlock
 
 /** Preço (moedas) de uma chave comprável, ou null se a chave não existe ou não é de compra. */
 export function priceOf(key: string): number | null {
-  if (key.startsWith('avatar:')) return AVATAR_UNLOCKS[key.slice(7)]?.price ?? null;
+  if (key.startsWith('avatar:')) { const r = AVATAR_UNLOCKS[key.slice(7)]; return r?.closed ? null : r?.price ?? null; }
   if (key.startsWith('theme:')) return THEMES.find((t) => t.id === key.slice(6))?.price ?? null;
   return null;
 }

@@ -35,7 +35,7 @@ export function ProfileScreen({ home, onGo, onLogout, onRefresh }: { home: KidsH
 
       <InstallAppCard />
 
-      {onLogout && <Button variant="danger" onClick={onLogout}>Sair</Button>}
+      {onLogout && <Button variant="primary" onClick={onLogout}>Sair</Button>}
 
     </div>
   );
