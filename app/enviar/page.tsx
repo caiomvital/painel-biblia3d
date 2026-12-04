@@ -81,7 +81,17 @@ export default function EnviarPage() {
   if (!me) {
     return <main className={shell}><p className="text-center text-white/80">Entre com o seu login de professor para enviar trabalhos.</p><LoginForm onSuccess={() => void loadMe()} /></main>;
   }
-  if (!staff) return <main className={shell}><p className="py-10 text-center text-lg">Esta página é só para professores e direção.</p></main>;
+  if (!staff) {
+    // logado como aluno neste navegador: oferece sair e entrar com o login de professor/direção
+    const trocar = async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } catch { /* sai mesmo assim */ } setMe(null); };
+    return (
+      <main className={shell}>
+        <p className="pt-10 text-center text-lg">Esta página é só para professores e direção. Você está conectado como <strong>{me.name}</strong>.</p>
+        <button type="button" onClick={() => void trocar()} data-testid="enviar-trocar-conta"
+          className="mx-auto min-h-14 rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-8 text-xl font-extrabold text-[#3b2200] shadow-[0_3px_0_#b36b00]">Sair e entrar como professor</button>
+      </main>
+    );
+  }
 
   return (
     <main className={shell} data-testid="enviar">
@@ -94,7 +104,7 @@ export default function EnviarPage() {
 
       <section className="space-y-2 rounded-2xl border-2 border-white/15 bg-white/5 p-4">
         <label className="block font-semibold">1. Aluno (nome ou telefone do responsável)
-          <input className={`${field} mt-1`} value={q} onChange={(e) => { setQ(e.target.value); setStudent(null); }} placeholder="Ex.: Bernardo ou 995173724" data-testid="enviar-busca" />
+          <input className={`${field} mt-1`} value={q} onChange={(e) => { setQ(e.target.value); setStudent(null); }} placeholder="Ex.: Bernardo ou 995474295" data-testid="enviar-busca" />
         </label>
         {student ? (
           <p className="rounded-xl border-2 border-[#5fdc72] bg-[#5fdc72]/10 p-3 font-semibold" data-testid="enviar-aluno">✔ {student.name}{student.className ? ` · ${student.className}` : ''}</p>
