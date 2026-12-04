@@ -99,7 +99,7 @@ export function LearnedScreen({ home, onNotice, onError, onRefresh, onOpenParent
       ) : (
         <Card as="div"><p className="text-game-ink-dim">Seu professor ainda não registrou nada novo. Quando ele registrar, esta aba mostra a aula para você marcar.</p></Card>
       )}
-      <Button variant="secondary" className="w-full" onClick={onOpenParents} data-testid="learned-parents">👪 Área dos pais</Button>
+      <Button variant="primary" className="w-full" onClick={onOpenParents} data-testid="learned-parents">👪 Área dos pais</Button>
     </div>
   );
 }
