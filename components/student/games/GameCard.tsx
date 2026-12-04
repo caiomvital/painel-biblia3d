@@ -4,7 +4,7 @@ import { GAMES_TEXT as T } from './copy';
 
 const COVERS = ['from-[#4a6fb0] to-[#243a5c]', 'from-[#2a82ee] to-[#1349a8]', 'from-[#1f9b46] to-[#0f672b]', 'from-[#f1700e] to-[#a8480a]', 'from-[#d6409f] to-[#7a1d5c]'];
 const ICONS: [RegExp, string][] = [
-  [/mem[óo]ria|par(es)?\b|carta/i, '🃏'], [/estrela/i, '⭐'], [/n[úu]mero|adivinh|\b123\b|conta|soma|mat/i, '🔢'],
+  [/mem[óo]ria|par(es)?\b|carta/i, '/jogos/icone-cartas-v1.webp'], [/estrela/i, '/jogos/icone-estrela-v1.webp'], [/n[úu]mero|adivinh|\b123\b|conta|soma|mat/i, '/jogos/icone-numeros-v1.webp'],
   [/quiz|pergunta|b[íi]blia|vers[íi]culo/i, '📖'], [/palavra|letra|forca|ca[çc]a/i, '🔤'], [/corrida|corre|pula|jump/i, '🏃'],
   [/davi|golias|arca|no[ée]|jesus|moi/i, '✝️'], [/cobra|bola|tiro|nave|espa[çc]o/i, '🚀'], [/cor(es)?\b|pint/i, '🎨'],
 ];
@@ -44,6 +44,10 @@ export function GameCard({ game, onPlay, onRate, badge, action }: { game: GameIt
       {game.coverUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={game.coverUrl} alt="" draggable={false} className="h-20 w-28 shrink-0 self-center rounded-2xl object-cover sm:h-24 sm:w-36" />
+      ) : gameIcon(game).startsWith('/') ? (
+        // ícones desenhados pelo Diógenes (já vêm com a moldura)
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={gameIcon(game)} alt="" draggable={false} className="size-20 shrink-0 self-center object-contain sm:size-24" />
       ) : (
         <div aria-hidden="true" className={`grid size-20 shrink-0 text-5xl sm:size-24 sm:text-6xl place-items-center self-center rounded-2xl bg-gradient-to-br text-white/90 shadow-[inset_0_0_0_2px_rgb(255_255_255/0.25)] ${COVERS[hash(game.id) % COVERS.length]}`}>{gameIcon(game)}</div>
       )}
