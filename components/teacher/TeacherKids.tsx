@@ -46,7 +46,7 @@ function TeacherGameUpload() {
     setError(""); setNotice(""); setFile(null);
     if (!f) return;
     if (!/\.html?$/i.test(f.name)) return setError("Escolha um arquivo .html.");
-    if (f.size > 3_000_000) return setError("O jogo é grande demais (máximo de 3 MB).");
+    if (f.size > 40_000_000) return setError("O jogo é grande demais (máximo de 40 MB).");
     setFile({ name: f.name, html: await f.text() });
   };
 
