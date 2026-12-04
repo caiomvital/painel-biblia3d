@@ -19,14 +19,15 @@ export interface SessionUser {
 }
 const issuer = "biblia3d",
   audience = "biblia3d-panel";
-export async function createSessionToken(user: SessionUser) {
+/** `expiresAt` (segundos desde 1970) encurta a sessão: a conta de demonstração vale até 24 h depois do 1º acesso. */
+export async function createSessionToken(user: SessionUser, expiresAt?: number) {
   return new SignJWT({ ...user })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(issuer)
     .setAudience(audience)
     .setSubject(user.id)
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime(expiresAt ?? "7d")
     .sign(authSecret());
 }
 export async function verifySessionToken(

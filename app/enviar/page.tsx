@@ -141,7 +141,7 @@ export default function EnviarPage() {
         {mode === 'JOGO_HTML' ? (
           <label className="block font-semibold">Arquivo do jogo (.html)
             <input type="file" accept=".html,text/html" className="mt-1 block w-full text-white/80"
-              onChange={async (e) => { const f = e.target.files?.[0]; setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
+              onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 3_000_000) { setError('O jogo é grande demais (máximo de 3 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
           </label>
         ) : (
           <label className="block font-semibold">Link (https://…)

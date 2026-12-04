@@ -26,6 +26,12 @@ const RULES: { re: RegExp; label: string }[] = [
   { re: /\bpostMessage\s*\(/i, label: 'envio de mensagens para a página do painel' },
 ];
 
+/** O arquivo parece mesmo uma página HTML (e não um texto qualquer ou um arquivo binário lido como texto). */
+export function looksLikeHtml(text: string): boolean {
+  if (text.includes('\u0000')) return false;
+  return /<\s*(?:!doctype\s+html|html|head|body|script|style|canvas|div|section|main|svg)\b/i.test(text);
+}
+
 export function scanGameHtml(html: string): GameScan {
   // Jogos de sonda (testes de segurança do isolamento) só existem em e2e local: a trava de probe-guard decide.
   if (isProbeGame(html) && probeGamesAllowed()) return { ok: true, problems: [] };

@@ -25,6 +25,8 @@ export function QuickUpload({ role, onDone }: { role: string; onDone: () => void
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       try {
+        if (!/\.html?$/i.test(f.name)) throw new Error('Só aceitamos arquivo .html. Esse foi ignorado.');
+        if (f.size > 3_000_000) throw new Error('O jogo é grande demais (máximo de 3 MB).');
         const info = parseNomeArquivo(f.name);
         const html = await f.text();
         const achados = info.phone ? await buscar(info.phone) : info.name ? await buscar(info.name) : [];

@@ -3,6 +3,10 @@ import { publicError } from '@/lib/operational-log';
 import { takeLoginAttempt, clearLoginAttempts } from '@/lib/login-limiter';
 import { loginLimiterKey } from '@/lib/phone';
 import { NextRequest, NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { SignJWT, jwtVerify } from 'jose';
+import { authSecret } from '@/lib/production-config';
+import { DEMO_COOKIE, DEMO_HOURS, isDemoEmail } from '@/lib/demo';
 import { prisma } from '@/lib/prisma';
 import { awardDailyLoginXp } from '@/lib/academic-service';
 import { touchStreak } from '@/lib/chest-service';
@@ -90,6 +94,23 @@ export async function POST(req: NextRequest) {
     // só depois da senha conferida (não revela o tipo da conta a quem não sabe a senha); nada é gravado nem a sessão é aberta
     if (audience === 'ALUNO' && user.role !== 'ALUNO') return NextResponse.json({ error: 'Esta conta é de professor ou da direção. Volte e use o botão Professor.' }, { status: 403 });
     if (audience === 'PROFESSOR' && user.role === 'ALUNO') return NextResponse.json({ error: 'Esta conta é de aluno. Volte e use o botão Aluno.' }, { status: 403 });
+    // Conta de demonstração (convidados): 24 horas a partir do 1º acesso deste navegador; passou, o login não abre mais aqui.
+    const demo = isDemoEmail(user.email);
+    let demoExpiresAt: number | undefined;
+    if (demo) {
+      const jar = await cookies();
+      const now = Math.floor(Date.now() / 1000);
+      let start: number | null = null;
+      const saved = jar.get(DEMO_COOKIE)?.value;
+      if (saved) { try { const { payload } = await jwtVerify(saved, authSecret(), { algorithms: ['HS256'] }); if (typeof payload.start === 'number') start = payload.start; } catch { /* cookie inválido: conta como 1º acesso */ } }
+      if (start === null) {
+        start = now;
+        jar.set(DEMO_COOKIE, await new SignJWT({ start }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('30d').sign(authSecret()),
+          { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
+      }
+      if (now > start + DEMO_HOURS * 3600) return NextResponse.json({ error: 'O acesso de demonstração terminou (valia 24 horas). Fale com a equipe do Fuctura Kids para receber outro.' }, { status: 403 });
+      demoExpiresAt = start + DEMO_HOURS * 3600;
+    }
     // 3. Utilizar exclusivamente o role armazenado no User
     const studentId = user.student ? user.student.id : undefined;
     const teacherId = user.teacher ? user.teacher.id : undefined;
@@ -98,7 +119,7 @@ export async function POST(req: NextRequest) {
     let loginXpAwarded = 0;
 
     // FASE 10: Se for aluno, conceder XP de login diário atomicamente no PostgreSQL
-    if (user.role === 'ALUNO' && studentId) {
+    if (user.role === 'ALUNO' && studentId && !demo) {
       try {
         const xpResult = await awardDailyLoginXp(studentId);
         if (xpResult.awarded) {
@@ -110,7 +131,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Sequência de dias seguidos (e baú dos marcos 3/7/14/30). Falha aqui nunca impede o login.
-    if (user.role === 'ALUNO' && studentId) {
+    if (user.role === 'ALUNO' && studentId && !demo) {
       try {
         await touchStreak(studentId);
       } catch (e) {
@@ -130,7 +151,7 @@ export async function POST(req: NextRequest) {
       sessionVersion: user.sessionVersion,
     };
 
-    const token = await createSessionToken(sessionUser);
+    const token = await createSessionToken(sessionUser, demoExpiresAt);
     await setSessionCookie(token);
 
     return NextResponse.json({
