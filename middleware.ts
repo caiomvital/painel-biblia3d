@@ -3,7 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { permittedMutation } from "./lib/request-security";
 import { productionConfiguration } from "./lib/production-config";
 import { operationalLog } from "./lib/operational-log";
-export function middleware(request: NextRequest) {
+import { verifySessionToken } from "./lib/session-token";
+import { DEMO_SILENT_POSTS, isDemoEmail } from "./lib/demo";
+export async function middleware(request: NextRequest) {
   if (!request.nextUrl.pathname.startsWith("/api/")) {
     const response = NextResponse.next();
     for (const [name, value] of Object.entries(stagingIndexHeaders()))
@@ -41,6 +43,22 @@ export function middleware(request: NextRequest) {
       { error: "Origem da solicitação recusada." },
       { status: 403, headers },
     );
+  // Conta de demonstração (convidados): só leitura. Gravação é recusada aqui, antes de qualquer rota.
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    !["/api/auth/login", "/api/auth/logout"].includes(request.nextUrl.pathname)
+  ) {
+    const token = request.cookies.get("biblia3d_session")?.value;
+    const who = token ? await verifySessionToken(token) : null;
+    if (who && isDemoEmail(who.email)) {
+      if (DEMO_SILENT_POSTS.includes(request.nextUrl.pathname))
+        return NextResponse.json({ ok: true, demo: true, awarded: false }, { headers });
+      return NextResponse.json(
+        { error: "Na demonstração dá só para ver. Fale com a equipe do Fuctura Kids para ter o seu acesso!" },
+        { status: 403, headers },
+      );
+    }
+  }
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-request-id", requestId);
   const response = NextResponse.next({ request: { headers: requestHeaders } });

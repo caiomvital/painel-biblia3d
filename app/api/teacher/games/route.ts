@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
-import { scanGameHtml, scanMessage } from '@/lib/game-scan';
+import { scanGameHtml, scanMessage, looksLikeHtml } from '@/lib/game-scan';
 import { teacherStudentIds } from '@/lib/teacher-games';
 import { freeSlug } from '@/lib/project-service';
 
-const MAX_HTML = 200_000;
+const MAX_HTML = 3_000_000;
 
 /**
  * O professor envia um jogo (arquivo HTML), que o aluno mandou por fora (e-mail ou WhatsApp), e escolhe o aluno autor
@@ -24,7 +24,8 @@ export async function POST(req: NextRequest) {
     const html = String(b.html ?? '');
     if (title.length < 3 || title.length > 60) throw new Error('Dê um nome ao jogo (de 3 a 60 letras).');
     if (html.length < 20) throw new Error('O arquivo do jogo está vazio.');
-    if (html.length > MAX_HTML) throw new Error('O jogo é grande demais (máximo de 200 mil caracteres).');
+    if (html.length > MAX_HTML) throw new Error('O jogo é grande demais (máximo de 3 milhões de caracteres, uns 3 MB).');
+    if (!looksLikeHtml(html)) throw new Error('Só aceitamos arquivo HTML (.html). Esse arquivo não parece uma página HTML.');
     if (!gameHtmlAllowedHere(html)) throw new Error('Esse conteúdo não é permitido.');
     const scan = scanGameHtml(html);
     if (!scan.ok) throw new Error(scanMessage(scan));
