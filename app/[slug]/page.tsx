@@ -11,7 +11,8 @@ async function load(slug: string) {
   const game = await prisma.game.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, status: true, isPublic: true, externalUrl: true } });
   if (game && game.status === 'APPROVED' && game.isPublic && game.externalUrl) return { type: 'project' as const, title: game.title, description: game.description, author: publicAuthorName(game.authorName), kind: 'JOGO', url: game.externalUrl };
   if (game && game.status === 'APPROVED' && game.isPublic) return { type: 'game' as const, title: game.title, description: game.description, author: publicAuthorName(game.authorName) };
-  const project = await prisma.project.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, kind: true, url: true } });
+  const project = await prisma.project.findUnique({ where: { slug }, select: { title: true, description: true, authorName: true, kind: true, url: true, html: true } });
+  if (project?.html) return { type: 'site' as const, title: project.title, description: project.description, author: publicAuthorName(project.authorName) };
   if (project) return { type: 'project' as const, title: project.title, description: project.description, author: publicAuthorName(project.authorName), kind: project.kind, url: project.url };
   return null;
 }
@@ -34,11 +35,11 @@ export default async function PublicWorkPage({ params }: { params: Promise<{ slu
       </p>
       <header className="text-center">
         <h1 className="font-[family-name:var(--font-game-title)] text-3xl leading-tight">{item.title}</h1>
-        <p className="mt-1 text-white/70">por {item.author}{item.type === 'project' ? ` · ${KIND[item.kind] ?? 'Trabalho'}` : ' · Jogo'}</p>
+        <p className="mt-1 text-white/70">por {item.author}{item.type === 'project' ? ` · ${KIND[item.kind] ?? 'Trabalho'}` : item.type === 'site' ? ' · Site' : ' · Jogo'}</p>
         {item.description && <p className="mx-auto mt-3 max-w-xl text-lg text-white/90">{item.description}</p>}
       </header>
-      {item.type === 'game' ? (
-        <iframe title={item.title} src={`/api/p/${slug}/play`} sandbox="allow-scripts" className="h-[70dvh] w-full rounded-2xl border-2 border-white/20 bg-black" />
+      {item.type === 'game' || item.type === 'site' ? (
+        <iframe title={item.title} src={`/api/p/${slug}/${item.type === 'site' ? 'site' : 'play'}`} sandbox="allow-scripts" className="h-[70dvh] w-full rounded-2xl border-2 border-white/20 bg-black" />
       ) : (
         <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" data-testid="public-open"
           className="mx-auto mt-2 inline-flex min-h-14 items-center justify-center rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-8 text-xl font-extrabold text-[#3b2200] shadow-[0_3px_0_#b36b00]">

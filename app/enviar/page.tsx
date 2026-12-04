@@ -28,7 +28,6 @@ export default function EnviarPage() {
   const [mode, setMode] = useState<Mode>('SITE');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [url, setUrl] = useState('');
   const [html, setHtml] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -63,6 +62,7 @@ export default function EnviarPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (students.length === 0) { setError('Escolha o aluno primeiro.'); return; }
+    if (!html) { setError('Escolha o arquivo .html primeiro.'); return; }
     setBusy(true); setError(''); setDone(null);
     const feitos: { slug: string; who: string }[] = [];
     // dupla ou grupo: o mesmo trabalho é cadastrado uma vez para cada aluno, cada um com o seu link
@@ -74,7 +74,7 @@ export default function EnviarPage() {
             ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name }) })
             : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id }) });
         } else {
-          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: mode, url }) });
+          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html }) });
         }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
@@ -86,7 +86,7 @@ export default function EnviarPage() {
         break;
       }
     }
-    if (feitos.length === students.length) { setDone(feitos); setTitle(''); setDescription(''); setUrl(''); setHtml(''); }
+    if (feitos.length === students.length) { setDone(feitos); setTitle(''); setDescription(''); setHtml(''); }
     else if (feitos.length) setDone(feitos);
     setBusy(false); void loadMine();
   };
@@ -144,7 +144,7 @@ export default function EnviarPage() {
         <summary className="cursor-pointer text-lg font-bold">Como usar?</summary>
         <ol className="mt-3 list-decimal space-y-2 pl-6 text-white/90">
           <li><strong>Escolha o aluno.</strong> Digite o nome ou o telefone do responsável e toque no aluno. Se for dupla ou grupo, procure e toque em cada um.</li>
-          <li><strong>Escolha o que ele fez:</strong> <em>Site</em> (você cola o link) ou <em>Jogo</em> (você envia o arquivo <strong>.html</strong>, de até 40 MB).</li>
+          <li><strong>Escolha o que ele fez:</strong> <em>Site</em> ou <em>Jogo</em>. Nos dois casos você envia o arquivo <strong>.html</strong> (até 40 MB).</li>
           <li><strong>Dê um título</strong> e, se quiser, uma descrição curta.</li>
           <li><strong>Toque em Enviar.</strong> Pronto: cada aluno ganha o seu link público.</li>
           <li><strong>Copie o link</strong> e mande para o responsável, ou toque em <em>Abrir</em> para conferir. Para mandar outro, toque em <em>Enviar outro trabalho</em>.</li>
@@ -193,16 +193,10 @@ export default function EnviarPage() {
         <label className="block font-semibold">Título
           <input className={`${field} mt-1`} required minLength={3} maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="enviar-titulo" />
         </label>
-        {mode === 'JOGO_HTML' ? (
-          <label className="block font-semibold">Arquivo do jogo (.html, até 40 MB)
+        <label className="block font-semibold">Arquivo do {mode === 'SITE' ? 'site' : 'jogo'} (.html, até 40 MB)
             <input type="file" accept=".html,text/html" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
-              onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 40_000_000) { setError('O jogo é grande demais (máximo de 40 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
+              onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 40_000_000) { setError('O arquivo é grande demais (máximo de 40 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
           </label>
-        ) : (
-          <label className="block font-semibold">Link
-            <input className={`${field} mt-1`} required type="url" inputMode="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} data-testid="enviar-link" />
-          </label>
-        )}
         <label className="block font-semibold">Descrição <span className="font-normal text-white/60">(se quiser)</span>
           <textarea className={`${field} mt-1 min-h-20 py-2`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
