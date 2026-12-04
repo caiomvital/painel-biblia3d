@@ -64,7 +64,6 @@ export function GameCard({ game, onPlay, onRate, badge, action }: { game: GameIt
             <img src="/jornada/j-jogar.webp" alt="" draggable={false} className="w-full" />
           </button>
         )}
-        {game.legacy && <p className="text-sm font-semibold text-[#ffd54a]" data-testid={`game-legacy-${game.id}`}>★ {game.legacy.avg.toFixed(1).replace('.', ',')} · {game.legacy.count} avaliações no jogo original</p>}
         <Stars rating={game.rating ?? 0} ratings={game.ratings ?? 0} mine={game.myStars ?? 0} title={game.title} onRate={onRate ? (n) => onRate(game, n) : undefined} />
         {action}
       </div>

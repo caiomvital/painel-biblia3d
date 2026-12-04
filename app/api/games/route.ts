@@ -42,7 +42,13 @@ export async function GET() {
   const visible = (session.role === 'ALUNO'
     ? games.map(maskGameAuthorForStudent)
     : games.map(({ authorStudentId: _omit, ...rest }) => rest)).map(({ slug: _slug, ...rest }: { slug?: string | null } & Record<string, unknown>) => rest as any);
-  const withStats = visible.map((g: any) => ({ ...g, legacy: legacyOf.get(g.id), rating: stats.get(g.id)?.rating ?? 0, ratings: stats.get(g.id)?.ratings ?? 0, myStars: stats.get(g.id)?.mine ?? 0 }));
+  // jogo antigo: as avaliações de antes do painel entram na média e na contagem (junto com as novas dos alunos)
+  const withStats = visible.map((g: any) => {
+    const s = stats.get(g.id); const old = legacyOf.get(g.id);
+    const n = s?.ratings ?? 0; const sum = (s?.rating ?? 0) * n;
+    const total = n + (old?.count ?? 0);
+    return { ...g, rating: total ? (sum + (old ? old.avg * old.count : 0)) / total : 0, ratings: total, myStars: s?.mine ?? 0 };
+  });
   return NextResponse.json({ games: withStats, mine });
 }
 
