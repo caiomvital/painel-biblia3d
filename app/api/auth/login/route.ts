@@ -12,6 +12,8 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { email, password } = body;
+    // qual botão da tela inicial a pessoa usou (opcional): Aluno só entra conta de aluno; Professor só entra conta de adulto
+    const audience = body.audience === 'ALUNO' || body.audience === 'PROFESSOR' ? body.audience : null;
 
     if (typeof email !== 'string' || typeof password !== 'string' || !email || !password || email.length > 254 || password.length > 1024) {
       return NextResponse.json(
@@ -85,6 +87,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Seu cadastro ainda não foi aprovado.' }, { status: 403 });
     }
     clearLoginAttempts(limiterKey);
+    // só depois da senha conferida (não revela o tipo da conta a quem não sabe a senha); nada é gravado nem a sessão é aberta
+    if (audience === 'ALUNO' && user.role !== 'ALUNO') return NextResponse.json({ error: 'Esta conta é de professor ou da direção. Volte e use o botão Professor.' }, { status: 403 });
+    if (audience === 'PROFESSOR' && user.role === 'ALUNO') return NextResponse.json({ error: 'Esta conta é de aluno. Volte e use o botão Aluno.' }, { status: 403 });
     // 3. Utilizar exclusivamente o role armazenado no User
     const studentId = user.student ? user.student.id : undefined;
     const teacherId = user.teacher ? user.teacher.id : undefined;

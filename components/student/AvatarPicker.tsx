@@ -35,7 +35,7 @@ export function AvatarPicker({ current, level, coins, owned, onChanged, onPick, 
   return (
     <div>
       <div role="radiogroup" aria-label="Avatar" className="grid grid-cols-3 gap-2">
-        {ORDER.map((kind) => {
+        {ORDER.filter((kind) => !AVATAR_UNLOCKS[kind]?.closed).map((kind) => {
           const rule = AVATAR_UNLOCKS[kind];
           const open = isUnlocked(rule, avatarKey(kind), level, owned);
           const selected = current === kind;
