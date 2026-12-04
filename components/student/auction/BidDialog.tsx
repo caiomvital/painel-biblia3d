@@ -28,7 +28,12 @@ export function BidDialog({ item, amount, balance, error, success, onAmount, onC
     <dialog ref={ref} aria-label={`Dar lance: ${item.title}`} onCancel={onClose} data-testid="bid-dialog"
       className="m-auto w-[calc(100%-1.5rem)] max-w-md rounded-game-lg border-2 border-b-4 border-game-line bg-game-surface p-5 text-game-ink backdrop:bg-black/70">
       <div className="mb-3 flex items-center gap-3">
-        <span aria-hidden="true" className="text-4xl">{itemEmoji(item.iconType)}</span>
+        {item.imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={item.imageUrl} alt="" draggable={false} data-testid="bid-dialog-image" className="h-16 w-24 shrink-0 rounded-game bg-[#0a1450] object-contain" />
+        ) : (
+          <span aria-hidden="true" className="text-4xl">{itemEmoji(item.iconType)}</span>
+        )}
         <h2 className="font-[family-name:var(--font-game-title)] text-2xl leading-tight">{item.title}</h2>
       </div>
       <dl className="mb-3 grid grid-cols-2 gap-2 rounded-game bg-game-bg p-3 text-sm">

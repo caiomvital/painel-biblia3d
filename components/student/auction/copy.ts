@@ -48,7 +48,7 @@ export function countdownText(seconds: number): string {
 }
 
 export const ITEM_EMOJI: Record<string, string> = {
-  keyboard: '⌨️', mentorship: '🚀', cert: '📜', swag: '👕', headphone: '🎧', book: '📚',
+  keyboard: '⌨️', mentorship: '🚀', cert: '📜', swag: '👕', headphone: '🎧', book: '📚', chocolate: '🍫',
 };
 export const itemEmoji = (iconType: string) => ITEM_EMOJI[iconType] ?? '🎁';
 
