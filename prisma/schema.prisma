@@ -891,6 +891,8 @@ model Project {
   /// SITE, APP ou JOGO
   kind            String   @default("SITE")
   url             String
+  /// Site enviado como arquivo HTML (o painel hospeda e serve em /<slug>). Quando preenchido, `url` fica vazio.
+  html            String?
   authorName      String
   authorStudentId String?
   createdByUserId String

@@ -1,5 +1,9 @@
 import { prisma } from '@/lib/prisma';
 import { projectSlugBase, uniqueSlug } from '@/lib/slug';
+import { gameHtmlAllowedHere } from '@/lib/probe-guard';
+import { scanGameHtml, scanMessage, looksLikeHtml } from '@/lib/game-scan';
+
+export const MAX_SITE_HTML = 40_000_000;
 
 export const PROJECT_KINDS = ['SITE', 'APP', 'JOGO'] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
@@ -55,13 +59,24 @@ export async function searchStudentsForStaff(session: StaffSession, q: string) {
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url: unknown }) {
+export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url?: unknown; html?: unknown }) {
   const title = String(input.title ?? '').trim();
   if (title.length < 3 || title.length > 60) throw new Error('Dê um título ao trabalho (de 3 a 60 letras).');
   const description = typeof input.description === 'string' ? input.description.trim().slice(0, 200) || null : null;
   const kind = String(input.kind ?? 'SITE').toUpperCase();
   if (!(PROJECT_KINDS as readonly string[]).includes(kind)) throw new Error('Escolha site, app ou jogo.');
-  const url = safeHttpsUrl(input.url);
+  // site enviado como arquivo .html: o painel hospeda; senão, vale o link (compatível com o que já existia)
+  const html = typeof input.html === 'string' && input.html ? input.html : null;
+  let url = '';
+  if (html) {
+    if (kind !== 'SITE') throw new Error('Arquivo HTML aqui só para site.');
+    if (html.length < 20) throw new Error('O arquivo do site está vazio.');
+    if (html.length > MAX_SITE_HTML) throw new Error('O site é grande demais (máximo de 40 MB).');
+    if (!looksLikeHtml(html)) throw new Error('Só aceitamos arquivo HTML (.html). Esse arquivo não parece uma página HTML.');
+    if (!gameHtmlAllowedHere(html)) throw new Error('Esse conteúdo não é permitido.');
+    const scan = scanGameHtml(html);
+    if (!scan.ok) throw new Error(scanMessage(scan));
+  } else url = safeHttpsUrl(input.url);
   const studentId = String(input.studentId ?? '');
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true, guardianPhone: true, user: { select: { name: true } } } });
   if (!student) throw new Error('Escolha o aluno.');
@@ -71,6 +86,6 @@ export async function createProject(session: StaffSession, input: { studentId: u
     if (!ok) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
   }
   const slug = await freeSlug(student.user.name, title, student.guardianPhone);
-  const project = await prisma.project.create({ data: { slug, title, description, kind, url, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id } });
+  const project = await prisma.project.create({ data: { slug, title, description, kind, url, html, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id } });
   return project;
 }
