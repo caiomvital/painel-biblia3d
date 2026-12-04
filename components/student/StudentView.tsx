@@ -39,7 +39,7 @@ import { RankingScreen } from './shell/RankingScreen';
 import { FooterNav } from './shell/FooterNav';
 import { AvatarWelcome } from './shell/AvatarWelcome';
 import { syncAvatar } from './avatar';
-import { ParentsScreen, SyllabusScreen } from './shell/ParentsScreen';
+import { SyllabusScreen } from './shell/ParentsScreen';
 import { playSound } from '@/components/ui/game/sound-store';
 import { parentTab, viewFromPanelTarget, type View } from './shell/views';
 
@@ -179,9 +179,10 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'events') {
     screen = <EventsScreen />;
   } else if (view === 'parents') {
-    screen = <ParentsScreen onBack={() => go('learned')} onOpenSyllabus={() => go('syllabus')} />;
+    // a Área dos pais abre direto no conteúdo programático (sem o botão intermediário)
+    screen = <SyllabusScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'syllabus') {
-    screen = <SyllabusScreen onBack={() => go('parents')} onGained={() => void reload({ silent: true })} />;
+    screen = <SyllabusScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {
