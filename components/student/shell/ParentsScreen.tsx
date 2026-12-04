@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/game';
+import { BackArrow } from '@/components/ui/game/BackArrow';
 import { Faixa } from './Faixa';
 import { kidsCall } from '../kids-api';
 
@@ -25,7 +26,7 @@ export function SyllabusScreen({ onBack, onGained }: { onBack: () => void; onGai
 
   return (
     <div className="space-y-4" data-testid="syllabus-screen">
-      <Button variant="ghost" onClick={onBack}>← Voltar</Button>
+      <BackArrow onClick={onBack} />
       <Faixa>Conteúdo Programático</Faixa>
       {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
       {!courses && !error && <p role="status" className="py-8 text-center text-game-ink-dim">Carregando…</p>}

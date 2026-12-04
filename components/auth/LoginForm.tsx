@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/game';
 import { playSound } from '@/components/ui/game/sound-store';
+import { BackArrow } from '@/components/ui/game/BackArrow';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { PWAInstallButton } from '@/components/pwa/PWAInstallButton';
 
@@ -63,7 +64,8 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
 
       onSuccess(data.user);
     } catch (err: any) {
-      setError(err.message || 'Falha ao autenticar.');
+      // erro de rede do navegador ("Failed to fetch") vira um aviso claro, em português
+      setError(err instanceof TypeError ? 'Sem conexão com a internet. Confira o sinal e toque em Entrar de novo.' : err.message || 'Falha ao autenticar.');
     } finally {
       setLoading(false);
     }
@@ -99,8 +101,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
       <div className="mb-5 flex flex-col items-center gap-3"><FucturaKids /></div>
       <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <button type="button" data-testid="login-voltar" onClick={() => { playSound('tap'); setStep('escolha'); setError(null); setChoices(null); }}
-            className="game-btn game-press min-h-11 rounded-game border-2 border-game-line bg-game-surface-2 px-4 font-bold">← Voltar</button>
+          <BackArrow data-testid="login-voltar" onClick={() => { setStep('escolha'); setError(null); setChoices(null); }} />
           <span className="font-[family-name:var(--font-game-title)] text-lg uppercase tracking-wide">{who === 'ALUNO' ? 'Aluno' : 'Professor'}</span>
         </div>
         {error && (

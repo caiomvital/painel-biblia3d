@@ -1,6 +1,7 @@
 'use client';
 import React, { useState } from 'react';
 import { Button, Card } from '@/components/ui/game';
+import { BackArrow } from '@/components/ui/game/BackArrow';
 import { useUserPreferences } from '@/components/layout/UserPreferences';
 import { THEMES, isThemeUnlocked, type ThemeDef } from '@/lib/game-themes';
 import { COSMETICS } from '@/lib/cosmetics';
@@ -31,7 +32,7 @@ export function ThemesScreen({ home, onBack, onRefresh }: { home: KidsHomeData; 
 
   return (
     <div className="space-y-4" data-testid="themes-screen">
-      <Button variant="ghost" onClick={onBack}>← Voltar</Button>
+      <BackArrow onClick={onBack} />
       <h1 className="font-[family-name:var(--font-game-title)] text-3xl tracking-wide">Meu tema</h1>
       {error && <div role="alert" className="rounded-game border-2 border-game-danger bg-game-surface p-3 font-semibold">{error}</div>}
       {msg && <div role="status" className="rounded-game border-2 border-game-line bg-game-surface p-3 font-semibold">{msg}</div>}

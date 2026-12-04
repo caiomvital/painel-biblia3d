@@ -49,14 +49,14 @@ export function AvatarPicker({ current, level, coins, owned, onChanged, onPick, 
                 {!open && <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-3xl drop-shadow">🔒</span>}
               </button>
               {AVATAR_LABEL[kind] && <span className="text-xs font-semibold leading-tight text-game-ink-dim">{AVATAR_LABEL[kind]}</span>}
-              {!open && price !== undefined && canBuy && (
+              {!open && !rule?.closed && price !== undefined && canBuy && (
                 <button type="button" disabled={busy || coins < price} onClick={() => void buy(kind)} data-testid={`avatar-buy-${kind}`}
                   className="game-press rounded-full border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-3 py-1 text-xs font-extrabold text-[#3b2200] shadow-[0_2px_0_#b36b00] disabled:cursor-not-allowed disabled:opacity-50">
                   {coins < price ? `Faltam ${price - coins}` : `Comprar · ${price}`}
                 </button>
               )}
-              {!open && price !== undefined && !canBuy && <span className="text-xs text-game-ink-dim">🪙 {price} moedas</span>}
-              {!open && price === undefined && <span className="text-xs text-game-ink-dim">Nível {rule?.level}</span>}
+              {!open && !rule?.closed && price !== undefined && !canBuy && <span className="text-xs text-game-ink-dim">🪙 {price} moedas</span>}
+              {!open && !rule?.closed && price === undefined && <span className="text-xs text-game-ink-dim">Nível {rule?.level}</span>}
             </div>
           );
         })}
