@@ -104,7 +104,7 @@ export default function EnviarPage() {
 
       <section className="space-y-2 rounded-2xl border-2 border-white/15 bg-white/5 p-4">
         <label className="block font-semibold">1. Aluno (nome ou telefone do responsável)
-          <input className={`${field} mt-1`} value={q} onChange={(e) => { setQ(e.target.value); setStudent(null); }} placeholder="Ex.: Bernardo ou 995173724" data-testid="enviar-busca" />
+          <input className={`${field} mt-1`} value={q} onChange={(e) => { setQ(e.target.value); setStudent(null); }} placeholder="Ex.: Bernardo ou 995474295" data-testid="enviar-busca" />
         </label>
         {student ? (
           <p className="rounded-xl border-2 border-[#5fdc72] bg-[#5fdc72]/10 p-3 font-semibold" data-testid="enviar-aluno">✔ {student.name}{student.className ? ` · ${student.className}` : ''}</p>

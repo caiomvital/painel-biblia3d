@@ -45,7 +45,7 @@ export function QuickUpload({ role, onDone }: { role: string; onDone: () => void
   return (
     <section className="space-y-3 rounded-2xl border-2 border-[#ffd54a]/60 bg-[#ffd54a]/5 p-4" data-testid="envio-rapido">
       <h2 className="font-[family-name:var(--font-game-title)] text-2xl">Envio rápido de jogos</h2>
-      <p className="text-white/70">Escolha vários arquivos <strong>.html</strong> de uma vez. Cada arquivo deve se chamar com o <strong>telefone e o nome</strong> do aluno, por exemplo <em>81995173724 Bernardo Neves.html</em>. Se o aluno não for encontrado, o jogo é enviado mesmo assim e fica em &quot;não localizado&quot; para ligar depois.</p>
+      <p className="text-white/70">Escolha vários arquivos <strong>.html</strong> de uma vez. Cada arquivo deve se chamar com o <strong>telefone e o nome</strong> do aluno, por exemplo <em>95474295 Bernardo Neves Vital.html</em>. Se o aluno não for encontrado, o jogo é enviado mesmo assim e fica em &quot;não localizado&quot; para ligar depois.</p>
       <input ref={input} type="file" accept=".html,text/html" multiple disabled={busy} data-testid="envio-rapido-arquivos"
         onChange={(e) => { const fs = Array.from(e.target.files ?? []); if (fs.length) void enviar(fs); }} className="block w-full text-white/80" />
       {rows.length > 0 && (
