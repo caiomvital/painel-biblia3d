@@ -12,20 +12,20 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: 'Bíblia 3D - Painel do Aluno',
+  title: 'Fuctura Kids',
   description: 'Plataforma educacional para alunos, professores e diretores da Bíblia 3D com gestão de turmas, aulas, presença e gamificação.',
-  applicationName: 'Bíblia 3D',
+  applicationName: 'Fuctura Kids',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'Bíblia 3D',
+    title: 'Fuctura Kids',
   },
   icons: {
     icon: [
-      { url: '/icon.svg', type: 'image/svg+xml' },
-      { url: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon-b3d-kids-v2.png', sizes: '64x64', type: 'image/png' },
+      { url: '/pwa-192x192-v2.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: '/apple-touch-icon.png',
+    apple: '/apple-touch-icon-v2.png',
   },
   openGraph: {
     title: 'Bíblia 3D - Painel do Aluno',

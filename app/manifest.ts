@@ -3,8 +3,8 @@ import type { MetadataRoute } from 'next';
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: '/',
-    name: 'Bíblia 3D - Painel do Aluno',
-    short_name: 'Bíblia 3D',
+    name: 'Fuctura Kids',
+    short_name: 'Fuctura Kids',
     description: 'Plataforma educacional para alunos, professores e diretores da Bíblia 3D.',
     start_url: '/',
     scope: '/',
@@ -14,25 +14,19 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#0f172a',
     icons: [
       {
-        src: '/icon.svg',
-        sizes: 'any',
-        type: 'image/svg+xml',
-        purpose: 'any',
-      },
-      {
-        src: '/pwa-192x192.png',
+        src: '/pwa-192x192-v2.png',
         sizes: '192x192',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-512x512.png',
+        src: '/pwa-512x512-v2.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'any',
       },
       {
-        src: '/pwa-maskable-512x512.png',
+        src: '/pwa-maskable-512x512-v2.png',
         sizes: '512x512',
         type: 'image/png',
         purpose: 'maskable',
