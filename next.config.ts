@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
     onDemandEntries: { maxInactiveAge: 60 * 60 * 1000, pagesBufferLength: 50 },
   } : {}),
   reactStrictMode: true,
+  // O middleware lê o corpo das requisições; o padrão do Next corta em 10 MB e quebraria o envio de jogos/sites de até 40 MB (/enviar).
+  experimental: { middlewareClientMaxBodySize: '45mb' },
   poweredByHeader: false,
   async headers() {
     return [
