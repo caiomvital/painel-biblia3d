@@ -96,6 +96,12 @@ export function GamesScreen({ onRefresh }: { onRefresh?: () => void } = {}) {
         </section>
       )}
 
+      {games && (
+        <p data-testid="games-send-help" className="rounded-[1.5rem] border-2 border-dashed border-[#7c4dff] bg-[#1c1b5e]/60 p-3 text-center text-lg leading-snug">
+          <span aria-hidden="true" className="mr-1">🎮</span><strong>{T.send}</strong> {T.sendHelp}
+        </p>
+      )}
+
     </div>
 
     <aside className="hidden space-y-4 xl:block" aria-label="Resumo dos jogos">

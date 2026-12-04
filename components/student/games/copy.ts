@@ -13,7 +13,7 @@ export const GAMES_TEXT = {
   mine: 'Meus jogos',
   others: 'Jogos dos colegas',
   send: 'Fez um jogo?',
-  sendHelp: 'Mande o seu jogo para o professor por e-mail ou WhatsApp. Ele testa e coloca no ar com o seu nome!',
+  sendHelp: 'Fale com seu professor pra colocar aqui!',
 } as const;
 
 /**
