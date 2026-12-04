@@ -1,6 +1,7 @@
 /**
  * Endereços amigáveis dos trabalhos dos alunos (função pura, sem banco).
- * Formato: <primeiro-nome>-<iniciais dos dois últimos sobrenomes>-<titulo>, tudo minúsculo e sem acento.
+ * Formato com telefone do responsável: <primeiro-nome>-<8 últimos dígitos do telefone>-<titulo> (ex.: bernardo-95474295-corrida).
+ * Sem telefone: <primeiro-nome>-<iniciais dos dois últimos sobrenomes>-<titulo>, tudo minúsculo e sem acento.
  * Para não expor o nome inteiro de uma criança: "Bernardo Neves Vital" vira "bernardo-nv" e
  * "Julia Ribeiro Souza Leão" vira "julia-sl". Com um só sobrenome, só a inicial dele ("bernardo-v").
  */
@@ -29,8 +30,9 @@ export function personSlug(fullName: string): string {
 }
 
 /** Base do endereço (sem número de desempate). Sempre tem pelo menos um hífen. */
-export function projectSlugBase(authorName: string, title: string): string {
-  const person = personSlug(authorName);
+export function projectSlugBase(authorName: string, title: string, phone?: string | null): string {
+  const digits = (phone ?? '').replace(/\D/g, '').slice(-8);
+  const person = digits.length === 8 ? `${personSlug(authorName).split('-')[0]}-${digits}` : personSlug(authorName);
   const t = slugify(title, 40) || 'trabalho';
   return `${person}-${t}`.slice(0, 70).replace(/-+$/g, '');
 }

@@ -32,14 +32,16 @@ export async function POST(req: NextRequest) {
     const studentId = typeof b.studentId === 'string' && b.studentId ? b.studentId : null;
     // sem aluno ligado: o nome que veio do arquivo fica como autor, até alguém localizar o aluno certo (PATCH)
     let authorName = typeof b.authorLabel === 'string' && b.authorLabel.trim() ? b.authorLabel.trim().replace(/\s+/g, ' ').slice(0, 60) : session.name;
+    let phone: string | null = null;
     if (studentId) {
       if (!(await teacherStudentIds(session.id)).includes(studentId)) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
-      const st = await prisma.student.findUnique({ where: { id: studentId }, select: { user: { select: { name: true } } } });
+      const st = await prisma.student.findUnique({ where: { id: studentId }, select: { guardianPhone: true, user: { select: { name: true } } } });
       if (!st) throw new Error('Aluno não encontrado.');
       authorName = st.user.name;
+      phone = st.guardianPhone;
     }
     const game = await prisma.game.create({
-      data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title) },
+      data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title, phone) },
     });
     return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {

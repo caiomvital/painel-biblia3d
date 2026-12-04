@@ -5,8 +5,8 @@ export const PROJECT_KINDS = ['SITE', 'APP', 'JOGO'] as const;
 export type ProjectKind = (typeof PROJECT_KINDS)[number];
 
 /** Endereço livre para este aluno e este título (confere jogos e trabalhos). */
-export async function freeSlug(authorName: string, title: string): Promise<string> {
-  const base = projectSlugBase(authorName, title);
+export async function freeSlug(authorName: string, title: string, phone?: string | null): Promise<string> {
+  const base = projectSlugBase(authorName, title, phone);
   const [games, projects] = await Promise.all([
     prisma.game.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } }),
     prisma.project.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } }),
@@ -63,14 +63,14 @@ export async function createProject(session: StaffSession, input: { studentId: u
   if (!(PROJECT_KINDS as readonly string[]).includes(kind)) throw new Error('Escolha site, app ou jogo.');
   const url = safeHttpsUrl(input.url);
   const studentId = String(input.studentId ?? '');
-  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true, user: { select: { name: true } } } });
+  const student = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true, guardianPhone: true, user: { select: { name: true } } } });
   if (!student) throw new Error('Escolha o aluno.');
   if (session.role === 'PROFESSOR') {
     const teacher = await prisma.teacher.findUnique({ where: { userId: session.id }, select: { id: true } });
     const ok = teacher && (await prisma.enrollment.findFirst({ where: { studentId, class: { teacherId: teacher.id } }, select: { id: true } }));
     if (!ok) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
   }
-  const slug = await freeSlug(student.user.name, title);
+  const slug = await freeSlug(student.user.name, title, student.guardianPhone);
   const project = await prisma.project.create({ data: { slug, title, description, kind, url, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id } });
   return project;
 }

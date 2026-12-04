@@ -24,7 +24,7 @@ export default function EnviarPage() {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Student[]>([]);
-  const [student, setStudent] = useState<Student | null>(null);
+  const [students, setStudents] = useState<Student[]>([]);
   const [mode, setMode] = useState<Mode>('SITE');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -32,7 +32,7 @@ export default function EnviarPage() {
   const [html, setHtml] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [done, setDone] = useState<{ slug: string; who: string } | null>(null);
+  const [done, setDone] = useState<{ slug: string; who: string }[] | null>(null);
   const [mine, setMine] = useState<Mine | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -62,23 +62,33 @@ export default function EnviarPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!student) { setError('Escolha o aluno primeiro.'); return; }
+    if (students.length === 0) { setError('Escolha o aluno primeiro.'); return; }
     setBusy(true); setError(''); setDone(null);
-    try {
-      let res: Response;
-      if (mode === 'JOGO_HTML') {
-        res = me?.role === 'DIRETOR'
-          ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name }) })
-          : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id }) });
-      } else {
-        res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: mode, url }) });
+    const feitos: { slug: string; who: string }[] = [];
+    // dupla ou grupo: o mesmo trabalho é cadastrado uma vez para cada aluno, cada um com o seu link
+    for (const student of students) {
+      try {
+        let res: Response;
+        if (mode === 'JOGO_HTML') {
+          res = me?.role === 'DIRETOR'
+            ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name }) })
+            : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id }) });
+        } else {
+          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: mode, url }) });
+        }
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
+        if (!data.slug) throw new Error('Enviado, mas o endereço não foi gerado.');
+        feitos.push({ slug: data.slug, who: student.name });
+      } catch (err) {
+        setError(`${student.name}: ${err instanceof Error ? err.message : 'Não foi possível enviar.'}${feitos.length ? ` (já enviado para ${feitos.map((f) => f.who).join(', ')})` : ''}`);
+        setStudents((l) => l.filter((x) => !feitos.some((f) => f.who === x.name)));
+        break;
       }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
-      if (!data.slug) throw new Error('Enviado, mas o endereço não foi gerado.');
-      setDone({ slug: data.slug, who: student.name }); setTitle(''); setDescription(''); setUrl(''); setHtml(''); void loadMine();
-    } catch (err) { setError(err instanceof Error ? err.message : 'Não foi possível enviar.'); }
-    finally { setBusy(false); }
+    }
+    if (feitos.length === students.length) { setDone(feitos); setTitle(''); setDescription(''); setUrl(''); setHtml(''); }
+    else if (feitos.length) setDone(feitos);
+    setBusy(false); void loadMine();
   };
 
   const link = (slug: string) => `${typeof window !== 'undefined' ? window.location.origin : ''}/${slug}`;
@@ -99,7 +109,7 @@ export default function EnviarPage() {
     );
   }
 
-  const another = () => { setDone(null); setStudent(null); setQ(''); setError(''); };
+  const another = () => { setDone(null); setStudents([]); setQ(''); setError(''); };
 
   if (done) {
     return (
@@ -107,13 +117,19 @@ export default function EnviarPage() {
         <Title>Pronto!</Title>
         <section role="status" className={`${card} space-y-3 text-center`} data-testid="enviar-pronto">
           <p className="text-5xl" aria-hidden="true">🎉</p>
-          <p className="text-lg font-semibold">O trabalho de {done.who} já está no ar. O link público é:</p>
-          <p className="break-all rounded-xl bg-[#12124a] p-3 font-mono text-sm" data-testid="enviar-link-pronto">{link(done.slug)}</p>
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className="min-h-12 rounded-xl border-2 border-white/40 font-bold" onClick={() => void navigator.clipboard?.writeText(link(done.slug))}>Copiar link</button>
-            <a href={`/${done.slug}`} target="_blank" rel="noopener noreferrer" className="grid min-h-12 place-items-center rounded-xl border-2 border-white/40 font-bold">Abrir</a>
-          </div>
+          <p className="text-lg font-semibold">{done.length > 1 ? 'Cada aluno já tem o seu link no ar:' : `O trabalho de ${done[0].who} já está no ar. O link público é:`}</p>
+          {done.map((d) => (
+            <div key={d.slug} className="space-y-2 rounded-xl bg-[#12124a] p-3">
+              {done.length > 1 && <p className="font-semibold">{d.who}</p>}
+              <p className="break-all font-mono text-sm" data-testid="enviar-link-pronto">{link(d.slug)}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="min-h-12 rounded-xl border-2 border-white/40 font-bold" onClick={() => void navigator.clipboard?.writeText(link(d.slug))}>Copiar link</button>
+                <a href={`/${d.slug}`} target="_blank" rel="noopener noreferrer" className="grid min-h-12 place-items-center rounded-xl border-2 border-white/40 font-bold">Abrir</a>
+              </div>
+            </div>
+          ))}
         </section>
+        {error && <p role="alert" className="rounded-xl border-2 border-[#ff5d73] p-3 font-semibold">{error}</p>}
         <button type="button" onClick={another} className={primary} data-testid="enviar-outro">Enviar outro trabalho</button>
       </main>
     );
@@ -126,30 +142,31 @@ export default function EnviarPage() {
 
       <section className={`${card} space-y-3`}>
         <Step n={1}>Quem é o aluno?</Step>
-        {student ? (
-          <div className="flex items-center gap-2 rounded-xl border-2 border-[#5fdc72] bg-[#5fdc72]/10 p-3" data-testid="enviar-aluno">
-            <p className="min-w-0 flex-1 font-semibold">✔ {student.name}{student.className ? <span className="block text-sm font-normal text-white/70">{student.className}</span> : null}</p>
-            <button type="button" onClick={() => { setStudent(null); setQ(''); }} className="min-h-10 rounded-lg border-2 border-white/40 px-3 text-sm font-bold">Trocar</button>
-          </div>
-        ) : (
-          <>
-            <input className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nome ou telefone do responsável" aria-label="Aluno" data-testid="enviar-busca" />
-            {results.length > 0 && (
-              <ul className="space-y-2" data-testid="enviar-resultados">
-                {results.map((s) => (
-                  <li key={s.id}>
-                    <button type="button" onClick={() => { setStudent(s); setResults([]); }} data-testid={`enviar-aluno-${s.id}`}
-                      className="w-full rounded-xl border-2 border-[#4b43b8] bg-[#12124a] p-3 text-left hover:border-[#ffd54a]">
-                      <span className="block font-semibold">{s.name}</span>
-                      <span className="text-sm text-white/60">{s.className ?? 'sem turma'}{s.phoneEnd ? ` · telefone final ${s.phoneEnd}` : ''}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {q.trim().length >= 2 && results.length === 0 && <p className="text-sm text-white/60">Nenhum aluno encontrado{me.role === 'PROFESSOR' ? ' nas suas turmas' : ''}.</p>}
-          </>
+        {students.length > 0 && (
+          <ul className="space-y-2" data-testid="enviar-aluno">
+            {students.map((st) => (
+              <li key={st.id} className="flex items-center gap-2 rounded-xl border-2 border-[#5fdc72] bg-[#5fdc72]/10 p-3">
+                <p className="min-w-0 flex-1 font-semibold">✔ {st.name}{st.className ? <span className="block text-sm font-normal text-white/70">{st.className}</span> : null}</p>
+                <button type="button" onClick={() => setStudents((l) => l.filter((x) => x.id !== st.id))} className="min-h-10 rounded-lg border-2 border-white/40 px-3 text-sm font-bold">Tirar</button>
+              </li>
+            ))}
+          </ul>
         )}
+        <input className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder={students.length ? 'Mais alguém no grupo?' : 'Nome ou telefone do responsável'} aria-label="Aluno" data-testid="enviar-busca" />
+        {results.filter((r) => !students.some((x) => x.id === r.id)).length > 0 && (
+          <ul className="space-y-2" data-testid="enviar-resultados">
+            {results.filter((r) => !students.some((x) => x.id === r.id)).map((s) => (
+              <li key={s.id}>
+                <button type="button" onClick={() => { setStudents((l) => [...l, s]); setResults([]); setQ(''); }} data-testid={`enviar-aluno-${s.id}`}
+                  className="w-full rounded-xl border-2 border-[#4b43b8] bg-[#12124a] p-3 text-left hover:border-[#ffd54a]">
+                  <span className="block font-semibold">{s.name}</span>
+                  <span className="text-sm text-white/60">{s.className ?? 'sem turma'}{s.phoneEnd ? ` · telefone final ${s.phoneEnd}` : ''}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {q.trim().length >= 2 && results.length === 0 && <p className="text-sm text-white/60">Nenhum aluno encontrado{me.role === 'PROFESSOR' ? ' nas suas turmas' : ''}.</p>}
       </section>
 
       <form onSubmit={submit} className={`${card} space-y-3`}>
@@ -179,8 +196,8 @@ export default function EnviarPage() {
           <textarea className={`${field} mt-1 min-h-20 py-2`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         {error && <p role="alert" className="rounded-xl border-2 border-[#ff5d73] p-3 font-semibold">{error}</p>}
-        <button type="submit" disabled={busy || !student} data-testid="enviar-enviar" className={primary}>
-          {busy ? 'Enviando…' : student ? 'Enviar' : 'Escolha o aluno primeiro'}
+        <button type="submit" disabled={busy || students.length === 0} data-testid="enviar-enviar" className={primary}>
+          {busy ? 'Enviando…' : students.length === 0 ? 'Escolha o aluno primeiro' : students.length > 1 ? `Enviar (${students.length} links)` : 'Enviar'}
         </button>
       </form>
 
