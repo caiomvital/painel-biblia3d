@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { maskGameAuthorForStudent } from '@/lib/privacy-mask';
+import { LEGACY_RATINGS } from '@/lib/legacy-ratings';
 
 /** Média, quantidade de notas e a nota do próprio aluno, por jogo. */
 async function ratingStats(ids: string[], studentId: string | undefined) {
@@ -24,7 +25,7 @@ export async function GET() {
   const games = await prisma.game.findMany({
     where: { status: 'APPROVED', isPublic: true, ...(studentId ? { OR: [{ authorStudentId: null }, { authorStudentId: { not: studentId } }] } : {}) },
     orderBy: { createdAt: 'asc' },
-    select: { id: true, title: true, description: true, authorName: true, authorStudentId: true, plays: true, externalUrl: true, coverUrl: true },
+    select: { id: true, title: true, description: true, authorName: true, authorStudentId: true, plays: true, externalUrl: true, coverUrl: true, slug: true },
   });
   const stats = await ratingStats([...games.map((g) => g.id)], studentId);
   let mine: { id: string; title: string; description: string | null; status: string; isPublic: boolean; plays: number; rating?: number; ratings?: number }[] = [];
@@ -37,10 +38,17 @@ export async function GET() {
     mine = mine.map((g) => ({ ...g, rating: mst.get(g.id)?.rating ?? 0, ratings: mst.get(g.id)?.ratings ?? 0 }));
   }
   // Para alunos: autor só pelo primeiro nome. Equipe vê o nome completo.
-  const visible = session.role === 'ALUNO'
+  const legacyOf = new Map(games.map((g) => [g.id, g.slug ? LEGACY_RATINGS[g.slug] : undefined]));
+  const visible = (session.role === 'ALUNO'
     ? games.map(maskGameAuthorForStudent)
-    : games.map(({ authorStudentId: _omit, ...rest }) => rest);
-  const withStats = visible.map((g) => ({ ...g, rating: stats.get(g.id)?.rating ?? 0, ratings: stats.get(g.id)?.ratings ?? 0, myStars: stats.get(g.id)?.mine ?? 0 }));
+    : games.map(({ authorStudentId: _omit, ...rest }) => rest)).map(({ slug: _slug, ...rest }: { slug?: string | null } & Record<string, unknown>) => rest as any);
+  // jogo antigo: as avaliações de antes do painel entram na média e na contagem (junto com as novas dos alunos)
+  const withStats = visible.map((g: any) => {
+    const s = stats.get(g.id); const old = legacyOf.get(g.id);
+    const n = s?.ratings ?? 0; const sum = (s?.rating ?? 0) * n;
+    const total = n + (old?.count ?? 0);
+    return { ...g, rating: total ? (sum + (old ? old.avg * old.count : 0)) / total : 0, ratings: total, myStars: s?.mine ?? 0 };
+  });
   return NextResponse.json({ games: withStats, mine });
 }
 
