@@ -5,4 +5,5 @@
  */
 export const LEGACY_RATINGS: Record<string, { count: number; avg: number }> = {
   'jesus-jump': { count: 377, avg: 5 },
+  'aventuras-davi': { count: 295, avg: 5 },
 };
