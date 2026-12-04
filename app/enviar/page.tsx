@@ -140,6 +140,17 @@ export default function EnviarPage() {
       <Title>Enviar trabalho</Title>
       <p className="text-center text-white/70">Olá, {me.name}!</p>
 
+      <details className="rounded-2xl border-2 border-[#ffd54a]/60 bg-[#ffd54a]/10 p-3" data-testid="enviar-como-usar">
+        <summary className="cursor-pointer text-lg font-bold">Como usar?</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-6 text-white/90">
+          <li><strong>Escolha o aluno.</strong> Digite o nome ou o telefone do responsável e toque no aluno. Se for dupla ou grupo, procure e toque em cada um.</li>
+          <li><strong>Escolha o que ele fez:</strong> <em>Site</em> (você cola o link) ou <em>Jogo</em> (você envia o arquivo <strong>.html</strong>, de até 40 MB).</li>
+          <li><strong>Dê um título</strong> e, se quiser, uma descrição curta.</li>
+          <li><strong>Toque em Enviar.</strong> Pronto: cada aluno ganha o seu link público.</li>
+          <li><strong>Copie o link</strong> e mande para o responsável, ou toque em <em>Abrir</em> para conferir. Para mandar outro, toque em <em>Enviar outro trabalho</em>.</li>
+        </ol>
+      </details>
+
       <section className={`${card} space-y-3`}>
         <Step n={1}>Quem é o aluno?</Step>
         {students.length > 0 && (
@@ -183,9 +194,9 @@ export default function EnviarPage() {
           <input className={`${field} mt-1`} required minLength={3} maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} data-testid="enviar-titulo" />
         </label>
         {mode === 'JOGO_HTML' ? (
-          <label className="block font-semibold">Arquivo do jogo (.html, até 3 MB)
+          <label className="block font-semibold">Arquivo do jogo (.html, até 40 MB)
             <input type="file" accept=".html,text/html" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
-              onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 3_000_000) { setError('O jogo é grande demais (máximo de 3 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
+              onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 40_000_000) { setError('O jogo é grande demais (máximo de 40 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
           </label>
         ) : (
           <label className="block font-semibold">Link
