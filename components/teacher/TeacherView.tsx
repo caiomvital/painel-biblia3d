@@ -15,7 +15,7 @@ const mainAreas = [
   { id: "Aula de hoje", icon: "📖", hint: "Registre os tópicos" },
 ] as const;
 const moreAreas = [
-  { id: "Cadastrar aluno", icon: "🧒", hint: "A direção libera" },
+  { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula", soon: true },
