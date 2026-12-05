@@ -30,7 +30,7 @@ mock.module('@/lib/prisma', () => ({
       // lista pública (status APPROVED) devolve os jogos; a consulta dos pendentes do próprio aluno vem vazia
       findMany: async (args: { where?: { authorStudentId?: string } }) => (args?.where?.authorStudentId ? [] : GAMES),
       count: async () => 0,
-    } },
+    }, gameRating: { groupBy: async () => [], findMany: async () => [] } },
 }));
 
 beforeEach(() => { role = 'ALUNO'; });

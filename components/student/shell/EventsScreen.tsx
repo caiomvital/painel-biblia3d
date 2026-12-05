@@ -78,7 +78,8 @@ export function EventsScreen() {
 /** Cartão da tela inicial: o próximo evento (só aparece se houver um nos próximos 14 dias). */
 export function NextEventCard({ onOpen, compact }: { onOpen: () => void; compact?: boolean }) {
   const { data } = useEvents();
-  const next = data?.upcoming.find((e) => new Date(e.startsAt).getTime() < Date.now() + 14 * 86400000);
+  const [nowMs] = useState(() => Date.now());
+  const next = data?.upcoming.find((e) => new Date(e.startsAt).getTime() < nowMs + 14 * 86400000);
   if (!next) return null;
   const w = eventWhen(next.startsAt);
   return (

@@ -28,6 +28,17 @@ import {
 } from "../lib/auction-service";
 assertTestDatabase(process.env.DATABASE_URL);
 const prefix = `marco9_${randomUUID()}`;
+const studentPhone = `81${String(Math.floor(Math.random() * 1e9)).padStart(9, "9")}`;
+/** Os lances só valem das 8h às 18h de Recife; o teste simula 10h de hoje para não depender da hora em que roda. */
+async function withBidWindowOpen<T>(fn: () => Promise<T>): Promise<T> {
+  const realNow = Date.now;
+  const d = realNow();
+  const rec = new Date(d - 3 * 3600_000);
+  const target = Date.UTC(rec.getUTCFullYear(), rec.getUTCMonth(), rec.getUTCDate(), 10, 0, 0) + 3 * 3600_000;
+  const offset = target - d;
+  Date.now = () => realNow() + offset;
+  try { return await fn(); } finally { Date.now = realNow; }
+}
 let passed = 0;
 async function check(name: string, fn: () => Promise<void>) {
   await fn();
@@ -50,7 +61,7 @@ async function run() {
     });
     const student = await createStudentByDirector({
       name: "Aluno Marco 9",
-      email: `${prefix}_student@example.test`,
+      email: studentPhone,
       registrationNumber: prefix,
     });
     const course = await prisma.course.create({
@@ -208,7 +219,7 @@ async function run() {
         const before = await snapshot();
         await updateStudentByDirector(
           student.id,
-          { name: "Aluno editado", email: `${prefix}_student@example.test` },
+          { name: "Aluno editado", email: studentPhone },
           director.id,
         );
         await updateTeacherByDirector(teacher.id, {
@@ -457,7 +468,7 @@ async function run() {
           },
         });
         const xp = (await snapshot()).student.currentXp;
-        const bid = await placeAuctionBid(item.id, student.id, 150);
+        const bid = await withBidWindowOpen(() => placeAuctionBid(item.id, student.id, 150));
         assert.equal(bid.success, true, bid.error);
         const balance = (await snapshot()).student.coinBalance;
         await assert.rejects(() =>

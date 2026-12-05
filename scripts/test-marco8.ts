@@ -2,6 +2,7 @@ import type { Lesson } from "@prisma/client";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { prisma } from "../lib/prisma";
+import { DEFAULT_ATTENDANCE_XP } from "../lib/attendance-xp";
 import {
   getTeacherDashboard,
   getLessonWithDiary,
@@ -229,7 +230,7 @@ async function run() {
     const rule = await prisma.gamificationRule.findUnique({
       where: { code: "XP_ATTENDANCE" },
     });
-    const xp = rule?.isActive ? rule.xpValue : 20;
+    const xp = rule?.isActive ? rule.xpValue : DEFAULT_ATTENDANCE_XP;
     await check(
       "Confirmações simultâneas e duplicadas concedem XP e Coins uma única vez",
       async () => {

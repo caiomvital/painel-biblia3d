@@ -1,4 +1,5 @@
 import { levelFromXp } from "@/lib/level";
+import { UserError } from "./user-error";
 import { DEFAULT_ATTENDANCE_XP } from "@/lib/attendance-xp";
 import { notifyUsers, notifyClass } from './panel-events';
 import { initialPasswordHash } from "./account-password";
@@ -851,18 +852,21 @@ function validatePerson(data: { name?: string; email?: string }) {
     data.name !== undefined &&
     (typeof data.name !== "string" || !data.name.trim())
   )
-    throw new Error("Nome inválido.");
+    throw new UserError("Nome inválido.");
   if (
     data.email !== undefined &&
     (typeof data.email !== "string" ||
       !/^[^\s]{3,120}$/.test(data.email.trim()))
   )
-    throw new Error("O login precisa ter de 3 a 120 caracteres, sem espaços.");
+    throw new UserError("O login precisa ter de 3 a 120 caracteres, sem espaços.");
 }
 /** Login de aluno é só o telefone (DDD + número), guardado só com dígitos em guardianPhone. Professor/diretor podem ter outro login. */
 function studentPhone(value: string): string {
-  const phone = String(value ?? "").replace(/\D/g, "");
-  if (!/^\d{10,11}$/.test(phone)) throw new Error("O login do aluno é o telefone, com DDD. Ex.: 81995474295.");
+  let phone = String(value ?? "").replace(/\D/g, "");
+  // aceita como a pessoa costuma digitar: +55 81..., 081...
+  if (phone.length >= 12 && phone.startsWith("55")) phone = phone.slice(2);
+  if (phone.startsWith("0")) phone = phone.slice(1);
+  if (!/^\d{10,11}$/.test(phone)) throw new UserError("O login do aluno é o telefone, com DDD. Ex.: 81995474295.");
   return phone;
 }
 function validateClassFields(data: Record<string, unknown>) {
@@ -871,20 +875,20 @@ function validateClassFields(data: Record<string, unknown>) {
       data[key] !== undefined &&
       (typeof data[key] !== "string" || !(data[key] as string).trim())
     )
-      throw new Error("Informações da turma inválidas.");
+      throw new UserError("Informações da turma inválidas.");
   for (const key of ["durationMinutes", "lessonsPerWeek"])
     if (
       data[key] !== undefined &&
       (!Number.isInteger(Number(data[key])) || Number(data[key]) <= 0)
     )
-      throw new Error(
+      throw new UserError(
         "Duração e aulas por semana devem ser inteiros positivos.",
       );
   if (
     data.status !== undefined &&
     !["ACTIVE", "FINISHED", "UPCOMING"].includes(String(data.status))
   )
-    throw new Error("Situação da turma inválida.");
+    throw new UserError("Situação da turma inválida.");
   for (const key of ["startDate", "endDate"]) {
     const value = data[key];
     if (
@@ -894,27 +898,27 @@ function validateClassFields(data: Record<string, unknown>) {
         !value ||
         Number.isNaN(new Date(value).getTime()))
     )
-      throw new Error("Data inválida.");
+      throw new UserError("Data inválida.");
   }
   if (
     data.startDate &&
     data.endDate &&
     new Date(String(data.endDate)) < new Date(String(data.startDate))
   )
-    throw new Error("Fim anterior ao início da turma.");
+    throw new UserError("Fim anterior ao início da turma.");
 }
 export async function enrollStudentByDirector(
   studentId: string,
   classId: string,
 ) {
   if (!studentId || !classId)
-    throw new Error("Aluno e turma são obrigatórios.");
+    throw new UserError("Aluno e turma são obrigatórios.");
   return prisma.$transaction(async (tx) => {
     if (
       !(await tx.student.findUnique({ where: { id: studentId } })) ||
       !(await tx.class.findUnique({ where: { id: classId } }))
     )
-      throw new Error("Aluno ou turma não encontrado.");
+      throw new UserError("Aluno ou turma não encontrado.");
     if (
       await tx.enrollment.findUnique({
         where: { studentId_classId: { studentId, classId } },
@@ -954,10 +958,10 @@ export async function createLessonByStaff(userId: string, role: string, data: { 
 
 /** Passa o aluno para outra turma: a matrícula ativa anterior vira DROPPED (fica no histórico) e a nova fica ACTIVE. */
 export async function moveStudentToClassByDirector(studentId: string, classId: string) {
-  if (!studentId || !classId) throw new Error("Aluno e turma são obrigatórios.");
+  if (!studentId || !classId) throw new UserError("Aluno e turma são obrigatórios.");
   return prisma.$transaction(async (tx) => {
     const cls = await tx.class.findUnique({ where: { id: classId } });
-    if (!cls || !(await tx.student.findUnique({ where: { id: studentId } }))) throw new Error("Aluno ou turma não encontrado.");
+    if (!cls || !(await tx.student.findUnique({ where: { id: studentId } }))) throw new UserError("Aluno ou turma não encontrado.");
     await tx.enrollment.updateMany({ where: { studentId, status: "ACTIVE", classId: { not: classId }, class: { code: { not: ACADEMY_CLASS_CODE } } }, data: { status: "DROPPED" } });
     const enrollment = await tx.enrollment.upsert({
       where: { studentId_classId: { studentId, classId } },
@@ -969,7 +973,7 @@ export async function moveStudentToClassByDirector(studentId: string, classId: s
 }
 export async function updateEnrollmentByDirector(id: string, status: string) {
   if (!["ACTIVE", "COMPLETED", "DROPPED"].includes(status))
-    throw new Error("Situação da matrícula inválida.");
+    throw new UserError("Situação da matrícula inválida.");
   return prisma.enrollment.update({
     where: { id },
     data: { status: status as "ACTIVE" | "COMPLETED" | "DROPPED" },
@@ -992,8 +996,8 @@ export async function createStudentByDirector(data: {
   // a conta interna precisa ser única (irmãos dividem o telefone); quem vale para entrar é o guardianPhone
   const normalizedEmail = `aluno.${phone}.${Math.random().toString(36).slice(2, 7)}`;
   const initialXp = Number(data.currentXp) || 0;
-  if (!Number.isInteger(initialXp) || initialXp < 0) throw new Error("XP inválido.");
-  if (data.classId && !await prisma.class.findUnique({ where: { id: data.classId } })) throw new Error("Turma inválida.");
+  if (!Number.isInteger(initialXp) || initialXp < 0) throw new UserError("XP inválido.");
+  if (data.classId && !await prisma.class.findUnique({ where: { id: data.classId } })) throw new UserError("Turma inválida.");
   const regNumber = data.registrationNumber || `MAT-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
 
   // Sem senha informada, o aluno entra com a senha padrão e é obrigado a criar a própria no primeiro acesso.
@@ -1092,7 +1096,7 @@ export async function updateStudentByDirector(
   validatePerson({ name: data.name });
   const newPhone = data.email ? studentPhone(data.email) : undefined;
   data = { ...data, email: undefined };
-  if (data.currentXp !== undefined && (!Number.isInteger(data.currentXp) || data.currentXp < 0)) throw new Error("XP inválido.");
+  if (data.currentXp !== undefined && (!Number.isInteger(data.currentXp) || data.currentXp < 0)) throw new UserError("XP inválido.");
   return await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "Student" WHERE id = ${studentId} FOR UPDATE`;
     const student = await tx.student.findUnique({
@@ -1161,7 +1165,7 @@ export async function updateStudentByDirector(
     // Atualizar Turma / Matrícula
     let className = 'Sem turma atribuída';
     if (data.classId !== undefined) {
-      if (data.classId && !await tx.class.findUnique({ where: { id: data.classId } })) throw new Error('Turma inválida.');
+      if (data.classId && !await tx.class.findUnique({ where: { id: data.classId } })) throw new UserError('Turma inválida.');
       await tx.enrollment.updateMany({ where: { studentId: student.id, status: 'ACTIVE', class: { code: { not: ACADEMY_CLASS_CODE } }, ...(data.classId ? { classId: { not: data.classId } } : {}) }, data: { status: 'DROPPED' } });
       if (data.classId) {
         const cls = await tx.class.findUniqueOrThrow({ where: { id: data.classId } });
@@ -1203,7 +1207,7 @@ export async function deleteStudentByDirector(studentId: string) {
 
     if (!student) return false;
 
-    if (await tx.enrollment.count({ where: { studentId } }) || await tx.attendance.count({ where: { studentId } }) || await tx.pointTransaction.count({ where: { studentId } }) || await tx.coinTransaction.count({ where: { studentId } }) || await tx.coinReservation.count({ where: { studentId } })) throw new Error("Aluno possui histórico acadêmico ou financeiro e não pode ser excluído.");
+    if (await tx.enrollment.count({ where: { studentId } }) || await tx.attendance.count({ where: { studentId } }) || await tx.pointTransaction.count({ where: { studentId } }) || await tx.coinTransaction.count({ where: { studentId } }) || await tx.coinReservation.count({ where: { studentId } })) throw new UserError("Aluno possui histórico acadêmico ou financeiro e não pode ser excluído.");
     // Respeitar integridade referencial: deletar dependências
     await tx.pointTransaction.deleteMany({ where: { studentId } });
     await tx.attendance.deleteMany({ where: { studentId } });
@@ -1314,7 +1318,7 @@ export async function deleteTeacherByDirector(teacherId: string) {
 
     if (!teacher) return false;
 
-    if (await tx.lesson.count({ where: { teacherId } })) throw new Error("Professor possui histórico de aulas. Remova apenas sua responsabilidade pela turma.");
+    if (await tx.lesson.count({ where: { teacherId } })) throw new UserError("Professor possui histórico de aulas. Remova apenas sua responsabilidade pela turma.");
     // Tratar turmas vinculadas de forma segura (desvincular o professor para não deixar registros órfãos)
     await tx.class.updateMany({
       where: { teacherId },
@@ -1356,7 +1360,7 @@ export async function createClassByDirector(data: {
     where: { id: data.courseId },
   });
   if (!course) {
-    throw new Error('Curso selecionado não foi encontrado no sistema.');
+    throw new UserError('Curso selecionado não foi encontrado no sistema.');
   }
 
   if (data.teacherId) {
@@ -1364,7 +1368,7 @@ export async function createClassByDirector(data: {
       where: { id: data.teacherId },
     });
     if (!teacher) {
-      throw new Error('Professor selecionado não foi encontrado no sistema.');
+      throw new UserError('Professor selecionado não foi encontrado no sistema.');
     }
   }
 
@@ -1412,15 +1416,15 @@ export async function updateClassByDirector(classId: string, data: any) {
   const original = await prisma.class.findUniqueOrThrow({ where: { id: classId } });
   const start = data.startDate ? new Date(data.startDate) : original.startDate;
   const end = data.endDate === null || data.endDate === "" ? null : data.endDate ? new Date(data.endDate) : original.endDate;
-  if (end && end < start) throw new Error("Fim anterior ao início da turma.");
+  if (end && end < start) throw new UserError("Fim anterior ao início da turma.");
   if (data.courseId) {
     const course = await prisma.course.findUnique({ where: { id: data.courseId } });
-    if (!course) throw new Error('Curso inválido.');
+    if (!course) throw new UserError('Curso inválido.');
   }
 
   if (data.teacherId) {
     const teacher = await prisma.teacher.findUnique({ where: { id: data.teacherId } });
-    if (!teacher) throw new Error('Professor inválido.');
+    if (!teacher) throw new UserError('Professor inválido.');
   }
 
   const updated = await prisma.class.update({
@@ -1469,7 +1473,7 @@ export async function deleteClassByDirector(classId: string) {
     const cls = await tx.class.findUnique({ where: { id: classId } });
     if (!cls) return false;
 
-    if (await tx.enrollment.count({ where: { classId } }) || await tx.lesson.count({ where: { classId } })) throw new Error('Turma possui histórico. Utilize a situação Encerrada para preservá-lo.');
+    if (await tx.enrollment.count({ where: { classId } }) || await tx.lesson.count({ where: { classId } })) throw new UserError('Turma possui histórico. Utilize a situação Encerrada para preservá-lo.');
     await tx.class.delete({ where: { id: classId } });
 
     return true;
