@@ -4,6 +4,7 @@ import type { TeacherDashboardData } from "@/lib/academic-service";
 import { TeacherKids } from "./TeacherKids";
 import { TeacherRollCall } from "./TeacherRollCall";
 import { TeacherClasses } from "./TeacherClasses";
+import { TeacherNewStudent } from "./TeacherNewStudent";
 import { TeacherLive } from "./TeacherLive";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
@@ -14,6 +15,7 @@ const mainAreas = [
   { id: "Aula de hoje", icon: "📖", hint: "Registre os tópicos" },
 ] as const;
 const moreAreas = [
+  { id: "Cadastrar aluno", icon: "🧒", hint: "A direção libera" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula", soon: true },
@@ -147,6 +149,7 @@ export function TeacherView() {
 
       {area === "Chamada" && <TeacherRollCall classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} today={new Date(nowMs - 3 * 3600_000).toISOString().slice(0, 10)} />}
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
+      {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
       {area === "Atitudes" && <AttitudesPanel />}
       {area === "Perguntas" && <TeacherKids section="perguntas" />}
       {area === "Quiz ao vivo" && <TeacherLive />}
