@@ -990,6 +990,8 @@ export async function createStudentByDirector(data: {
   registrationNumber?: string;
   currentXp?: number;
   initialPassword?: string;
+  /** cadastro feito pelo professor: o aluno já entra, sem esperar liberação */
+  released?: boolean;
 }) {
   validatePerson({ name: data.name });
   const phone = studentPhone(data.email);
@@ -1032,7 +1034,7 @@ export async function createStudentByDirector(data: {
         currentXp: initialXp,
         level: levelFromXp(initialXp),
         // a criança preenche os próprios dados e a equipe libera o acesso (aba Crianças)
-        accessPending: true,
+        accessPending: !data.released,
         guardianPhone: phone,
       },
     });
