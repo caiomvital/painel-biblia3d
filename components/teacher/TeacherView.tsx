@@ -40,6 +40,7 @@ export function TeacherView() {
   const [area, setArea] = useState<Area>("Aula de hoje");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [nowMs] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -144,7 +145,7 @@ export function TeacherView() {
       )}
       {data.classes.length === 0 && <p>Nenhuma turma atribuída a este professor. Peça à direção para vincular suas turmas.</p>}
 
-      {area === "Chamada" && <TeacherRollCall classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} today={new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10)} />}
+      {area === "Chamada" && <TeacherRollCall classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} today={new Date(nowMs - 3 * 3600_000).toISOString().slice(0, 10)} />}
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
       {area === "Atitudes" && <AttitudesPanel />}
       {area === "Perguntas" && <TeacherKids section="perguntas" />}

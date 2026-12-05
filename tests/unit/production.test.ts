@@ -265,7 +265,7 @@ describe("Marco 10: service worker e privacidade", () => {
       },
       caches: {
         match: async () => ({ public: true }),
-        keys: async () => ["biblia3d-public-v1", "biblia3d-public-v2", "other-app"],
+        keys: async () => ["biblia3d-public-v1", "biblia3d-public-v4", "other-app"],
         delete: async (name: string) => {
           deleted.push(name);
         },
@@ -298,7 +298,7 @@ describe("Marco 10: service worker e privacidade", () => {
     const events = worker();
     let result: Promise<unknown> | undefined;
     events.fetch({
-      request: { method: "GET", url: origin + "/icon.svg" },
+      request: { method: "GET", url: origin + "/pwa-192x192-v3.png" },
       respondWith: (r: Promise<unknown>) => {
         result = r;
       },

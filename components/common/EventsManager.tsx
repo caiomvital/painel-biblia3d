@@ -23,6 +23,7 @@ export function EventsManager() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [now] = useState(() => Date.now());
 
   const load = useCallback(async () => {
     try { setData(await call("/api/events")); } catch (e: any) { setError(e.message); }
@@ -30,7 +31,6 @@ export function EventsManager() {
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
 
   if (!data) return <p className="text-sm text-slate-300">{error || "Carregando..."}</p>;
-  const now = Date.now();
   const upcoming = data.events.filter((e) => new Date(e.startsAt).getTime() >= now - 3 * 3600 * 1000);
   const past = data.events.filter((e) => new Date(e.startsAt).getTime() < now - 3 * 3600 * 1000).reverse().slice(0, 10);
   const noClass = !data.canSchoolWide && data.classes.length === 0;

@@ -11,7 +11,19 @@ const { defaultPreferences } = await import('../lib/panel-preferences');
 const { getPanelTasks } = await import('../lib/panel-tasks');
 const { getReport, toCsv } = await import('../lib/report-data');
 const { trackedChange } = await import('../lib/panel-events');
-const { placeAuctionBid, closeAuctionItem } = await import('../lib/auction-service');
+const { placeAuctionBid: rawBid, closeAuctionItem } = await import('../lib/auction-service');
+
+/** Os lances só valem das 8h às 18h de Recife; o teste simula 10h de hoje para não depender da hora em que roda. */
+async function withBidWindowOpen<T>(fn: () => Promise<T>): Promise<T> {
+  const realNow = Date.now;
+  const d = realNow();
+  const rec = new Date(d - 3 * 3600_000);
+  const target = Date.UTC(rec.getUTCFullYear(), rec.getUTCMonth(), rec.getUTCDate(), 10, 0, 0) + 3 * 3600_000;
+  const offset = target - d;
+  Date.now = () => realNow() + offset;
+  try { return await fn(); } finally { Date.now = realNow; }
+}
+const placeAuctionBid = (...a: Parameters<typeof rawBid>) => withBidWindowOpen(() => rawBid(...a));
 const { healthDetails } = await import('../lib/health');
 const prefix = `panel_${randomUUID()}`;
 const oldPassword = 'Senha-antiga-local-123';
