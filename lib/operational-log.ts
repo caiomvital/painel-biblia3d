@@ -29,6 +29,8 @@ export function publicError(
   event = "api.operation.failed",
 ): string {
   operationalLog(event, error);
+  const shown = error as { expose?: boolean; message?: string } | null;
+  if (shown?.expose === true && shown.message) return shown.message;
   const e = error as { code?: string; statusCode?: number };
   if (e?.code === "P2002")
     return "Registro já existe. Verifique os identificadores informados.";

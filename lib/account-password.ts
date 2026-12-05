@@ -1,3 +1,4 @@
+import { UserError } from "./user-error";
 import { hash } from "bcryptjs";
 import { MAX_PASSWORD } from "./password-rules";
 export async function initialPasswordHash(
@@ -10,6 +11,6 @@ export async function initialPasswordHash(
     password.length < 5 ||
     password.length > MAX_PASSWORD
   )
-    throw new Error("A senha inicial precisa ter 5 caracteres ou mais.");
+    throw new UserError("A senha inicial precisa ter 5 caracteres ou mais.");
   return hash(password, 10);
 }
