@@ -1,12 +1,13 @@
 import { prisma } from "./prisma";
+import { UserError } from "./user-error";
 
-async function assignedTeacherClass(userId: string, classId: string) {
+export async function assignedTeacherClass(userId: string, classId: string) {
   const teacher = await prisma.teacher.findUnique({ where: { userId }, select: { id: true } });
-  if (!teacher) throw Object.assign(new Error("Perfil de professor não encontrado."), { statusCode: 403 });
+  if (!teacher) throw Object.assign(new UserError("Perfil de professor não encontrado."), { statusCode: 403 });
   const studentClass = await prisma.class.findUnique({ where: { id: classId }, select: { id: true, teacherId: true, status: true } });
-  if (!studentClass) throw Object.assign(new Error("Turma não encontrada."), { statusCode: 404 });
-  if (studentClass.teacherId !== teacher.id) throw Object.assign(new Error("Você só pode gerenciar alunos das suas turmas."), { statusCode: 403 });
-  if (studentClass.status === "FINISHED") throw Object.assign(new Error("Não é possível alterar matrículas de uma turma encerrada."), { statusCode: 409 });
+  if (!studentClass) throw Object.assign(new UserError("Turma não encontrada."), { statusCode: 404 });
+  if (studentClass.teacherId !== teacher.id) throw Object.assign(new UserError("Você só pode gerenciar alunos das suas turmas."), { statusCode: 403 });
+  if (studentClass.status === "FINISHED") throw Object.assign(new UserError("Não é possível alterar matrículas de uma turma encerrada."), { statusCode: 409 });
   return studentClass;
 }
 

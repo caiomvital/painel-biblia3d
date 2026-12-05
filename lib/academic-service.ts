@@ -861,7 +861,7 @@ function validatePerson(data: { name?: string; email?: string }) {
     throw new UserError("O login precisa ter de 3 a 120 caracteres, sem espaços.");
 }
 /** Login de aluno é só o telefone (DDD + número), guardado só com dígitos em guardianPhone. Professor/diretor podem ter outro login. */
-function studentPhone(value: string): string {
+export function studentPhone(value: string): string {
   let phone = String(value ?? "").replace(/\D/g, "");
   // aceita como a pessoa costuma digitar: +55 81..., 081...
   if (phone.length >= 12 && phone.startsWith("55")) phone = phone.slice(2);
