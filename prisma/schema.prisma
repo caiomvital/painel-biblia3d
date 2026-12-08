@@ -162,7 +162,20 @@ model Profile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+/// Tempo de uso do painel por aluno e por dia (dia de Recife). Limite diário e horário-limite: lib/usage-limit.ts.
+model StudentDailyUsage {
+  id         String   @id @default(cuid())
+  studentId  String
+  day        String
+  seconds    Int      @default(0)
+  lastPingAt DateTime @default(now())
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, day])
+}
+
 model Student {
+  dailyUsage         StudentDailyUsage[]
   id                 String   @id @default(cuid())
   gameRatings        GameRating[]
   userId             String   @unique

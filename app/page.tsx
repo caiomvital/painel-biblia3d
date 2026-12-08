@@ -5,6 +5,7 @@ import { AppHeader } from '@/components/layout/AppHeader';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { StudentView } from '@/components/student/StudentView';
 import { FirstPasswordScreen } from '@/components/auth/FirstPasswordScreen';
+import { UsageGuard } from '@/components/student/UsageGuard';
 import { AccessPendingScreen } from '@/components/auth/AccessPendingScreen';
 import { TeacherView } from '@/components/teacher/TeacherView';
 import { DirectorView } from '@/components/director/DirectorView';
@@ -96,7 +97,7 @@ export default function HomePage() {
             <LoginForm onSuccess={handleLoginSuccess} />
           </div>
         ) : user.role === 'ALUNO' ? (
-          <StudentView onLogout={handleLogout} />
+          <><UsageGuard onLogout={handleLogout} /><StudentView onLogout={handleLogout} /></>
         ) : user.role === 'PROFESSOR' ? (
           <TeacherView />
         ) : user.role === 'DIRETOR' ? (
