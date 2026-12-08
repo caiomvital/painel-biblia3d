@@ -22,3 +22,28 @@ export function takeLoginAttempt(email: string, now = Date.now()) {
 export function clearLoginAttempts(email: string) {
   attempts.delete(key(email));
 }
+
+// Limite por endereço de IP, só para tentativas que ERRARAM a senha: barra quem testa muitos logins
+// (ex.: a senha inicial em vários telefones). O limite é alto porque uma escola inteira pode usar o mesmo Wi-Fi.
+const ipMaximum = 60,
+  ipCapacity = 20000;
+const ipFailures = new Map<string, { count: number; reset: number }>();
+export function ipBlocked(ip: string, now = Date.now()) {
+  const entry = ipFailures.get(ip);
+  if (!entry) return false;
+  if (entry.reset <= now) {
+    ipFailures.delete(ip);
+    return false;
+  }
+  return entry.count >= ipMaximum;
+}
+export function recordIpFailure(ip: string, now = Date.now()) {
+  if (!ip) return;
+  let entry = ipFailures.get(ip);
+  if (!entry || entry.reset <= now) {
+    if (!entry && ipFailures.size >= ipCapacity) return;
+    entry = { count: 0, reset: now + windowMs };
+    ipFailures.set(ip, entry);
+  }
+  entry.count++;
+}
