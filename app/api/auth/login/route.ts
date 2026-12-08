@@ -1,6 +1,6 @@
 import { operationalLog } from '@/lib/operational-log';
 import { publicError } from '@/lib/operational-log';
-import { takeLoginAttempt, clearLoginAttempts } from '@/lib/login-limiter';
+import { takeLoginAttempt, clearLoginAttempts, ipBlocked, recordIpFailure } from '@/lib/login-limiter';
 import { loginLimiterKey } from '@/lib/phone';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
@@ -26,6 +26,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const clientIp = req.headers.get('x-real-ip') ?? '';
+    if (clientIp && ipBlocked(clientIp)) { operationalLog('auth.login.ip_rate_limited'); return NextResponse.json({error:'Muitas tentativas. Tente novamente mais tarde.'},{status:429,headers:{'Retry-After':'600'}}); }
     const normalizedEmail = email.trim().toLowerCase();
     // Telefone em qualquer formato (com ou sem parênteses, espaços, traços) conta no MESMO limite.
     const limiterKey = loginLimiterKey(normalizedEmail);
@@ -65,6 +67,7 @@ export async function POST(req: NextRequest) {
 
     // Se o usuário não foi localizado no PostgreSQL, rejeitar com 401
     if (!user) {
+      recordIpFailure(clientIp);
       return NextResponse.json(
         { error: 'Credenciais inválidas. Verifique seu login e senha.' },
         { status: 401 }
@@ -73,6 +76,7 @@ export async function POST(req: NextRequest) {
 
     // 2. Validar passwordHash com bcrypt.compare (sem bypass, sem senhas curinga, sem fallback)
     if (!user.passwordHash) {
+      recordIpFailure(clientIp);
       return NextResponse.json(
         { error: 'Credenciais inválidas. Verifique seu login e senha.' },
         { status: 401 }
@@ -81,6 +85,7 @@ export async function POST(req: NextRequest) {
 
     const passwordMatches = await verifyPassword(password, user.passwordHash);
     if (!passwordMatches) {
+      recordIpFailure(clientIp);
       return NextResponse.json(
         { error: 'Credenciais inválidas. Verifique seu login e senha.' },
         { status: 401 }
