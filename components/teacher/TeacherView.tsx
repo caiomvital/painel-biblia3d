@@ -8,6 +8,7 @@ import { TeacherNewStudent } from "./TeacherNewStudent";
 import { TeacherLive } from "./TeacherLive";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
+import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
 
 /** Área do professor (v2): o dia a dia em dois botões grandes (Chamada e Aula de hoje); o resto fica em "Mais". */
 const mainAreas = [
@@ -17,6 +18,7 @@ const mainAreas = [
 const moreAreas = [
   { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
+  { id: "Avisos aos pais", icon: "👨‍👩‍👧", hint: "Avaliação e avisos" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula", soon: true },
   { id: "Jogos", icon: "🎮", hint: "Publique um jogo" },
@@ -151,6 +153,7 @@ export function TeacherView() {
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
       {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
       {area === "Atitudes" && <AttitudesPanel />}
+      {area === "Avisos aos pais" && <ParentNoticesPanel />}
       {area === "Perguntas" && <TeacherKids section="perguntas" />}
       {area === "Quiz ao vivo" && <TeacherLive />}
       {area === "Jogos" && <TeacherKids section="jogos" />}
