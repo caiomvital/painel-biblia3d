@@ -176,6 +176,7 @@ model StudentDailyUsage {
 
 model Student {
   dailyUsage         StudentDailyUsage[]
+  evaluation         StudentEvaluation?
   id                 String   @id @default(cuid())
   gameRatings        GameRating[]
   userId             String   @unique
@@ -305,6 +306,7 @@ model Class {
 
   course        Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   teacher       Teacher?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  parentNotices ParentNotice[]
   enrollments   Enrollment[]
   lessons       Lesson[]
   exercises     ClassExercise[]
@@ -1043,4 +1045,28 @@ model ClassSyllabusItem {
   class Class @relation(fields: [classId], references: [id], onDelete: Cascade)
 
   @@index([classId, orderIndex])
+}
+
+/// Avaliação do aluno escrita pelo professor (ou direção): aparece fixada no topo da Área dos pais. Uma por aluno.
+model StudentEvaluation {
+  id           String   @id @default(cuid())
+  studentId    String   @unique
+  items        String[] // até 6 tópicos curtos
+  authorUserId String
+  updatedAt    DateTime @updatedAt
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+/// Aviso para os pais: de uma turma (classId) ou da escola toda (classId nulo, só a direção). A Área dos pais mostra os 7 mais recentes.
+model ParentNotice {
+  id           String   @id @default(cuid())
+  classId      String?
+  title        String
+  items        String[] // até 5 tópicos
+  authorUserId String
+  createdAt    DateTime @default(now())
+  class        Class?   @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@index([classId, createdAt])
+  @@index([createdAt])
 }

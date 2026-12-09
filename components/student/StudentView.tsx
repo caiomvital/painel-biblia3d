@@ -40,6 +40,7 @@ import { FooterNav } from './shell/FooterNav';
 import { AvatarWelcome } from './shell/AvatarWelcome';
 import { syncAvatar } from './avatar';
 import { SyllabusScreen } from './shell/ParentsScreen';
+import { ParentsAreaScreen } from './shell/ParentsArea';
 import { playSound } from '@/components/ui/game/sound-store';
 import { parentTab, viewFromPanelTarget, type View } from './shell/views';
 
@@ -179,8 +180,8 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   } else if (view === 'events') {
     screen = <EventsScreen />;
   } else if (view === 'parents') {
-    // a Área dos pais abre direto no conteúdo programático (sem o botão intermediário)
-    screen = <SyllabusScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
+    // a Área dos pais mostra a avaliação do aluno e os avisos (não mais o cronograma completo)
+    screen = <ParentsAreaScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'syllabus') {
     screen = <SyllabusScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'ranking') {
