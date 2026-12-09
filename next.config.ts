@@ -19,26 +19,30 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           {
-            key: "Content-Security-Policy",
-            value:
-              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
-          },
-          {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
           },
         ],
       },
+      // CSP das páginas (não das rotas /api/: os jogos e sites enviados têm o próprio CSP rígido, que não pode ser substituído).
       {
-        source: "/api/games/:id/play",
+        source: "/((?!api/).*)",
         headers: [
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {
             key: "Content-Security-Policy",
             value:
-              "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'",
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
           },
         ],
+      },
+      {
+        source: "/api/games/:id/play",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      // jogo e site de aluno aparecem dentro da página pública (/<slug>)
+      {
+        source: "/api/p/:slug/:kind",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
       },
       {
         source: "/sw.js",
