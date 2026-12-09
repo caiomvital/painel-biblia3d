@@ -90,7 +90,7 @@ export default function EnviarPage() {
             ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name, studentId: student.id, cover: cover || undefined }) })
             : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id, cover: cover || undefined }) });
         } else {
-          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html }) });
+          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html, cover: cover || undefined }) });
         }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
@@ -161,7 +161,7 @@ export default function EnviarPage() {
         <ol className="mt-3 list-decimal space-y-2 pl-6 text-white/90">
           <li><strong>Escolha o aluno.</strong> Digite o nome ou o telefone do responsável e toque no aluno. Se for dupla ou grupo, procure e toque em cada um.</li>
           <li><strong>Escolha o que ele fez:</strong> <em>Site</em> ou <em>Jogo</em>. Nos dois casos você envia o arquivo <strong>.html</strong> (até 40 MB).</li>
-          <li><strong>Dê um título</strong> e, se quiser, uma descrição curta. Em jogo, você também pode escolher a <strong>imagem</strong> que aparece no cartão.</li>
+          <li><strong>Dê um título</strong> e, se quiser, uma descrição curta. Você também pode escolher uma <strong>imagem</strong>: no jogo ela aparece no cartão; no site, na página e na prévia do link.</li>
           <li><strong>Toque em Enviar.</strong> Pronto: cada aluno ganha o seu link público.</li>
           <li><strong>Copie o link</strong> e mande para o responsável, ou toque em <em>Abrir</em> para conferir. Para mandar outro, toque em <em>Enviar outro trabalho</em>.</li>
         </ol>
@@ -213,9 +213,9 @@ export default function EnviarPage() {
             <input type="file" accept=".html,text/html" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
               onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 40_000_000) { setError('O arquivo é grande demais (máximo de 40 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
           </label>
-        {mode === 'JOGO_HTML' && (
+        {(
           <div className="space-y-2">
-            <label className="block font-semibold">Imagem do jogo <span className="font-normal text-white/60">(a capa que aparece no cartão; se quiser)</span>
+            <label className="block font-semibold">Imagem {mode === 'SITE' ? 'do site' : 'do jogo'} <span className="font-normal text-white/60">({mode === 'SITE' ? 'a capa da página e do link; se quiser' : 'a capa que aparece no cartão; se quiser'})</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="enviar-capa" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];

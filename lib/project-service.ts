@@ -1,3 +1,4 @@
+import { parseCover } from '@/lib/game-cover';
 import { prisma } from '@/lib/prisma';
 import { projectSlugBase, uniqueSlug } from '@/lib/slug';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
@@ -59,7 +60,7 @@ export async function searchStudentsForStaff(session: StaffSession, q: string) {
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url?: unknown; html?: unknown }) {
+export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url?: unknown; html?: unknown; cover?: unknown }) {
   const title = String(input.title ?? '').trim();
   if (title.length < 3 || title.length > 60) throw new Error('Dê um título ao trabalho (de 3 a 60 letras).');
   const description = typeof input.description === 'string' ? input.description.trim().slice(0, 200) || null : null;
@@ -77,6 +78,7 @@ export async function createProject(session: StaffSession, input: { studentId: u
     const scan = scanGameHtml(html);
     if (!scan.ok) throw new Error(scanMessage(scan));
   } else url = safeHttpsUrl(input.url);
+  const cover = parseCover(input.cover);
   const studentId = String(input.studentId ?? '');
   const student = await prisma.student.findUnique({ where: { id: studentId }, select: { id: true, guardianPhone: true, user: { select: { name: true } } } });
   if (!student) throw new Error('Escolha o aluno.');
@@ -86,6 +88,6 @@ export async function createProject(session: StaffSession, input: { studentId: u
     if (!ok) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
   }
   const slug = await freeSlug(student.user.name, title, student.guardianPhone);
-  const project = await prisma.project.create({ data: { slug, title, description, kind, url, html, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id } });
+  const project = await prisma.project.create({ data: { slug, title, description, kind, url, html, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id, ...(cover ? { coverImage: new Uint8Array(cover.data), coverMime: cover.mime } : {}) } });
   return project;
 }
