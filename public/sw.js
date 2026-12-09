@@ -1,6 +1,6 @@
 // Cache only a versioned allowlist of public icons, never pages, API data or sessions.
-const CACHE_NAME = 'biblia3d-public-v4';
-const ASSETS = ['/pwa-192x192-v3.png','/pwa-512x512-v3.png','/apple-touch-icon-v3.png'];
+const CACHE_NAME = 'biblia3d-public-v5';
+const ASSETS = ['/pwa-192x192-v4.png','/pwa-512x512-v4.png','/apple-touch-icon-v4.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(ASSETS)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(names=>Promise.all(names.filter(name=>name.startsWith('biblia3d-') && name!==CACHE_NAME).map(name=>caches.delete(name)))));self.clients.claim();});
 self.addEventListener('fetch',event=>{

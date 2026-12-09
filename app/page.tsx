@@ -115,7 +115,7 @@ export default function HomePage() {
       {user && user.role !== 'ALUNO' && <footer className="border-t border-slate-900/80 bg-[#05070d] py-5 text-center text-[11px] text-slate-500">
         <div className="mx-auto max-w-7xl px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-slate-400">Bíblia 3D</span>
+            <span className="font-bold text-slate-400">Fuctura Kids</span>
             <span>&bull;</span>
             <span>Painel do Aluno &amp; Gestão Acadêmica</span>
           </div>
