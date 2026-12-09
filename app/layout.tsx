@@ -13,7 +13,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: 'Fuctura Kids',
-  description: 'Plataforma educacional para alunos, professores e diretores da Bíblia 3D com gestão de turmas, aulas, presença e gamificação.',
+  description: 'Plataforma educacional para alunos, professores e diretores da Fuctura Kids com gestão de turmas, aulas, presença e gamificação.',
   applicationName: 'Fuctura Kids',
   appleWebApp: {
     capable: true,
@@ -22,20 +22,20 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: '/favicon-fuctura-kids-v3.png', sizes: '64x64', type: 'image/png' },
-      { url: '/pwa-192x192-v3.png', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon-fuctura-kids-v4.png', sizes: '64x64', type: 'image/png' },
+      { url: '/pwa-192x192-v4.png', sizes: '192x192', type: 'image/png' },
     ],
-    apple: '/apple-touch-icon-v3.png',
+    apple: '/apple-touch-icon-v4.png',
   },
   openGraph: {
-    title: 'Bíblia 3D - Painel do Aluno',
-    description: 'Plataforma educacional para alunos, professores e diretores da Bíblia 3D com gestão de turmas, aulas, presença e gamificação.',
+    title: 'Fuctura Kids',
+    description: 'Plataforma educacional para alunos, professores e diretores da Fuctura Kids com gestão de turmas, aulas, presença e gamificação.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Bíblia 3D - Painel do Aluno',
-    description: 'Plataforma educacional para alunos, professores e diretores da Bíblia 3D com gestão de turmas, aulas, presença e gamificação.',
+    title: 'Fuctura Kids',
+    description: 'Plataforma educacional para alunos, professores e diretores da Fuctura Kids com gestão de turmas, aulas, presença e gamificação.',
   },
 };
 
