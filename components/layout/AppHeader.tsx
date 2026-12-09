@@ -56,7 +56,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ user, onLogout }) => {
         {/* Marca */}
         <div className="flex items-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-10 w-auto" draggable={false} />
+          <img src="/logo-biblia3d-branca-v2.webp" alt="Bíblia 3D" className="h-10 w-auto" draggable={false} />
         </div>
 
         {/* Action Controls & User Identity */}
