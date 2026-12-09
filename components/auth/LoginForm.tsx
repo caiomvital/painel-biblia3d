@@ -27,7 +27,7 @@ function BibliaFooter() {
     <div className="mt-6 flex flex-col items-center gap-1 opacity-70" data-testid="login-rodape">
       <span className="text-xs text-game-ink-dim">Curso</span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-biblia3d-branca.png" alt="Bíblia 3D" className="h-8 w-auto" draggable={false} />
+      <img src="/logo-biblia3d-branca-v2.webp" alt="Bíblia 3D" className="h-8 w-auto" draggable={false} />
     </div>
   );
 }
@@ -78,7 +78,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
         <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 text-center shadow-2xl">
           <h1 className="mb-4 font-[family-name:var(--font-game-title)] text-2xl uppercase tracking-wide">Escolha seu login:</h1>
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Escolha seu login">
-            {([['ALUNO', 'Aluno', '/jornada/login-aluno.png'], ['PROFESSOR', 'Professor', '/jornada/login-professor.png']] as const).map(([id, label, img]) => (
+            {([['ALUNO', 'Aluno', '/jornada/login-aluno.webp'], ['PROFESSOR', 'Professor', '/jornada/login-professor.webp']] as const).map(([id, label, img]) => (
               <button key={id} type="button" role="radio" aria-checked={who === id} data-testid={`login-${id.toLowerCase()}`}
                 onClick={() => { playSound('tap'); setWho(id); setStep('form'); }}
                 className={`game-btn game-press flex flex-col items-center gap-2 rounded-game-lg border-2 p-3 ${who === id ? 'border-game-success bg-game-bg shadow-[0_0_18px_rgb(95_220_114/0.55)]' : 'border-game-line bg-game-surface-2'}`}>
