@@ -886,6 +886,9 @@ model Game {
   externalUrl     String?
   /// Imagem de capa do cartão (caminho em /public), para jogos externos.
   coverUrl        String?
+  /// Capa enviada junto com o jogo (imagem pequena, já reduzida pelo navegador). `coverUrl` aponta para /api/games/<id>/cover.
+  coverImage      Bytes?
+  coverMime       String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -906,6 +909,9 @@ model Project {
   url             String
   /// Site enviado como arquivo HTML (o painel hospeda e serve em /<slug>). Quando preenchido, `url` fica vazio.
   html            String?
+  /// Imagem de capa do trabalho (reduzida pelo navegador); aparece na página pública e na prévia do link.
+  coverImage      Bytes?
+  coverMime       String?
   authorName      String
   authorStudentId String?
   createdByUserId String

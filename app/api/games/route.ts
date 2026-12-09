@@ -28,11 +28,11 @@ export async function GET() {
     select: { id: true, title: true, description: true, authorName: true, authorStudentId: true, plays: true, externalUrl: true, coverUrl: true, slug: true },
   });
   const stats = await ratingStats([...games.map((g) => g.id)], studentId);
-  let mine: { id: string; title: string; description: string | null; status: string; isPublic: boolean; plays: number; rating?: number; ratings?: number }[] = [];
+  let mine: { id: string; title: string; description: string | null; status: string; isPublic: boolean; plays: number; coverUrl: string | null; rating?: number; ratings?: number }[] = [];
   if (studentId) {
     mine = await prisma.game.findMany({
       where: { authorStudentId: studentId },
-      orderBy: { createdAt: 'desc' }, select: { id: true, title: true, description: true, status: true, isPublic: true, plays: true },
+      orderBy: { createdAt: 'desc' }, select: { id: true, title: true, description: true, status: true, isPublic: true, plays: true, coverUrl: true },
     });
     const mst = await ratingStats(mine.map((g) => g.id), undefined);
     mine = mine.map((g) => ({ ...g, rating: mst.get(g.id)?.rating ?? 0, ratings: mst.get(g.id)?.ratings ?? 0 }));
