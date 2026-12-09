@@ -5,6 +5,7 @@ import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { scanGameHtml, scanMessage, looksLikeHtml } from '@/lib/game-scan';
 import { teacherStudentIds } from '@/lib/teacher-games';
 import { freeSlug } from '@/lib/project-service';
+import { parseCover, saveCover } from '@/lib/game-cover';
 
 const MAX_HTML = 40_000_000;
 
@@ -29,6 +30,7 @@ export async function POST(req: NextRequest) {
     if (!gameHtmlAllowedHere(html)) throw new Error('Esse conteúdo não é permitido.');
     const scan = scanGameHtml(html);
     if (!scan.ok) throw new Error(scanMessage(scan));
+    const cover = parseCover(b.cover);
     const studentId = typeof b.studentId === 'string' && b.studentId ? b.studentId : null;
     // sem aluno ligado: o nome que veio do arquivo fica como autor, até alguém localizar o aluno certo (PATCH)
     let authorName = typeof b.authorLabel === 'string' && b.authorLabel.trim() ? b.authorLabel.trim().replace(/\s+/g, ' ').slice(0, 60) : session.name;
@@ -43,6 +45,7 @@ export async function POST(req: NextRequest) {
     const game = await prisma.game.create({
       data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title, phone) },
     });
+    await saveCover(game.id, cover);
     return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Não foi possível enviar.' }, { status: 400 });

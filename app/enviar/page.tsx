@@ -14,6 +14,21 @@ const primary = 'min-h-14 w-full rounded-full border-2 border-[#fff2b8] bg-gradi
 const icon: Record<Mode, string> = { SITE: '🌐', JOGO_HTML: '🎮' };
 const modeLabel: Record<Mode, string> = { SITE: 'Site', JOGO_HTML: 'Jogo' };
 
+/** Reduz a imagem escolhida (máx. 480 px de largura) para ficar leve; devolve um data URL webp (ou jpeg, se o aparelho não gerar webp). */
+async function shrinkImage(file: File): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => fail(new Error('Não consegui abrir essa imagem.')); i.src = url; });
+    const scale = Math.min(1, 480 / img.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.width * scale));
+    canvas.height = Math.max(1, Math.round(img.height * scale));
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const webp = canvas.toDataURL('image/webp', 0.85);
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+
 const Title = ({ children }: { children: React.ReactNode }) => <h1 className="text-center font-[family-name:var(--font-game-title)] text-3xl tracking-wide">{children}</h1>;
 const Step = ({ n, children }: { n: number; children: React.ReactNode }) => (
   <p className="flex items-center gap-2 text-xl font-bold"><span className="grid size-8 place-items-center rounded-full bg-[#ffd54a] text-lg font-extrabold text-[#3b2200]">{n}</span>{children}</p>
@@ -29,6 +44,7 @@ export default function EnviarPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [html, setHtml] = useState('');
+  const [cover, setCover] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ slug: string; who: string }[] | null>(null);
@@ -71,8 +87,8 @@ export default function EnviarPage() {
         let res: Response;
         if (mode === 'JOGO_HTML') {
           res = me?.role === 'DIRETOR'
-            ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name }) })
-            : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id }) });
+            ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name, studentId: student.id, cover: cover || undefined }) })
+            : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id, cover: cover || undefined }) });
         } else {
           res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html }) });
         }
@@ -86,7 +102,7 @@ export default function EnviarPage() {
         break;
       }
     }
-    if (feitos.length === students.length) { setDone(feitos); setTitle(''); setDescription(''); setHtml(''); }
+    if (feitos.length === students.length) { setDone(feitos); setTitle(''); setDescription(''); setHtml(''); setCover(''); }
     else if (feitos.length) setDone(feitos);
     setBusy(false); void loadMine();
   };
@@ -145,7 +161,7 @@ export default function EnviarPage() {
         <ol className="mt-3 list-decimal space-y-2 pl-6 text-white/90">
           <li><strong>Escolha o aluno.</strong> Digite o nome ou o telefone do responsável e toque no aluno. Se for dupla ou grupo, procure e toque em cada um.</li>
           <li><strong>Escolha o que ele fez:</strong> <em>Site</em> ou <em>Jogo</em>. Nos dois casos você envia o arquivo <strong>.html</strong> (até 40 MB).</li>
-          <li><strong>Dê um título</strong> e, se quiser, uma descrição curta.</li>
+          <li><strong>Dê um título</strong> e, se quiser, uma descrição curta. Em jogo, você também pode escolher a <strong>imagem</strong> que aparece no cartão.</li>
           <li><strong>Toque em Enviar.</strong> Pronto: cada aluno ganha o seu link público.</li>
           <li><strong>Copie o link</strong> e mande para o responsável, ou toque em <em>Abrir</em> para conferir. Para mandar outro, toque em <em>Enviar outro trabalho</em>.</li>
         </ol>
@@ -197,6 +213,26 @@ export default function EnviarPage() {
             <input type="file" accept=".html,text/html" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
               onChange={async (e) => { const f = e.target.files?.[0]; if (f && !/\.html?$/i.test(f.name)) { setError('Só aceitamos arquivo .html.'); e.target.value = ''; setHtml(''); return; } if (f && f.size > 40_000_000) { setError('O arquivo é grande demais (máximo de 40 MB).'); e.target.value = ''; setHtml(''); return; } setError(''); setHtml(f ? await f.text() : ''); }} data-testid="enviar-arquivo" />
           </label>
+        {mode === 'JOGO_HTML' && (
+          <div className="space-y-2">
+            <label className="block font-semibold">Imagem do jogo <span className="font-normal text-white/60">(a capa que aparece no cartão; se quiser)</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="enviar-capa" className="mt-1 block w-full rounded-xl border-2 border-dashed border-[#7c4dff] bg-[#12124a] p-3 text-white/80"
+                onChange={async (e) => {
+                  const f = e.target.files?.[0];
+                  if (!f) { setCover(''); return; }
+                  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { setError('A imagem precisa ser PNG, JPG ou WEBP.'); e.target.value = ''; setCover(''); return; }
+                  try { setError(''); setCover(await shrinkImage(f)); } catch (err) { setError(err instanceof Error ? err.message : 'Não consegui abrir essa imagem.'); e.target.value = ''; setCover(''); }
+                }} />
+            </label>
+            {cover && (
+              <div className="flex items-center gap-3" data-testid="enviar-capa-previa">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={cover} alt="Prévia da imagem do jogo" className="h-20 w-28 rounded-2xl border-2 border-[#4b43b8] object-cover" />
+                <button type="button" onClick={() => setCover('')} className="min-h-10 rounded-lg border-2 border-white/40 px-3 text-sm font-bold">Tirar imagem</button>
+              </div>
+            )}
+          </div>
+        )}
         <label className="block font-semibold">Descrição <span className="font-normal text-white/60">(se quiser)</span>
           <textarea className={`${field} mt-1 min-h-20 py-2`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>

@@ -886,6 +886,9 @@ model Game {
   externalUrl     String?
   /// Imagem de capa do cartão (caminho em /public), para jogos externos.
   coverUrl        String?
+  /// Capa enviada junto com o jogo (imagem pequena, já reduzida pelo navegador). `coverUrl` aponta para /api/games/<id>/cover.
+  coverImage      Bytes?
+  coverMime       String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 

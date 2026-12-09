@@ -5,6 +5,7 @@ import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { gameNavigationRisk } from '@/lib/game-risk';
 import { freeSlug } from '@/lib/project-service';
 import { looksLikeHtml } from '@/lib/game-scan';
+import { parseCover, saveCover } from '@/lib/game-cover';
 
 const MAX_HTML = 40_000_000;
 
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
   try {
     const b = await req.json();
     const title = String(b.title ?? '').trim();
-    const authorName = String(b.authorName ?? '').trim();
+    let authorName = String(b.authorName ?? '').trim();
     const html = String(b.html ?? '');
     if (title.length < 3 || title.length > 60) throw new Error('Dê um nome ao jogo (de 3 a 60 letras).');
     if (authorName.length < 2 || authorName.length > 80) throw new Error('Informe quem criou o jogo.');
@@ -35,7 +36,19 @@ export async function POST(req: NextRequest) {
     if (!looksLikeHtml(html)) throw new Error('Só aceitamos arquivo HTML (.html). Esse arquivo não parece uma página HTML.');
     if (!gameHtmlAllowedHere(html)) throw new Error('Esse conteúdo não é permitido.');
     const description = typeof b.description === 'string' ? b.description.trim().slice(0, 200) || null : null;
-    const game = await prisma.game.create({ data: { title, authorName, description, html, status: 'APPROVED', isPublic: true, slug: await freeSlug(authorName, title) } });
+    const cover = parseCover(b.cover);
+    // Aluno escolhido na busca: o jogo fica ligado a ele (aparece como dele) e o endereço leva o telefone do responsável.
+    let authorStudentId: string | null = null;
+    let phone: string | null = null;
+    if (typeof b.studentId === 'string' && b.studentId) {
+      const st = await prisma.student.findUnique({ where: { id: b.studentId }, select: { id: true, guardianPhone: true, user: { select: { name: true } } } });
+      if (!st) throw new Error('Aluno não encontrado.');
+      authorStudentId = st.id;
+      authorName = st.user.name;
+      phone = st.guardianPhone;
+    }
+    const game = await prisma.game.create({ data: { title, authorName, authorStudentId, description, html, status: 'APPROVED', isPublic: true, slug: await freeSlug(authorName, title, phone) } });
+    await saveCover(game.id, cover);
     return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Não foi possível salvar.' }, { status: 400 });
