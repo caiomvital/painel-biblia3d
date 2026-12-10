@@ -201,7 +201,7 @@ export function DirectorView() {
     <div className="mx-auto max-w-7xl space-y-5 px-3 py-6 text-white sm:px-6">
       <header className="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-[#0b1329] p-6">
         <p className="text-xs font-bold uppercase tracking-widest text-amber-400">
-          Bíblia 3D • Direção
+          Fuctura Kids • Direção
         </p>
         <h1 className="text-2xl font-black mt-2">Olá, {data.director.name}.</h1>
         <p className="mt-2 text-sm text-slate-400">

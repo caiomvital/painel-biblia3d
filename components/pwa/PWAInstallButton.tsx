@@ -21,7 +21,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         className={`flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-amber-500 transition-colors active:scale-95 ${
           compact ? 'px-2.5 py-1.5 text-xs' : ''
         }`}
-        title="Instalar App da Bíblia 3D"
+        title="Instalar o app Fuctura Kids"
       >
         <Download className="w-3.5 h-3.5" />
         <span>Instalar App</span>
