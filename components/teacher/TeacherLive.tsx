@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LIVE_MAX_QUESTIONS, LIVE_MIN_QUESTIONS, LIVE_SECONDS_DEFAULT } from "@/lib/live-quiz";
 import { norm as normalize } from "@/lib/question-bank";
+import { readJson } from "@/lib/read-json";
 
 type Pickable = { id: string; text: string; topic: string | null; mine: boolean };
 type Row = { id: string; name: string; memberCount: number; points: number; answeredNow: number; correctCount: number; rank: number };
@@ -19,7 +20,7 @@ const OPTION_COLORS = ["border-red-400/60 bg-red-500/15", "border-sky-400/60 bg-
 
 async function call(url: string, method?: string, body?: unknown) {
   const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }

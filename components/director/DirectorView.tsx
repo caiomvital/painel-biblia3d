@@ -257,21 +257,24 @@ export function DirectorView() {
         <>
           <h2 className="text-lg font-bold">Visão Geral</h2>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {[
-              ["Turmas ativas", data.metrics.activeClasses],
-              ["Alunos com matrícula ativa", data.metrics.activeStudents],
-              ["Professores vinculados", data.metrics.assignedTeachers],
-            ].map(([label, value]) => (
-              <div
+            {([
+              ["Turmas ativas", data.metrics.activeClasses, "Turmas"],
+              ["Alunos com matrícula ativa", data.metrics.activeStudents, "Alunos"],
+              ["Professores vinculados", data.metrics.assignedTeachers, "Professores"],
+            ] as [string, number, Tab][]).map(([label, value, target]) => (
+              <button
                 key={label}
-                className={panel}
+                type="button"
+                onClick={() => navigate(target)}
+                className="group flex flex-col gap-1 rounded-2xl border border-amber-500/40 bg-slate-900/70 p-4 text-left shadow-sm transition hover:border-amber-400 hover:bg-amber-500/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400"
                 data-testid={`metric-${label}`}
               >
                 <span className="text-sm text-slate-400">{label}</span>
                 <strong className="block text-2xl text-amber-300">
                   {value}
                 </strong>
-              </div>
+                <span className="mt-1 text-xs font-semibold text-amber-200/80 group-hover:text-amber-200">Ver {target.toLowerCase()} →</span>
+              </button>
             ))}
           </div>
         </>

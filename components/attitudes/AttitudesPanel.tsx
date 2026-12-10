@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readJson } from "@/lib/read-json";
 
 type Def = { code: string; label: string; kind: "POSITIVE" | "ATTENTION"; xp: number; coins: number };
 type Setup = { classes: { id: string; name: string }[]; catalog: Def[]; limits: { positivePerStudentPerDay: number; perActorPerDay: number } };
@@ -15,7 +16,7 @@ async function call(url: string, method?: string, body?: unknown) {
     method, headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }
