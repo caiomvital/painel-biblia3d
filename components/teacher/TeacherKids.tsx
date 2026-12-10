@@ -1,4 +1,5 @@
 "use client";
+import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { matchesQuestion } from "@/lib/question-bank";
 
@@ -185,7 +186,7 @@ export function TeacherKids({ section }: { section: "aula" | "perguntas" | "jogo
 
       )}
 
-      {section === "jogos" && <TeacherGameUpload />}
+      {section === "jogos" && <><TeacherGameUpload /><SubmissionsList /></>}
 
       {section === "perguntas" && (
       <section className={panel}>
