@@ -9,7 +9,8 @@ type Notice = { id: string; title: string; items: string[]; createdAt: string };
 type Area = { evaluation: { items: string[]; updatedAt: string } | null; notices: Notice[] };
 
 const card = 'rounded-[1.75rem] border-2 border-[#8d5cf0] bg-gradient-to-b from-[#2a2170] to-[#1d1654] p-3 shadow-[0_0_18px_rgb(124_77_255/0.45)]';
-const band = 'rounded-2xl border-2 border-[#fff2b8] bg-gradient-to-b from-[#ffd54a] to-[#ffa400] px-3 py-1.5 text-center font-[family-name:var(--font-game-title)] text-lg italic leading-tight text-[#3b2200]';
+// Título simples (sem borda, fundo nem sombra): não pode parecer botão, porque não é clicável.
+const band = 'border-b border-white/20 pb-2 text-left font-[family-name:var(--font-game-title)] text-xl italic leading-tight text-[#ffd54a]';
 
 function Bullets({ items }: { items: string[] }) {
   return (
