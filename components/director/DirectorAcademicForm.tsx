@@ -94,6 +94,7 @@ export default function DirectorAcademicForm({
               endDate: values.endDate || null,
               durationMinutes: Number(values.durationMinutes),
               lessonsPerWeek: Number(values.lessonsPerWeek),
+              isTest: values.isTest === "true",
               ...(editor.id ? { classId: editor.id } : {}),
             }
           : { ...values, ...(editor.id ? { id: editor.id } : {}) };
@@ -168,6 +169,16 @@ export default function DirectorAcademicForm({
                   })),
                   true,
                 )}
+              <label className="flex items-start gap-2 text-sm text-slate-200">
+                <input
+                  type="checkbox"
+                  data-testid="class-is-test"
+                  checked={values.isTest === "true"}
+                  onChange={(e) => setValues((v) => ({ ...v, isTest: e.target.checked ? "true" : "" }))}
+                  className="mt-1 h-4 w-4"
+                />
+                <span>Turma de teste<span className="block text-xs text-slate-400">Continua funcionando, mas não conta nos números da direção.</span></span>
+              </label>
             </>
           ) : (
             <>

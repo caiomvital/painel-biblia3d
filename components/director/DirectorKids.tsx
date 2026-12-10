@@ -9,7 +9,7 @@ import { matchesQuestion } from "@/lib/question-bank";
 
 type KStudent = {
   id: string; name: string; guardianName: string | null; guardianPhone: string | null;
-  birthDate: string | null; classId?: string | null; inactive?: boolean; lastClassId?: string | null; points: number; profileCompleted: boolean; accessPending: boolean; className: string | null;
+  birthDate: string | null; classId?: string | null; inactive?: boolean; isTest?: boolean; lastClassId?: string | null; points: number; profileCompleted: boolean; accessPending: boolean; className: string | null;
 };
 type Question = {
   id: string; text: string; options: string[]; correctIndex: number; topic: string | null;
@@ -73,8 +73,11 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
     const okText = !q || norm(st.name).includes(q) || norm(st.guardianName ?? "").includes(q) || (phoneQ.length >= 3 && (st.guardianPhone ?? "").includes(phoneQ));
     return okText && (!studentClass || st.classId === studentClass);
   };
-  const activeStudents = students.filter((st) => !st.inactive && matchesStudent(st));
+  // Conta de teste fica numa lista à parte e fora dos números; aluno de verdade é o resto.
+  const activeStudents = students.filter((st) => !st.inactive && !st.isTest && matchesStudent(st));
+  const testStudents = students.filter((st) => !st.inactive && st.isTest);
   const inactiveStudents = students.filter((st) => st.inactive);
+  const realTotal = students.filter((st) => !st.inactive && !st.isTest).length;
   const openStudent = (st: KStudent) => { setReactivateClass(st.lastClassId ?? st.classId ?? classes[0]?.id ?? ""); setEditing(st); };
   const setActive = (st: KStudent, active: boolean) => {
     if (!active && !window.confirm(`Desativar ${st.name}? A criança não entra mais no painel e sai das turmas, mas pontos, jogos e histórico ficam guardados. Você pode reativar depois.`)) return;
@@ -91,6 +94,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
       await api("/api/director/kids/students", "PATCH", {
         id: editing!.id, name: f.get("name"), guardianName: f.get("guardianName"),
         guardianPhone: f.get("guardianPhone"), birthDate: f.get("birthDate"), classId: f.get("classId"),
+        isTest: f.get("isTest") === "on",
       });
       setEditing(null);
     }, "Aluno atualizado.");
@@ -155,7 +159,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
 
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-white">Alunos ({activeStudents.length}{activeStudents.length !== students.length - inactiveStudents.length ? ` de ${students.length - inactiveStudents.length}` : ""})</h3>
+          <h3 className="text-lg font-bold text-white">Alunos ({activeStudents.length}{activeStudents.length !== realTotal ? ` de ${realTotal}` : ""})</h3>
           <div className="flex flex-wrap gap-2">
             <button className={buttonClass} onClick={() => setImporting(true)} data-testid="import-open">Importar planilha</button>
             {onCreateStudent && <button className={buttonClass} onClick={onCreateStudent}>Cadastrar aluno</button>}
@@ -186,6 +190,19 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
           </table>
           {activeStudents.length === 0 && <p className="py-4 text-center text-sm text-slate-400">Nenhum aluno encontrado.</p>}
         </div>
+        {testStudents.length > 0 && (
+          <details className="rounded-xl border border-sky-500/30 bg-sky-500/5 p-3" data-testid="test-students">
+            <summary className="cursor-pointer text-sm font-semibold text-sky-200">Contas de teste ({testStudents.length}) · não entram nos números</summary>
+            <ul className="mt-2 space-y-2">
+              {testStudents.map((st) => (
+                <li key={st.id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-300">
+                  <span>{st.name} <span className="rounded bg-sky-500/20 px-1.5 text-[10px] font-bold uppercase text-sky-200">Teste</span> <span className="text-xs text-slate-500">· {st.className ?? "sem turma"}</span></span>
+                  <button className={buttonClass} onClick={() => openStudent(st)}>Editar</button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {inactiveStudents.length > 0 && (
           <details className="rounded-xl border border-slate-800 p-3" data-testid="inactive-students">
             <summary className="cursor-pointer text-sm font-semibold text-slate-200">Alunos desativados ({inactiveStudents.length})</summary>
@@ -246,6 +263,13 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                       {!editing.classId && <option value="">Sem turma</option>}
                       {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
+                  </label>
+                </fieldset>
+                <fieldset className="space-y-2">
+                  <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">Tipo de conta</legend>
+                  <label className="flex items-start gap-2 text-sm text-slate-200">
+                    <input type="checkbox" name="isTest" data-testid="student-is-test" defaultChecked={!!editing.isTest} className="mt-1 h-4 w-4" />
+                    <span>Conta de teste ou demonstração<span className="block text-xs text-slate-400">Continua funcionando, mas não conta nos números da direção nem no ranking dos alunos.</span></span>
                   </label>
                 </fieldset>
               </div>

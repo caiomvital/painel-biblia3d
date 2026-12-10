@@ -616,7 +616,7 @@ export async function getDirectorDashboard(userId: string) {
     }),
     prisma.student.findMany({
       include: {
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, isTest: true } },
         enrollments: { include: { class: true } },
         streak: true,
         attendances: true,
@@ -627,6 +627,9 @@ export async function getDirectorDashboard(userId: string) {
     prisma.gamificationRule.findMany({ orderBy: { code: "asc" } }),
   ]);
   const now = new Date();
+  // Conta e turma de teste continuam funcionando, mas ficam fora dos números da direção.
+  const testStudentIds = new Set(students.filter((s) => s.user.isTest).map((s) => s.id));
+  const realClasses = classes.filter((c) => !c.isTest);
   const classData = classes.map((cls) => {
     const lessons = cls.lessons.map((l) => ({
       id: l.id,
@@ -667,7 +670,8 @@ export async function getDirectorDashboard(userId: string) {
       durationMinutes: cls.durationMinutes,
       lessonsPerWeek: cls.lessonsPerWeek,
       status: cls.status,
-      enrolledCount: cls.enrollments.filter((e) => e.status === "ACTIVE")
+      isTest: cls.isTest,
+      enrolledCount: cls.enrollments.filter((e) => e.status === "ACTIVE" && !testStudentIds.has(e.studentId))
         .length,
       startDate: cls.startDate.toISOString(),
       endDate: cls.endDate?.toISOString() ?? null,
@@ -727,20 +731,21 @@ export async function getDirectorDashboard(userId: string) {
   return {
     director: { name: director.name, email: director.email },
     metrics: {
-      totalStudents: students.length,
+      totalStudents: students.length - testStudentIds.size,
+      testAccounts: testStudentIds.size,
       totalTeachers: teachers.length,
       totalCourses: courses.length,
-      totalClasses: classes.length,
-      activeClasses: classes.filter((c) => c.status === "ACTIVE").length,
+      totalClasses: realClasses.length,
+      activeClasses: realClasses.filter((c) => c.status === "ACTIVE").length,
       activeStudents: new Set(
-        classes.flatMap((c) =>
+        realClasses.flatMap((c) =>
           c.enrollments
-            .filter((e) => e.status === "ACTIVE")
+            .filter((e) => e.status === "ACTIVE" && !testStudentIds.has(e.studentId))
             .map((e) => e.studentId),
         ),
       ).size,
       assignedTeachers: new Set(
-        classes.filter((c) => c.teacherId).map((c) => c.teacherId),
+        realClasses.filter((c) => c.teacherId).map((c) => c.teacherId),
       ).size,
       upcomingLessons: lessons.filter(
         (l) =>
@@ -1356,6 +1361,7 @@ export async function createClassByDirector(data: {
   lessonsPerWeek: number;
   startDate?: string;
   endDate?: string | null;
+  isTest?: boolean;
 }) {
   validateClassFields(data);
   // Validar referências de Course e Teacher no servidor
@@ -1388,6 +1394,7 @@ export async function createClassByDirector(data: {
       startDate: data.startDate ? new Date(data.startDate) : new Date(),
       endDate: data.endDate ? new Date(data.endDate) : null,
       status: 'ACTIVE',
+      isTest: data.isTest === true,
     },
     include: {
       course: true,
@@ -1442,6 +1449,7 @@ export async function updateClassByDirector(classId: string, data: any) {
       durationMinutes: data.durationMinutes ? Number(data.durationMinutes) : undefined,
       lessonsPerWeek: data.lessonsPerWeek ? Number(data.lessonsPerWeek) : undefined,
       status: data.status,
+      isTest: typeof data.isTest === 'boolean' ? data.isTest : undefined,
       startDate: data.startDate ? new Date(data.startDate) : undefined,
       endDate: data.endDate === undefined ? undefined : data.endDate ? new Date(data.endDate) : null,
     },
