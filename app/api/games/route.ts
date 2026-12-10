@@ -37,6 +37,11 @@ export async function GET() {
     const mst = await ratingStats(mine.map((g) => g.id), undefined);
     mine = mine.map((g) => ({ ...g, rating: mst.get(g.id)?.rating ?? 0, ratings: mst.get(g.id)?.ratings ?? 0 }));
   }
+  // Sites e apps enviados pelo professor/direção em nome do aluno também aparecem em "Meus jogos".
+  const sites = studentId
+    ? (await prisma.project.findMany({ where: { authorStudentId: studentId }, orderBy: { createdAt: 'desc' }, select: { slug: true, title: true, description: true, kind: true, coverMime: true } }))
+        .map((p) => ({ slug: p.slug, title: p.title, description: p.description, kind: p.kind, cover: p.coverMime ? `/api/p/${p.slug}/cover` : null }))
+    : [];
   // Para alunos: autor só pelo primeiro nome. Equipe vê o nome completo.
   const legacyOf = new Map(games.map((g) => [g.id, g.slug ? LEGACY_RATINGS[g.slug] : undefined]));
   const visible = (session.role === 'ALUNO'
@@ -49,7 +54,7 @@ export async function GET() {
     const total = n + (old?.count ?? 0);
     return { ...g, rating: total ? (sum + (old ? old.avg * old.count : 0)) / total : 0, ratings: total, myStars: s?.mine ?? 0 };
   });
-  return NextResponse.json({ games: withStats, mine });
+  return NextResponse.json({ games: withStats, mine, sites });
 }
 
 const ONLY_TEACHER = 'Os jogos são colocados no ar pelo professor. Mande o seu jogo para ele por e-mail ou WhatsApp.';

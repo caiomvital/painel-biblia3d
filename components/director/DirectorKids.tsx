@@ -1,4 +1,5 @@
 "use client";
+import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useState } from "react";
 import { api, buttonClass, fieldClass } from "./director-ui";
 import { matchesQuestion } from "@/lib/question-bank";
@@ -182,6 +183,8 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
           <button className={buttonClass} type="submit">Salvar prêmio</button>
         </form>
       </details>
+
+      <SubmissionsList />
 
       <details className={panel}>
         <summary className="cursor-pointer text-lg font-bold text-white">Jogos ({games.length})</summary>
