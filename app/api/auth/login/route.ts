@@ -54,6 +54,11 @@ export async function POST(req: NextRequest) {
       for (const kid of kids) {
         if (kid.passwordHash && (await verifyPassword(password, kid.passwordHash))) matches.push(kid);
       }
+      // Filho desativado não entra nem aparece na pergunta "quem está entrando?" (irmãos ativos continuam).
+      if (matches.length > 0 && matches.every((m) => m.deactivatedAt)) {
+        return NextResponse.json({ error: 'Esta conta está desativada. Fale com a escola.' }, { status: 403 });
+      }
+      for (let i = matches.length - 1; i >= 0; i--) if (matches[i].deactivatedAt) matches.splice(i, 1);
       if (matches.length === 1) user = matches[0];
       else if (matches.length > 1) {
         const chosen = typeof body.studentUserId === 'string' ? matches.find((m) => m.id === body.studentUserId) : undefined;
@@ -93,6 +98,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (user.deactivatedAt) {
+      return NextResponse.json({ error: 'Esta conta está desativada. Fale com a escola.' }, { status: 403 });
+    }
     if (user.registration && user.registration.status !== 'APPROVED') {
       return NextResponse.json({ error: 'Seu cadastro ainda não foi aprovado.' }, { status: 403 });
     }

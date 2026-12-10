@@ -13,6 +13,7 @@ import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
 import {
   api,
   buttonClass,
+  dangerClass,
   fieldClass,
   statusLabel,
   dateLabel,
@@ -308,6 +309,28 @@ export function DirectorView() {
                   >
                     Editar turma
                   </button>
+                  {cls.status !== "FINISHED" ? (
+                    <button
+                      className={dangerClass}
+                      disabled={busy}
+                      data-testid="finish-class"
+                      onClick={() => {
+                        if (window.confirm(`Encerrar a turma ${cls.name}? Ela deixa de aparecer como ativa, mas alunos, aulas e histórico ficam guardados. Você pode reabrir depois.`))
+                          void mutate("/api/director/classes", "PUT", { classId: cls.id, status: "FINISHED", reason: "Turma encerrada pela direção." });
+                      }}
+                    >
+                      Encerrar turma
+                    </button>
+                  ) : (
+                    <button
+                      className={buttonClass}
+                      disabled={busy}
+                      data-testid="reopen-class"
+                      onClick={() => void mutate("/api/director/classes", "PUT", { classId: cls.id, status: "ACTIVE", reason: "Turma reaberta pela direção." })}
+                    >
+                      Reabrir turma
+                    </button>
+                  )}
                 </div>
                 <h2 className="font-bold text-xl">{cls.name}</h2>
                 <p>
@@ -424,6 +447,7 @@ export function DirectorView() {
                 >
                   {t.name}
                 </button>
+                {t.inactive && <span className="ml-2 rounded bg-rose-500/20 px-1.5 py-0.5 text-[11px] font-semibold text-rose-200" data-testid="teacher-inactive">desativado</span>}
                 <p className="text-sm">
                   {t.specialty || "Especialidade não informada"} •{" "}
                   {t.assignedClassesCount} turmas

@@ -16,18 +16,21 @@ export async function GET() {
   if (!(await director())) return NextResponse.json({ error: 'Acesso restrito à direção.' }, { status: 403 });
   const rows = await prisma.student.findMany({
     where: { OR: [{ guardianPhone: { not: null } }, { accessPending: true }] },
-    include: { user: { select: { name: true } }, enrollments: { where: { status: 'ACTIVE' }, orderBy: { enrolledAt: 'asc' }, include: { class: { select: { name: true } } } } },
+    include: { user: { select: { name: true, deactivatedAt: true } }, enrollments: { orderBy: { updatedAt: 'desc' }, include: { class: { select: { name: true } } } } },
     orderBy: { user: { name: 'asc' } },
   });
   const classes = await prisma.class.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
   return NextResponse.json({
     classes,
-    students: rows.map((s) => ({
-      id: s.id, classId: s.enrollments[0]?.classId ?? null, name: s.user.name, guardianName: s.guardianName, guardianPhone: s.guardianPhone,
+    students: rows.map((s) => {
+      const active = s.enrollments.filter((e) => e.status === 'ACTIVE').sort((a, b) => a.enrolledAt.getTime() - b.enrolledAt.getTime())[0];
+      return {
+      id: s.id, classId: active?.classId ?? null, name: s.user.name, guardianName: s.guardianName, guardianPhone: s.guardianPhone,
+      inactive: !!s.user.deactivatedAt, lastClassId: s.enrollments[0]?.classId ?? null,
       birthDate: s.birthDate ? s.birthDate.toISOString().slice(0, 10) : null,
       points: s.currentXp, profileCompleted: s.profileCompleted, accessPending: s.accessPending,
-      className: s.enrollments[0]?.class.name ?? null,
-    })),
+      className: active?.class.name ?? null,
+    }; }),
   });
 }
 
