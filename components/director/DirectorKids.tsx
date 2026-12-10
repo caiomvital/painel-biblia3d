@@ -1,6 +1,6 @@
 "use client";
 import { SubmissionsList } from "@/components/common/SubmissionsList";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, buttonClass, fieldClass } from "./director-ui";
 import { matchesQuestion } from "@/lib/question-bank";
 
@@ -36,6 +36,9 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
+  const editForm = useRef<HTMLFormElement | null>(null);
+  // Com a lista grande, o formulário abre lá embaixo: leva a tela até ele ao escolher um aluno.
+  useEffect(() => { if (editing) editForm.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [editing]);
   const [editingQ, setEditingQ] = useState<Question | null>(null);
   const [filter, setFilter] = useState("PENDING");
   const [search, setSearch] = useState("");
@@ -138,17 +141,19 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
             <thead className="text-xs text-slate-400"><tr><th className="py-2">Aluno</th><th>Turma</th><th>Responsável</th><th>Telefone (login)</th><th>Pontos</th><th /></tr></thead>
             <tbody>
               {students.map((s) => (
-                <tr key={s.id} className="border-t border-slate-800 text-slate-200">
-                  <td className="py-2 pr-2">{s.name}{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
+                <tr key={s.id} onClick={() => setEditing(s)} data-testid="student-row"
+                  className={`cursor-pointer border-t border-slate-800 text-slate-200 hover:bg-slate-800/60 ${editing?.id === s.id ? "bg-amber-500/10" : ""}`}>
+                  <td className="py-2 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => setEditing(s)}>{s.name}</button>{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
                   <td>{s.guardianPhone ?? "—"}</td><td>{s.points}</td>
-                  <td className="text-right"><button className={buttonClass} onClick={() => setEditing(s)}>Editar</button></td>
+                  <td className="text-right"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); setEditing(s); }}>Editar</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {editing && (
-          <form key={editing.id} onSubmit={saveStudent} className="grid gap-3 rounded-xl border border-amber-500/30 p-3 sm:grid-cols-2">
+          <form key={editing.id} ref={editForm} onSubmit={saveStudent} className="grid gap-3 rounded-xl border border-amber-500/30 p-3 sm:grid-cols-2">
+            <p className="text-sm font-bold text-white sm:col-span-2">Editando: {editing.name}</p>
             <label className="text-xs text-slate-300">Nome da criança<input name="name" required defaultValue={editing.name} className={fieldClass} /></label>
             <label className="text-xs text-slate-300">Nome do responsável<input name="guardianName" defaultValue={editing.guardianName ?? ""} className={fieldClass} /></label>
             <label className="text-xs text-slate-300">Telefone do responsável<input name="guardianPhone" inputMode="numeric" required defaultValue={editing.guardianPhone ?? ""} className={fieldClass} /></label>

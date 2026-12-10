@@ -59,8 +59,10 @@ test("Direção: áreas atuais do painel, sem vestígios do sistema antigo", asy
     await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Configurações", exact: true }).click();
   const config = page.getByRole("navigation", { name: "Configurações da escola" });
-  for (const name of ["Cursos", "Turmas", "Professores", "Eventos", "Atitudes", "Conteúdo Programático"])
+  for (const name of ["Turmas", "Professores", "Eventos", "Atitudes", "Conteúdo Programático"])
     await expect(config.getByRole("button", { name, exact: true })).toBeVisible();
+  // As turmas já são os cursos: a seção Cursos saiu do menu.
+  await expect(config.getByRole("button", { name: "Cursos", exact: true })).toHaveCount(0);
   for (const name of ["Aulas e Presenças", "Currículos", "Crianças", "Matrículas"])
     await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(0);
   const initial = await (
