@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { lessonsForSuffix } from "@/lib/syllabus-b3d50";
+import { readJson } from "@/lib/read-json";
 
 type Mod = { title: string; description: string; topics: string };
 type Course = { id: string; name: string; modules: { title: string; description: string | null; topics: string[] }[] };
@@ -11,7 +12,7 @@ const button = "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 
 
 async function call(url: string, method?: string, body?: unknown) {
   const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }

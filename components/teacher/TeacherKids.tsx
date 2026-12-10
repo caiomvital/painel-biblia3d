@@ -2,6 +2,7 @@
 import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { matchesQuestion } from "@/lib/question-bank";
+import { readJson } from "@/lib/read-json";
 
 type Data = {
   classes: { id: string; name: string }[];
@@ -23,7 +24,7 @@ async function call(url: string, method?: string, body?: unknown) {
     method, headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }

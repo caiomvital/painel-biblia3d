@@ -1,4 +1,5 @@
 export type Rank = { position: number; total: number };
+import { readJson } from "@/lib/read-json";
 export type QuizSummary = { available: boolean; completedToday: boolean; scoreToday: number | null };
 export type KidsHomeData = {
   firstName: string;
@@ -32,7 +33,7 @@ export async function kidsCall(url: string, method?: string, body?: unknown) {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || 'Algo deu errado. Tente de novo.');
   return json;
 }

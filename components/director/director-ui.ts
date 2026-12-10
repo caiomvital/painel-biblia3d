@@ -1,5 +1,6 @@
 export const buttonClass =
   "rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-40";
+import { readJson } from "@/lib/read-json";
 export const primaryClass =
   "rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50";
 export const dangerClass =
@@ -18,7 +19,7 @@ export async function api(
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
-  const json = await response.json();
+  const json = await readJson(response);
   if (!response.ok)
     throw new Error(json.error || "Não foi possível carregar os dados.");
   return json;

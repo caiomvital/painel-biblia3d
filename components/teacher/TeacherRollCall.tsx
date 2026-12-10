@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { readJson } from "@/lib/read-json";
 
 type Row = { id: string; name: string; status: string | null };
 type Roll = { classId: string; day: string; students: Row[] };
@@ -10,7 +11,7 @@ const button = "rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 
 
 async function call(url: string, method?: string, body?: unknown) {
   const res = await fetch(url, { method, headers: body ? { "Content-Type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
-  const json = await res.json();
+  const json = await readJson(res);
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }

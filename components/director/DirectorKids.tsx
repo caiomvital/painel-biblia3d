@@ -176,7 +176,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                   className={`cursor-pointer border-t border-slate-800 text-slate-200 hover:bg-slate-800/60 ${editing?.id === s.id ? "bg-amber-500/10" : ""}`}>
                   <td className="py-2 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => openStudent(s)}>{s.name}</button>{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
                   <td>{s.guardianPhone ?? "—"}</td><td>{s.points}</td>
-                  <td className="text-right"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); openStudent(s); }}>Editar</button></td>
+                  <td className="whitespace-nowrap text-right"><div className="flex justify-end gap-2"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); openStudent(s); }}>Editar</button><button className={dangerClass} data-testid="row-deactivate" onClick={(ev) => { ev.stopPropagation(); setActive(s, false); }}>Desativar</button></div></td>
                 </tr>
               ))}
             </tbody>
