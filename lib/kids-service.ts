@@ -155,9 +155,11 @@ export async function awardParentsView(studentId: string, now = new Date()): Pro
 }
 
 async function rankOf(xp: number, where: Record<string, unknown>) {
+  // conta de teste não entra na posição nem no total
+  const real = { ...where, user: { isTest: false } };
   const [ahead, total] = await Promise.all([
-    prisma.student.count({ where: { ...where, currentXp: { gt: xp } } }),
-    prisma.student.count({ where }),
+    prisma.student.count({ where: { ...real, currentXp: { gt: xp } } }),
+    prisma.student.count({ where: real }),
   ]);
   return { position: ahead + 1, total };
 }

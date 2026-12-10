@@ -16,7 +16,7 @@ export async function GET() {
   if (!(await director())) return NextResponse.json({ error: 'Acesso restrito à direção.' }, { status: 403 });
   const rows = await prisma.student.findMany({
     where: { OR: [{ guardianPhone: { not: null } }, { accessPending: true }] },
-    include: { user: { select: { name: true, deactivatedAt: true } }, enrollments: { orderBy: { updatedAt: 'desc' }, include: { class: { select: { name: true } } } } },
+    include: { user: { select: { name: true, deactivatedAt: true, isTest: true } }, enrollments: { orderBy: { updatedAt: 'desc' }, include: { class: { select: { name: true } } } } },
     orderBy: { user: { name: 'asc' } },
   });
   const classes = await prisma.class.findMany({ where: { status: 'ACTIVE' }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
@@ -26,7 +26,7 @@ export async function GET() {
       const active = s.enrollments.filter((e) => e.status === 'ACTIVE').sort((a, b) => a.enrolledAt.getTime() - b.enrolledAt.getTime())[0];
       return {
       id: s.id, classId: active?.classId ?? null, name: s.user.name, guardianName: s.guardianName, guardianPhone: s.guardianPhone,
-      inactive: !!s.user.deactivatedAt, lastClassId: s.enrollments[0]?.classId ?? null,
+      inactive: !!s.user.deactivatedAt, isTest: s.user.isTest, lastClassId: s.enrollments[0]?.classId ?? null,
       birthDate: s.birthDate ? s.birthDate.toISOString().slice(0, 10) : null,
       points: s.currentXp, profileCompleted: s.profileCompleted, accessPending: s.accessPending,
       className: active?.class.name ?? null,
@@ -55,6 +55,9 @@ export async function PATCH(req: NextRequest) {
     }
     if (b.release === true) data.accessPending = false; // equipe revisou: libera o acesso da criança
     if (Object.keys(data).length) await prisma.student.update({ where: { id: student.id }, data });
+    if (typeof b.isTest === 'boolean') {
+      await trackedChange(session, b.isTest ? 'Aluno marcado como conta de teste' : 'Aluno marcado como aluno de verdade', student.id, b.reason, () => prisma.user.update({ where: { id: student.userId }, data: { isTest: b.isTest } }));
+    }
     if (typeof b.name === 'string' && b.name.trim().length >= 2) {
       await prisma.user.update({ where: { id: student.userId }, data: { name: b.name.trim().slice(0, 120) } });
     }

@@ -138,6 +138,7 @@ export function DirectorView() {
             startDate: cls.startDate.slice(0, 10),
             endDate: cls.endDate?.slice(0, 10) ?? "",
             status: cls.status,
+            isTest: cls.isTest ? "true" : "",
           }
         : {
             name: "",
@@ -277,6 +278,11 @@ export function DirectorView() {
               </button>
             ))}
           </div>
+          {data.metrics.testAccounts > 0 && (
+            <p className="text-xs text-slate-400" data-testid="test-accounts-note">
+              Não contam nesses números: {data.metrics.testAccounts} {data.metrics.testAccounts === 1 ? "conta de teste" : "contas de teste"} e as turmas marcadas como teste.
+            </p>
+          )}
         </>
       )}
       {tab === "Turmas" && (
@@ -391,6 +397,7 @@ export function DirectorView() {
                     </button>
                     <p>
                       {c.courseName} • {c.code} • {statusLabel[c.status]}
+                      {c.isTest && <span className="ml-2 rounded bg-sky-500/20 px-1.5 text-[10px] font-bold uppercase text-sky-200" data-testid="class-test-badge">Teste</span>}
                     </p>
                     <p className="text-sm">
                       {c.teacherName} • {c.daysOfWeek} • {c.scheduleTime}

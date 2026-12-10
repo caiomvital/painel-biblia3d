@@ -81,6 +81,8 @@ model User {
   preferences        Json     @default("{}")
   /// Desativado pela direção (aluno ou professor): não entra mais, mas o histórico fica. Nulo = conta ativa.
   deactivatedAt      DateTime?
+  /// Conta de teste ou de demonstração (não é um aluno ou professor de verdade): fica fora das contagens e do ranking, mas continua funcionando.
+  isTest             Boolean  @default(false)
 
   profile               Profile?
   student               Student?
@@ -303,6 +305,8 @@ model Class {
   durationMinutes Int         @default(180)
   lessonsPerWeek  Int         @default(2) // Quantidade de aulas por semana configurável
   status          ClassStatus @default(ACTIVE)
+  /// Turma de teste: não entra nas contagens da direção.
+  isTest          Boolean     @default(false)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
