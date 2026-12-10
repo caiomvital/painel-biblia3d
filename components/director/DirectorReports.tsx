@@ -27,7 +27,7 @@ export function DirectorReports() {
       const response = await fetch(`/api/director/reports?${result.params}&format=csv`);
       if (!response.ok) throw new Error((await response.json()).error || 'Erro ao exportar.');
       const url = URL.createObjectURL(await response.blob()); const anchor = document.createElement('a');
-      anchor.href = url; anchor.download = 'biblia3d-relatorio.csv'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+      anchor.href = url; anchor.download = 'fuctura-kids-relatorio.csv'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
   return <section className="space-y-4">

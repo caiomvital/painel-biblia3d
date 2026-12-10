@@ -12,7 +12,7 @@ export function InstallAppCard() {
 
   return (
     <Card title="Instalar o app" data-testid="install-app">
-      <p className="text-game-ink-dim">Coloque o Bíblia 3D na tela inicial do celular e abra com um toque, como um aplicativo.</p>
+      <p className="text-game-ink-dim">Coloque o Fuctura Kids na tela inicial do celular e abra com um toque, como um aplicativo.</p>
       {isInstallable ? (
         <Button className="mt-3" onClick={() => void install()} data-testid="install-app-button">Instalar agora</Button>
       ) : (

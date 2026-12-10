@@ -59,7 +59,7 @@ export default function HomePage() {
       <div className="flex min-h-screen items-center justify-center bg-[#070a12]">
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
-          <span className="text-xs font-semibold text-slate-400">Carregando Bíblia 3D...</span>
+          <span className="text-xs font-semibold text-slate-400">Carregando Fuctura Kids...</span>
         </div>
       </div>
     );

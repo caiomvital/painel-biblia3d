@@ -6,7 +6,7 @@ export type TourRole = 'VISITANTE' | 'ALUNO' | 'PROFESSOR' | 'DIRETOR';
 
 const steps: Record<TourRole, Step[]> = {
   VISITANTE: [
-    { emoji: '👋', title: 'Bem-vindo ao Painel Bíblia 3D', text: 'Um painel de estudos em formato de jogo: os alunos ganham pontos, sobem de nível e trocam fichas por prêmios. Professores e direção acompanham tudo em um só lugar.' },
+    { emoji: '👋', title: 'Bem-vindo ao Fuctura Kids', text: 'Um painel de estudos em formato de jogo: os alunos ganham pontos, sobem de nível e trocam fichas por prêmios. Professores e direção acompanham tudo em um só lugar.' },
     { emoji: '🔑', title: 'Três tipos de acesso', text: 'Aluno, Professor e Diretor entram pela mesma tela. O painel reconhece o perfil sozinho e mostra só o que cada pessoa precisa.' },
     { emoji: '🧪', title: 'Use as contas de teste', text: 'Na barra lateral estão as contas de demonstração, já com dados. Toque em “Entrar com esta conta” e explore. Dá para trocar de perfil a qualquer momento por ela.' },
   ],
