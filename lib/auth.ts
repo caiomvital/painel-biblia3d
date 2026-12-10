@@ -28,6 +28,7 @@ function loadSessionUser(id: string) {
       email: true,
       role: true,
       sessionVersion: true,
+      deactivatedAt: true,
       mustChangePassword: true,
       student: { select: { id: true, accessPending: true, profileCompleted: true } },
       teacher: { select: { id: true } },
@@ -76,6 +77,7 @@ export async function getSession(options: { allowPasswordPending?: boolean; allo
       if (user) writeSessionCache(user);
     }
     if (!user || user.role !== session.role || user.sessionVersion !== (session.sessionVersion ?? 0)) return null;
+    if (user.deactivatedAt) return null;
     if (user.registration && user.registration.status !== "APPROVED") return null;
     const pending = (user.role === "ALUNO" || user.role === "PROFESSOR") && user.mustChangePassword;
     if (pending && !options.allowPasswordPending) return null;

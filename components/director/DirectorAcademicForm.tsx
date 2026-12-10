@@ -1,7 +1,8 @@
 "use client";
+import { Modal } from "@/components/common/Modal";
 import { useState, type FormEvent } from "react";
 import type { DirectorDashboardData } from "@/lib/academic-service";
-import { api, buttonClass, fieldClass, statusLabel } from "./director-ui";
+import { api, buttonClass, dangerClass, fieldClass, primaryClass, statusLabel } from "./director-ui";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 export type AcademicEditor = {
   kind: "classes" | "teachers" | "students";
@@ -109,23 +110,36 @@ export default function DirectorAcademicForm({
       setSaving(false);
     }
   }
+  const teacher = editor.kind === "teachers" && editor.id ? data.teachers.find((t) => t.id === editor.id) : undefined;
+  async function toggleTeacher() {
+    if (!teacher) return;
+    const off = !teacher.inactive;
+    if (off && !window.confirm(`Desativar ${teacher.name}? Ele não entra mais no painel, mas as aulas e o histórico ficam guardados. Você pode reativar depois.`)) return;
+    setSaving(true); setError("");
+    try { await api("/api/director/access", "POST", { kind: "teacher", id: teacher.id, active: !off }); await onSaved(); onClose(); }
+    catch (e) { setError((e as Error).message); }
+    finally { setSaving(false); }
+  }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-3">
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="academic-title"
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-5 text-white"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2 id="academic-title" className="font-bold text-lg">
-            {editor.id ? "Editar" : "Cadastrar"} {names[editor.kind]}
-          </h2>
-          <button className={buttonClass} onClick={onClose} disabled={saving}>
-            Fechar formulário
-          </button>
-        </div>
-        <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-2">
+    <Modal
+      title={`${editor.id ? "Editar" : "Cadastrar"} ${names[editor.kind]}`}
+      subtitle={editor.id ? "Altere os dados e toque em Salvar." : "Preencha os dados e toque em Salvar."}
+      onClose={onClose}
+      onSubmit={save}
+      footer={
+        <>
+          <button className={primaryClass} disabled={saving}>{saving ? "Salvando…" : "Salvar"}</button>
+          <button type="button" className={buttonClass} onClick={onClose} disabled={saving}>Cancelar</button>
+          {teacher && (
+            <button type="button" className={`${teacher.inactive ? buttonClass : dangerClass} ml-auto`} onClick={toggleTeacher} disabled={saving}>
+              {teacher.inactive ? "Reativar professor" : "Desativar professor"}
+            </button>
+          )}
+        </>
+      }
+    >
+      {teacher?.inactive && <p className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">Este professor está desativado: não consegue entrar. Toque em Reativar professor para liberar de novo.</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
           {input("name", "Nome")}
           {editor.kind === "classes" ? (
             <>
@@ -137,7 +151,7 @@ export default function DirectorAcademicForm({
                 true,
                 "Selecione um curso",
               )}
-              {select("teacherId", "Professor responsável", data.teachers)}
+              {select("teacherId", "Professor responsável", data.teachers.filter((t) => !t.inactive || t.id === values.teacherId))}
               {input("daysOfWeek", "Dias da semana")}
               {input("scheduleTime", "Horário")}
               {input("durationMinutes", "Duração em minutos", "number")}
@@ -173,15 +187,11 @@ export default function DirectorAcademicForm({
           )}
           {input("reason", "Motivo da alteração (opcional)", "text", false)}
           {error && (
-            <p role="alert" className="text-rose-300 sm:col-span-2">
+            <p role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200 sm:col-span-2">
               {error}
             </p>
           )}
-          <button className={buttonClass} disabled={saving}>
-            {saving ? "Salvando…" : "Salvar cadastro"}
-          </button>
-        </form>
-      </section>
-    </div>
+      </div>
+    </Modal>
   );
 }

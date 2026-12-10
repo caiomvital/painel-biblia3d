@@ -1,12 +1,13 @@
 "use client";
 import { SubmissionsList } from "@/components/common/SubmissionsList";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, buttonClass, fieldClass } from "./director-ui";
+import { useCallback, useEffect, useState } from "react";
+import { api, buttonClass, dangerClass, fieldClass, primaryClass } from "./director-ui";
+import { Modal } from "@/components/common/Modal";
 import { matchesQuestion } from "@/lib/question-bank";
 
 type KStudent = {
   id: string; name: string; guardianName: string | null; guardianPhone: string | null;
-  birthDate: string | null; classId?: string | null; points: number; profileCompleted: boolean; accessPending: boolean; className: string | null;
+  birthDate: string | null; classId?: string | null; inactive?: boolean; lastClassId?: string | null; points: number; profileCompleted: boolean; accessPending: boolean; className: string | null;
 };
 type Question = {
   id: string; text: string; options: string[]; correctIndex: number; topic: string | null;
@@ -36,9 +37,9 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
-  const editForm = useRef<HTMLFormElement | null>(null);
-  // Com a lista grande, o formulário abre lá embaixo: leva a tela até ele ao escolher um aluno.
-  useEffect(() => { if (editing) editForm.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [editing]);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentClass, setStudentClass] = useState("");
+  const [reactivateClass, setReactivateClass] = useState("");
   const [editingQ, setEditingQ] = useState<Question | null>(null);
   const [filter, setFilter] = useState("PENDING");
   const [search, setSearch] = useState("");
@@ -59,6 +60,24 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); setNotice(ok); setError(""); await reload(); }
     catch (e: any) { setError(e.message); setNotice(""); }
+  };
+
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const matchesStudent = (st: KStudent) => {
+    const q = norm(studentSearch.trim());
+    const phoneQ = studentSearch.replace(/\D/g, "");
+    const okText = !q || norm(st.name).includes(q) || norm(st.guardianName ?? "").includes(q) || (phoneQ.length >= 3 && (st.guardianPhone ?? "").includes(phoneQ));
+    return okText && (!studentClass || st.classId === studentClass);
+  };
+  const activeStudents = students.filter((st) => !st.inactive && matchesStudent(st));
+  const inactiveStudents = students.filter((st) => st.inactive);
+  const openStudent = (st: KStudent) => { setReactivateClass(st.lastClassId ?? st.classId ?? classes[0]?.id ?? ""); setEditing(st); };
+  const setActive = (st: KStudent, active: boolean) => {
+    if (!active && !window.confirm(`Desativar ${st.name}? A criança não entra mais no painel e sai das turmas, mas pontos, jogos e histórico ficam guardados. Você pode reativar depois.`)) return;
+    run(async () => {
+      await api("/api/director/access", "POST", { kind: "student", id: st.id, active, ...(active && reactivateClass ? { classId: reactivateClass } : {}) });
+      setEditing(null);
+    }, active ? `${st.name} reativado.` : `${st.name} desativado.`);
   };
 
   const saveStudent = (e: React.FormEvent<HTMLFormElement>) => {
@@ -132,44 +151,97 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
 
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-lg font-bold text-white">Alunos ({students.length})</h3>
+          <h3 className="text-lg font-bold text-white">Alunos ({activeStudents.length}{activeStudents.length !== students.length - inactiveStudents.length ? ` de ${students.length - inactiveStudents.length}` : ""})</h3>
           {onCreateStudent && <button className={buttonClass} onClick={onCreateStudent}>Cadastrar aluno</button>}
         </div>
         <p className="text-xs text-slate-400">O telefone do responsável é o usuário de login da criança (DDD + número, ex.: 81995474295). Senha inicial: tecnologia (a criança troca no primeiro acesso).</p>
+        <div className="flex flex-wrap gap-2">
+          <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Buscar por nome, responsável ou telefone" aria-label="Buscar aluno" className={`${fieldClass} !mt-0 min-w-[14rem] flex-1`} />
+          <select value={studentClass} onChange={(e) => setStudentClass(e.target.value)} aria-label="Filtrar por turma" className={`${fieldClass} !mt-0 w-auto`}>
+            <option value="">Todas as turmas</option>
+            {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs text-slate-400"><tr><th className="py-2">Aluno</th><th>Turma</th><th>Responsável</th><th>Telefone (login)</th><th>Pontos</th><th /></tr></thead>
             <tbody>
-              {students.map((s) => (
-                <tr key={s.id} onClick={() => setEditing(s)} data-testid="student-row"
+              {activeStudents.map((s) => (
+                <tr key={s.id} onClick={() => openStudent(s)} data-testid="student-row"
                   className={`cursor-pointer border-t border-slate-800 text-slate-200 hover:bg-slate-800/60 ${editing?.id === s.id ? "bg-amber-500/10" : ""}`}>
-                  <td className="py-2 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => setEditing(s)}>{s.name}</button>{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
+                  <td className="py-2 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => openStudent(s)}>{s.name}</button>{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
                   <td>{s.guardianPhone ?? "—"}</td><td>{s.points}</td>
-                  <td className="text-right"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); setEditing(s); }}>Editar</button></td>
+                  <td className="text-right"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); openStudent(s); }}>Editar</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {activeStudents.length === 0 && <p className="py-4 text-center text-sm text-slate-400">Nenhum aluno encontrado.</p>}
         </div>
+        {inactiveStudents.length > 0 && (
+          <details className="rounded-xl border border-slate-800 p-3" data-testid="inactive-students">
+            <summary className="cursor-pointer text-sm font-semibold text-slate-200">Alunos desativados ({inactiveStudents.length})</summary>
+            <ul className="mt-2 space-y-2">
+              {inactiveStudents.map((st) => (
+                <li key={st.id} className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-300">
+                  <span>{st.name} <span className="text-xs text-slate-500">· {st.guardianPhone ?? "sem telefone"}</span></span>
+                  <button className={buttonClass} onClick={() => openStudent(st)}>Reativar</button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         {editing && (
-          <form key={editing.id} ref={editForm} onSubmit={saveStudent} className="grid gap-3 rounded-xl border border-amber-500/30 p-3 sm:grid-cols-2">
-            <p className="text-sm font-bold text-white sm:col-span-2">Editando: {editing.name}</p>
-            <label className="text-xs text-slate-300">Nome da criança<input name="name" required defaultValue={editing.name} className={fieldClass} /></label>
-            <label className="text-xs text-slate-300">Nome do responsável<input name="guardianName" defaultValue={editing.guardianName ?? ""} className={fieldClass} /></label>
-            <label className="text-xs text-slate-300">Telefone do responsável<input name="guardianPhone" inputMode="numeric" required defaultValue={editing.guardianPhone ?? ""} className={fieldClass} /></label>
-            <label className="text-xs text-slate-300">Nascimento<input name="birthDate" type="date" defaultValue={editing.birthDate ?? ""} className={fieldClass} /></label>
-            <label className="text-xs text-slate-300 sm:col-span-2">Turma (trocar passa a criança para outra turma; o histórico fica guardado)
-              <select name="classId" data-testid="student-class" defaultValue={editing.classId ?? ""} className={fieldClass}>
-                {!editing.classId && <option value="">Sem turma</option>}
-                {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select></label>
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
-              <button className={buttonClass} type="submit">Salvar</button>
-              <button className={buttonClass} type="button" onClick={() => setEditing(null)}>Cancelar</button>
-              {editing.accessPending && <button className={buttonClass} type="button" onClick={() => run(async () => { await api("/api/director/kids/students", "PATCH", { id: editing.id, release: true }); setEditing(null); }, "Acesso liberado.")}>Liberar acesso</button>}
-              <button className={buttonClass} type="button" onClick={() => run(() => api("/api/director/kids/students", "PATCH", { id: editing.id, resetPassword: true }), "Senha redefinida para tecnologia.")}>Redefinir senha para tecnologia</button>
-            </div>
-          </form>
+          <Modal
+            title={editing.inactive ? "Aluno desativado" : "Editar aluno"}
+            subtitle={editing.name}
+            onClose={() => setEditing(null)}
+            onSubmit={saveStudent}
+            footer={
+              <>
+                {!editing.inactive && <button className={primaryClass} type="submit">Salvar</button>}
+                <button className={buttonClass} type="button" onClick={() => setEditing(null)}>{editing.inactive ? "Fechar" : "Cancelar"}</button>
+                {editing.accessPending && <button className={buttonClass} type="button" onClick={() => run(async () => { await api("/api/director/kids/students", "PATCH", { id: editing.id, release: true }); setEditing(null); }, "Acesso liberado.")}>Liberar acesso</button>}
+                {!editing.inactive && <button className={`${dangerClass} ml-auto`} type="button" data-testid="deactivate-student" onClick={() => setActive(editing, false)}>Desativar aluno</button>}
+              </>
+            }
+          >
+            {editing.inactive ? (
+              <div className="space-y-3" data-testid="reactivate-box">
+                <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">Esta criança está desativada: não entra no painel e não aparece nas turmas. Pontos, jogos e histórico estão guardados.</p>
+                <label className="block text-sm text-slate-200">Voltar para qual turma?
+                  <select className={fieldClass} value={reactivateClass} onChange={(e) => setReactivateClass(e.target.value)}>
+                    <option value="">Sem turma por enquanto</option>
+                    {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className={primaryClass} data-testid="reactivate-student" onClick={() => setActive(editing, true)}>Reativar aluno</button>
+              </div>
+            ) : (
+              <div className="space-y-5">
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">A criança</legend>
+                  <label className="block text-sm text-slate-200">Nome da criança<input name="name" required defaultValue={editing.name} className={fieldClass} /></label>
+                  <label className="block text-sm text-slate-200">Nascimento<input name="birthDate" type="date" defaultValue={editing.birthDate ?? ""} className={fieldClass} /></label>
+                </fieldset>
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">Responsável e login</legend>
+                  <label className="block text-sm text-slate-200">Nome do responsável<input name="guardianName" defaultValue={editing.guardianName ?? ""} className={fieldClass} /></label>
+                  <label className="block text-sm text-slate-200">Telefone do responsável (é o login da criança)<input name="guardianPhone" inputMode="numeric" required defaultValue={editing.guardianPhone ?? ""} className={fieldClass} /></label>
+                  <button type="button" className={buttonClass} onClick={() => run(() => api("/api/director/kids/students", "PATCH", { id: editing.id, resetPassword: true }), "Senha redefinida para tecnologia.")}>Redefinir senha para tecnologia</button>
+                </fieldset>
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">Turma</legend>
+                  <label className="block text-sm text-slate-200">Turma atual (trocar passa a criança para outra turma; o histórico fica guardado)
+                    <select name="classId" data-testid="student-class" defaultValue={editing.classId ?? ""} className={fieldClass}>
+                      {!editing.classId && <option value="">Sem turma</option>}
+                      {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </label>
+                </fieldset>
+              </div>
+            )}
+          </Modal>
         )}
       </section>
 

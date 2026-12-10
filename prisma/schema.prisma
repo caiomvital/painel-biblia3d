@@ -79,6 +79,8 @@ model User {
   /// Conta com a senha padrão: o aluno precisa criar uma senha nova antes de usar o painel (só vale para ALUNO).
   mustChangePassword Boolean  @default(true)
   preferences        Json     @default("{}")
+  /// Desativado pela direção (aluno ou professor): não entra mais, mas o histórico fica. Nulo = conta ativa.
+  deactivatedAt      DateTime?
 
   profile               Profile?
   student               Student?

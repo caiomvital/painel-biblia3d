@@ -47,6 +47,7 @@ export async function searchStudentsForStaff(session: StaffSession, q: string) {
   const rows = await prisma.student.findMany({
     where: {
       ...idFilter,
+      user: { deactivatedAt: null },
       OR: [
         { user: { name: { contains: text, mode: 'insensitive' } } },
         ...(digits.length >= 4 ? [{ guardianPhone: { endsWith: digits.slice(-8) } }] : []),
