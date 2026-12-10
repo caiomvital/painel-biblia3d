@@ -62,31 +62,40 @@ export function SyllabusManager() {
     setBusy(false);
   };
   const importLessons = () => {
-    if (mods.length > 0 && !window.confirm("Isso troca a lista que está na tela pelas aulas do Diógenes (só vale depois de Salvar). Continuar?")) return;
+    if (mods.length > 0 && !window.confirm("Isso troca a lista que está na tela pela lista pronta (só vale depois de Salvar). Continuar?")) return;
     setMods(lessonsForSuffix(suffix).map((l) => ({ title: l.title, description: "", topics: l.topics.join("\n") })));
-    setNotice("Aulas do Diógenes carregadas. Confira e clique em Salvar.");
+    setNotice("Lista pronta carregada. Confira e clique em Salvar conteúdo.");
   };
 
   return (
     <div className="space-y-4" data-testid="syllabus-manager">
       {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{notice}</p>}
-      <p className="text-sm text-slate-300">Cada turma tem o seu conteúdo: as aulas e os tópicos. Os pais leem na Área dos pais, e ao registrar o dia no O que aprendi você escolhe a aula e os tópicos entram preenchidos.</p>
-      <label className="block text-sm text-slate-200">Turma ou curso
+      <p className="text-sm text-slate-300">O conteúdo é a lista de aulas de uma turma, cada uma com seus tópicos. Os pais leem na Área dos pais, e o professor escolhe a aula ao registrar o dia: os tópicos já entram preenchidos.</p>
+      <section className="space-y-2 rounded-2xl border border-slate-700 bg-slate-900/70 p-4">
+        <h3 className="text-base font-bold text-white">1. Escolha a turma</h3>
+      <label className="block text-sm text-slate-200">Turma
         <select className={field} value={scope.key} data-testid="syllabus-scope" onChange={(e) => { const x = scopes.find((v) => v.key === e.target.value); setKey(e.target.value); setMods(x ? x.modules : []); setNotice(""); setError(""); }}>
           {scopes.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
       </label>
+        {!isClass && <p className="text-xs text-slate-400">Este é o conteúdo padrão do curso: vale para as turmas que ainda não têm o seu próprio.</p>}
+      </section>
       {isClass && (
-        <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-800 p-3">
-          <label className="text-sm text-slate-200">Aulas do Diógenes (aula 50 em diante), turma
-            <select className={field} value={suffix} onChange={(e) => setSuffix(e.target.value as "A" | "B" | "C")}>
-              <option value="A">A</option><option value="B">B</option><option value="C">C</option>
-            </select>
-          </label>
-          <button type="button" className={button} onClick={importLessons} data-testid="syllabus-import">Carregar as aulas</button>
-        </div>
+        <section className="space-y-2 rounded-2xl border border-slate-700 bg-slate-900/70 p-4">
+          <h3 className="text-base font-bold text-white">2. Comece de uma lista pronta (opcional)</h3>
+          <p className="text-sm text-slate-300">Preenche a lista abaixo com as aulas prontas do Diógenes, da aula 50 em diante. Nada é gravado até você tocar em Salvar.</p>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-sm text-slate-200">Qual lista (A, B ou C)
+              <select className={field} value={suffix} onChange={(e) => setSuffix(e.target.value as "A" | "B" | "C")}>
+                <option value="A">Lista A</option><option value="B">Lista B</option><option value="C">Lista C</option>
+              </select>
+            </label>
+            <button type="button" className={button} onClick={importLessons} data-testid="syllabus-import">Preencher com a lista</button>
+          </div>
+        </section>
       )}
+      <h3 className="text-base font-bold text-white">{isClass ? "3. Confira as aulas e os tópicos" : "2. Confira os módulos e os tópicos"}</h3>
       <ol className="space-y-3">
         {mods.map((m, i) => (
           <li key={i} className="space-y-2 rounded-xl border border-slate-800 p-3" data-testid={`syllabus-module-${i}`}>
@@ -114,8 +123,12 @@ export function SyllabusManager() {
       </ol>
       <div className="flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => setMods((cur) => [...cur, { title: "", description: "", topics: "" }])}>+ Adicionar {unit.toLowerCase()}</button>
-        <button type="button" className={button} disabled={busy} onClick={save} data-testid="syllabus-save">{busy ? "Salvando..." : "Salvar"}</button>
       </div>
+      <section className="space-y-2 rounded-2xl border border-slate-700 bg-slate-900/70 p-4">
+        <h3 className="text-base font-bold text-white">{isClass ? "4. Salve" : "3. Salve"}</h3>
+        <p className="text-sm text-slate-300">As mudanças só valem para os pais e para o professor depois de salvar.</p>
+        <button type="button" className={button} disabled={busy} onClick={save} data-testid="syllabus-save">{busy ? "Salvando..." : "Salvar conteúdo"}</button>
+      </section>
     </div>
   );
 }

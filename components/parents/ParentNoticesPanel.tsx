@@ -25,6 +25,22 @@ async function call(url: string, method?: string, body?: unknown) {
 }
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Recife" });
 
+/** Cartão com título e explicação próprios: cada tarefa da Área dos pais fica separada das outras. */
+function Card({ icon, title, hint, label, children }: { icon: string; title: string; hint: string; label: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={label} className="space-y-3 rounded-2xl border border-slate-700 bg-slate-900/70 p-4">
+      <header className="flex items-start gap-3 border-b border-slate-700 pb-3">
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-800 text-xl">{icon}</span>
+        <div className="min-w-0">
+          <h3 className="text-lg font-bold leading-tight text-white">{title}</h3>
+          <p className="text-sm text-slate-300">{hint}</p>
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 /** Área dos pais, lado de quem escreve: avaliação de cada aluno (fixada no topo) e avisos da turma ou da escola. */
 export function ParentNoticesPanel() {
   const [setup, setSetup] = useState<Setup | null>(null);
@@ -109,15 +125,15 @@ export function ParentNoticesPanel() {
 
   return (
     <div className="space-y-4" data-testid="parent-notices-panel">
+      <p className="text-sm text-slate-300">Aqui você escreve o que os pais leem na Área dos pais. São duas coisas diferentes: a <strong>avaliação de um aluno</strong> e os <strong>avisos</strong> para a turma ou a escola.</p>
       {error && <div role="alert" className="rounded-xl border border-red-500/60 bg-red-950/40 p-3 text-red-100">{error}</div>}
       {notice && <div role="status" className="rounded-xl border border-emerald-500/60 bg-emerald-950/40 p-3 text-emerald-100">{notice}</div>}
       {setup && setup.classes.length === 0 && !setup.canSchool && <p>Nenhuma turma atribuída a você. Peça à direção para vincular suas turmas.</p>}
 
       {setup && setup.classes.length > 0 && (
-        <section className={panel} aria-label="Avaliação do aluno">
-          <h3 className="text-lg font-bold">Avaliação do aluno</h3>
-          <p className="text-sm text-white/70">Aparece fixada no topo da Área dos pais. Escreva o resultado e como o aluno está indo, um tópico por linha.</p>
-          <label className="block text-sm">Turma
+        <Card icon="🧒" label="Avaliação do aluno" title="Avaliação de um aluno"
+          hint="Só os pais deste aluno veem. Fica fixada no topo da Área dos pais, com o resultado e como ele está indo.">
+          <label className="block text-sm">Turma do aluno
             <select className={field} value={classId} onChange={(e) => setClassId(e.target.value)}>
               {setup.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -138,14 +154,13 @@ export function ParentNoticesPanel() {
               <p className="text-xs text-white/60">Deixe em branco e salve para apagar a avaliação.</p>
             </>
           )}
-        </section>
+        </Card>
       )}
 
       {setup && (setup.classes.length > 0 || setup.canSchool) && (
-        <section className={panel} aria-label="Novo aviso">
-          <h3 className="text-lg font-bold">Novo aviso para os pais</h3>
-          <p className="text-sm text-white/70">Os pais veem os 7 avisos mais recentes. Use para o que é importante: eventos, cursos novos, datas.</p>
-          <label className="block text-sm">Para quem
+        <Card icon="📣" label="Novo aviso" title="Aviso para uma turma ou para a escola"
+          hint="Todos os pais da turma escolhida (ou da escola) veem. Eles leem os 7 avisos mais recentes: use para eventos, cursos novos e datas.">
+          <label className="block text-sm">Quem vai receber
             <select className={field} value={audience} onChange={(e) => setAudience(e.target.value)}>
               {setup.canSchool && <option value="ALL">Escola toda</option>}
               {setup.classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -161,12 +176,11 @@ export function ParentNoticesPanel() {
           <button className={primary} disabled={noticeBusy || !audience || !title.trim() || !lines.trim()} onClick={publish}>
             {noticeBusy ? "Publicando…" : "Publicar aviso"}
           </button>
-        </section>
+        </Card>
       )}
 
       {setup && setup.notices.length > 0 && (
-        <section className={panel} aria-label="Avisos publicados">
-          <h3 className="text-lg font-bold">Avisos publicados</h3>
+        <Card icon="📋" label="Avisos publicados" title="Avisos já publicados" hint="O que os pais estão vendo agora. Apague o que já passou.">
           <ul className="space-y-2">
             {setup.notices.map((n) => (
               <li key={n.id} className="rounded-xl border border-white/10 bg-black/20 p-3">
@@ -183,7 +197,7 @@ export function ParentNoticesPanel() {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
     </div>
   );
