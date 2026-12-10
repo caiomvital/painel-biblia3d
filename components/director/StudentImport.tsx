@@ -6,7 +6,6 @@ import { api, buttonClass, fieldClass, primaryClass } from "./director-ui";
 
 type Row = { line: number; name: string; phone: string; className: string; teacher: string; status: "create" | "exists" | "error"; message: string };
 
-const TEMPLATE = "nome;telefone;turma;professor;responsavel;nascimento\nMaria Souza;81999998888;Nome da turma;Nome do professor;Ana Souza;15/03/2016\n";
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }));
@@ -86,7 +85,7 @@ export function StudentImport({ onClose, onDone }: { onClose: () => void; onDone
             <h3 className="text-sm font-bold text-white">1. Planilha</h3>
             <p className="text-xs text-slate-300">Colunas: <strong>nome</strong>, <strong>telefone</strong> (do responsável, com DDD), <strong>turma</strong> e <strong>professor</strong> (só confere se é o professor da turma). Opcionais: <strong>responsavel</strong> e <strong>nascimento</strong> (dd/mm/aaaa). Todos entram com a senha tecnologia e trocam no primeiro acesso.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className={buttonClass} onClick={() => download("modelo-alunos.csv", TEMPLATE)}>Baixar modelo</button>
+              <a href="/modelo-alunos.csv" download="modelo-alunos.csv" className={buttonClass} data-testid="import-template">Baixar modelo</a>
               <label className="flex-1 text-sm text-slate-200">
                 <span className="sr-only">Escolher a planilha</span>
                 <input type="file" accept=".csv,text/csv,.txt" data-testid="import-file" className={`${fieldClass} !mt-0`} onChange={(e) => void choose(e.target.files?.[0])} />
