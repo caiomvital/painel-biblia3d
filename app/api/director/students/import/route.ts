@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { analyzeImport, MAX_IMPORT_CHARS, runImport } from '@/lib/student-import';
+import { xlsxToTable } from '@/lib/spreadsheet';
 
 /**
  * Importação de alunos por planilha (CSV). Só a direção.
@@ -14,13 +15,21 @@ export async function POST(req: NextRequest) {
   if (s.role !== 'DIRETOR') return NextResponse.json({ error: 'Acesso restrito à diretoria.' }, { status: 403 });
   try {
     const b = await req.json();
-    if (typeof b?.csv !== 'string' || !b.csv.trim()) return NextResponse.json({ error: 'Escolha o arquivo da planilha.' }, { status: 400 });
-    if (b.csv.length > MAX_IMPORT_CHARS) return NextResponse.json({ error: 'Arquivo grande demais. Envie até 300 alunos por vez.' }, { status: 413 });
+    // CSV como texto, ou planilha Excel (.xlsx) em base64
+    let source: string | string[][];
+    if (typeof b?.xlsx === 'string' && b.xlsx) {
+      if (b.xlsx.length > 900_000) return NextResponse.json({ error: 'Arquivo grande demais. Envie até 300 alunos por vez.' }, { status: 413 });
+      source = await xlsxToTable(Buffer.from(b.xlsx, 'base64'));
+    } else {
+      if (typeof b?.csv !== 'string' || !b.csv.trim()) return NextResponse.json({ error: 'Escolha o arquivo da planilha.' }, { status: 400 });
+      if (b.csv.length > MAX_IMPORT_CHARS) return NextResponse.json({ error: 'Arquivo grande demais. Envie até 300 alunos por vez.' }, { status: 413 });
+      source = b.csv;
+    }
     if (b.commit !== true) {
-      const a = await analyzeImport(b.csv);
+      const a = await analyzeImport(source);
       return a.error ? NextResponse.json({ error: a.error }, { status: 400 }) : NextResponse.json({ rows: a.rows });
     }
-    const r = await runImport(b.csv);
+    const r = await runImport(source);
     if ('error' in r && r.error) return NextResponse.json({ error: r.error }, { status: 400 });
     const failed = r.rows.filter((x) => x.status === 'error').length;
     const existing = r.rows.filter((x) => x.status === 'exists').length;
@@ -29,7 +38,9 @@ export async function POST(req: NextRequest) {
       summary: `Importação: ${r.created} cadastrados, ${existing} já existiam, ${failed} recusados`, reason: null,
     } });
     return NextResponse.json({ created: r.created, rows: r.rows });
-  } catch {
-    return NextResponse.json({ error: 'Não foi possível importar a planilha.' }, { status: 400 });
+  } catch (e) {
+    // mensagens de leitura do arquivo (xlsx inválido, linhas demais) são seguras para mostrar
+    const msg = e instanceof Error && /planilha|arquivo|linhas/i.test(e.message) ? e.message : 'Não foi possível importar a planilha.';
+    return NextResponse.json({ error: msg }, { status: 400 });
   }
 }
