@@ -14,6 +14,12 @@ function download(name: string, text: string) {
 }
 const q = (v: string) => `"${v.replace(/"/g, '""')}"`;
 
+function toBase64(buf: ArrayBuffer) {
+  const bytes = new Uint8Array(buf); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
 /** Lê o arquivo como UTF-8; se vier do Excel antigo (Windows-1252), converte para não estragar os acentos. */
 async function readText(file: File) {
   const buf = await file.arrayBuffer();
@@ -29,7 +35,7 @@ const label: Record<Row["status"], string> = { create: "Vai cadastrar", exists: 
 
 /** Importação de alunos por planilha: 1) modelo e arquivo, 2) prévia linha a linha sem gravar nada, 3) importar. */
 export function StudentImport({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
-  const [csv, setCsv] = useState("");
+  const [payload, setPayload] = useState<{ csv: string } | { xlsx: string }>({ csv: "" });
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<Row[] | null>(null);
   const [created, setCreated] = useState<number | null>(null);
@@ -38,11 +44,11 @@ export function StudentImport({ onClose, onDone }: { onClose: () => void; onDone
   const [error, setError] = useState("");
   const latest = useRef(0); // só a resposta do arquivo mais recente vale
 
-  const preview = async (text: string) => {
+  const preview = async (body: { csv: string } | { xlsx: string }) => {
     const mine = ++latest.current;
     setBusy(true); setError(""); setRows(null); setCreated(null);
     try {
-      const r = await api("/api/director/students/import", "POST", { csv: text });
+      const r = await api("/api/director/students/import", "POST", body);
       if (mine === latest.current) setRows(r.rows);
     } catch (e) { if (mine === latest.current) setError((e as Error).message); }
     if (mine === latest.current) setBusy(false);
@@ -50,12 +56,12 @@ export function StudentImport({ onClose, onDone }: { onClose: () => void; onDone
   const choose = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 600_000) { setError("Arquivo grande demais. Envie até 300 alunos por vez."); return; }
-    const text = await readText(file);
-    setCsv(text); setFileName(file.name); await preview(text);
+    const body = /\.xlsx$/i.test(file.name) ? { xlsx: toBase64(await file.arrayBuffer()) } : { csv: await readText(file) };
+    setPayload(body); setFileName(file.name); await preview(body);
   };
   const run = async () => {
     setBusy(true); setError("");
-    try { const r = await api("/api/director/students/import", "POST", { csv, commit: true }); setRows(r.rows); setCreated(r.created); onDone(); }
+    try { const r = await api("/api/director/students/import", "POST", { ...payload, commit: true }); setRows(r.rows); setCreated(r.created); onDone(); }
     catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
@@ -83,12 +89,12 @@ export function StudentImport({ onClose, onDone }: { onClose: () => void; onDone
         {!done && (
           <section className="space-y-2 rounded-2xl border border-slate-700 p-3">
             <h3 className="text-sm font-bold text-white">1. Planilha</h3>
-            <p className="text-xs text-slate-300">Colunas: <strong>nome</strong>, <strong>telefone</strong> (do responsável, com DDD), <strong>turma</strong> e <strong>professor</strong> (só confere se é o professor da turma). Opcionais: <strong>responsavel</strong> e <strong>nascimento</strong> (dd/mm/aaaa). Todos entram com a senha tecnologia e trocam no primeiro acesso.</p>
+            <p className="text-xs text-slate-300">Baixe o modelo, preencha no Excel (na coluna Turma escolha na lista: o professor aparece sozinho) e envie o arquivo aqui. Só o nome, o telefone do responsável e a turma são obrigatórios. Todos entram com a senha tecnologia e trocam no primeiro acesso. Também aceito arquivo CSV.</p>
             <div className="flex flex-wrap items-center gap-2">
-              <a href="/modelo-alunos.csv" download="modelo-alunos.csv" className={buttonClass} data-testid="import-template">Baixar modelo</a>
+              <a href="/api/director/students/template" download="modelo-alunos.xlsx" className={buttonClass} data-testid="import-template">Baixar modelo (Excel)</a>
               <label className="flex-1 text-sm text-slate-200">
                 <span className="sr-only">Escolher a planilha</span>
-                <input type="file" accept=".csv,text/csv,.txt" data-testid="import-file" className={`${fieldClass} !mt-0`} onChange={(e) => void choose(e.target.files?.[0])} />
+                <input type="file" accept=".xlsx,.csv,text/csv,.txt" data-testid="import-file" className={`${fieldClass} !mt-0`} onChange={(e) => void choose(e.target.files?.[0])} />
               </label>
             </div>
             {fileName && <p className="text-xs text-slate-400">Arquivo: {fileName}</p>}

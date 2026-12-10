@@ -52,12 +52,12 @@ export function teacherMatches(given: string, teacherName: string, teacherLogin:
   return short.length >= 4 && long.includes(short);
 }
 
-export async function analyzeImport(text: string): Promise<{ rows: ImportRow[]; error?: string }> {
-  if (text.length > MAX_IMPORT_CHARS) return { rows: [], error: 'Arquivo grande demais. Envie até 300 alunos por vez.' };
-  const table = parseCsv(text).filter((r) => r.some((c) => c.trim() !== ''));
+export async function analyzeImport(source: string | string[][]): Promise<{ rows: ImportRow[]; error?: string }> {
+  if (typeof source === 'string' && source.length > MAX_IMPORT_CHARS) return { rows: [], error: 'Arquivo grande demais. Envie até 300 alunos por vez.' };
+  const table = (typeof source === 'string' ? parseCsv(source) : source).filter((r) => r.some((c) => c.trim() !== ''));
   if (table.length < 2) return { rows: [], error: 'A planilha está vazia. Preencha uma linha por aluno, depois do cabeçalho.' };
   const col: Partial<Record<(typeof HEADERS)[string], number>> = {};
-  table[0].forEach((h, i) => { const k = HEADERS[strip(h)]; if (k && col[k] === undefined) col[k] = i; });
+  table[0].forEach((h, i) => { const k = HEADERS[strip(h.replace(/\([^)]*\)/g, ''))]; if (k && col[k] === undefined) col[k] = i; });
   const missing = REQUIRED.filter(([k]) => col[k as keyof typeof col] === undefined).map(([, label]) => label);
   if (missing.length) return { rows: [], error: `Faltam as colunas: ${missing.join(', ')}. Baixe o modelo para ver o cabeçalho certo.` };
   const body = table.slice(1);
@@ -95,10 +95,12 @@ export async function analyzeImport(text: string): Promise<{ rows: ImportRow[]; 
     if (found.length > 1) { fail(`Há mais de uma turma chamada "${p.className}".`); continue; }
     const cls = found[0];
     if (cls.status === 'FINISHED') { fail(`A turma ${cls.name} está encerrada.`); continue; }
-    if (!p.teacher) { fail('Informe o professor da turma.'); continue; }
-    const tName = cls.teacher?.user.name ?? '';
-    if (!tName) { fail(`A turma ${cls.name} ainda não tem professor.`); continue; }
-    if (!teacherMatches(p.teacher, tName, cls.teacher?.user.email ?? '')) { fail(`O professor da turma ${cls.name} é ${tName}, não ${p.teacher}.`); continue; }
+    // O professor só confere a turma: em branco não confere nada (a planilha Excel o preenche sozinha); preenchido, tem de ser o da turma.
+    if (p.teacher) {
+      const tName = cls.teacher?.user.name ?? '';
+      if (!tName) { fail(`A turma ${cls.name} ainda não tem professor.`); continue; }
+      if (!teacherMatches(p.teacher, tName, cls.teacher?.user.email ?? '')) { fail(`O professor da turma ${cls.name} é ${tName}, não ${p.teacher}.`); continue; }
+    }
     if (p.birthDate && !parseBirthDate(p.birthDate)) { fail('Nascimento inválido. Use dd/mm/aaaa.'); continue; }
     p.classId = cls.id;
     const key = `${phone}|${strip(p.name)}`;
@@ -111,8 +113,8 @@ export async function analyzeImport(text: string): Promise<{ rows: ImportRow[]; 
 }
 
 /** Cadastra as linhas válidas (revalida tudo no servidor: nunca confia na prévia). Cada aluno entra com a senha padrão e já pode acessar. */
-export async function runImport(text: string) {
-  const a = await analyzeImport(text);
+export async function runImport(source: string | string[][]) {
+  const a = await analyzeImport(source);
   if (a.error) return { error: a.error, rows: [] as ImportRow[], created: 0 };
   let created = 0;
   for (const p of a.rows) {
