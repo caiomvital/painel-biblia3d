@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, buttonClass, dangerClass, fieldClass, primaryClass } from "./director-ui";
 import { Modal } from "@/components/common/Modal";
+import { StudentImport } from "./StudentImport";
 import { matchesQuestion } from "@/lib/question-bank";
 
 type KStudent = {
@@ -36,6 +37,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
+  const [importing, setImporting] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [reactivateClass, setReactivateClass] = useState("");
@@ -151,7 +153,10 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-white">Alunos ({activeStudents.length}{activeStudents.length !== students.length - inactiveStudents.length ? ` de ${students.length - inactiveStudents.length}` : ""})</h3>
-          {onCreateStudent && <button className={buttonClass} onClick={onCreateStudent}>Cadastrar aluno</button>}
+          <div className="flex flex-wrap gap-2">
+            <button className={buttonClass} onClick={() => setImporting(true)} data-testid="import-open">Importar planilha</button>
+            {onCreateStudent && <button className={buttonClass} onClick={onCreateStudent}>Cadastrar aluno</button>}
+          </div>
         </div>
         <p className="text-xs text-slate-400">O telefone do responsável é o usuário de login da criança (DDD + número, ex.: 81995474295). Senha inicial: tecnologia (a criança troca no primeiro acesso).</p>
         <div className="flex flex-wrap gap-2">
@@ -190,6 +195,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
             </ul>
           </details>
         )}
+        {importing && <StudentImport onClose={() => setImporting(false)} onDone={() => void reload()} />}
         {editing && (
           <Modal
             title={editing.inactive ? "Aluno desativado" : "Editar aluno"}
