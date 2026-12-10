@@ -10,7 +10,6 @@ import DirectorFinanceControls from "./DirectorFinanceControls";
 import { DirectorKids } from "./DirectorKids";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
-import { DirectorCourses } from "./DirectorCourses";
 import {
   api,
   buttonClass,
@@ -20,7 +19,6 @@ import {
 } from "./director-ui";
 const tabs = [
   "Visão Geral",
-  "Cursos",
   "Turmas",
   "Professores",
   "Gamificação e Leilões",
@@ -36,7 +34,7 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Início", tabs: ["Visão Geral"] },
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
-  { label: "Configurações", tabs: ["Turmas", "Professores", "Cursos", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático"] },
+  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático"] },
 ];
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
@@ -59,7 +57,7 @@ export function DirectorView() {
     function onNavigate(event: Event) {
       const detail = (event as CustomEvent<import('@/lib/panel-navigation').PanelTarget>).detail;
       setClassId(''); setTeacherId(''); setSearch('');
-      const mapping: Record<string, Tab> = { overview: 'Visão Geral', registrations: 'Alunos', students: 'Alunos', teachers: 'Professores', classes: 'Turmas', courses: 'Cursos', auction: 'Gamificação e Leilões' };
+      const mapping: Record<string, Tab> = { overview: 'Visão Geral', registrations: 'Alunos', students: 'Alunos', teachers: 'Professores', classes: 'Turmas', courses: 'Turmas', auction: 'Gamificação e Leilões' };
       setTab(mapping[detail.target] ?? 'Visão Geral');
       if (detail.classId) setClassId(detail.classId);
       if (detail.target === 'classes' && detail.id) setClassId(detail.id);
@@ -277,7 +275,6 @@ export function DirectorView() {
           </div>
         </>
       )}
-      {tab === "Cursos" && <DirectorCourses data={data} onCreated={async () => { await reload(); setNotice("Curso cadastrado. Agora você já pode criar uma turma com ele."); }} />}
       {tab === "Turmas" && (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -292,8 +289,7 @@ export function DirectorView() {
           </div>
           {!data.courses.length && (
             <section className={`${panel} max-w-2xl`}>
-              <p className="text-sm text-slate-300">Cadastre um curso primeiro. Depois, volte aqui e selecione esse curso ao criar a turma.</p>
-              <button className={buttonClass} onClick={() => navigate("Cursos")}>Cadastrar curso</button>
+              <p className="text-sm text-slate-300">Não há nenhum curso cadastrado no sistema, e a turma precisa de um. Fale com o suporte para criar o curso base.</p>
             </section>
           )}
           {cls ? (
@@ -336,10 +332,15 @@ export function DirectorView() {
                     <div key={e.id} className="flex flex-wrap items-center justify-between gap-2">
                       <span>{e.name} • {statusLabel[e.status]}</span>
                       {e.status === "ACTIVE" && <button className={buttonClass} disabled={busy} onClick={() => {
-                        if (window.confirm(`Remover ${e.name} desta turma? O histórico será preservado.`)) {
+                        if (window.confirm(`Remover ${e.name} desta turma? O histórico será preservado e você pode reativar depois.`)) {
                           void mutate("/api/director/enrollments", "PUT", { id: e.id, status: "DROPPED", reason: "Removido desta turma pela direção." });
                         }
                       }}>Remover da turma</button>}
+                      {e.status === "DROPPED" && <button className={buttonClass} disabled={busy} data-testid="reactivate-enrollment" onClick={() => {
+                        if (window.confirm(`Reativar ${e.name} nesta turma?`)) {
+                          void mutate("/api/director/enrollments", "PUT", { id: e.id, status: "ACTIVE", reason: "Reativado nesta turma pela direção." });
+                        }
+                      }}>Reativar na turma</button>}
                     </div>
                   ))
                 ) : (

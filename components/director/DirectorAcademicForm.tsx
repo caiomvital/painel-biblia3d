@@ -19,7 +19,12 @@ export default function DirectorAcademicForm({
   onClose: () => void;
   onSaved: () => Promise<void>;
 }) {
-  const [values, setValues] = useState(editor.values);
+  // Só existe um curso base: ao criar uma turma ele já vem escolhido.
+  const [values, setValues] = useState(() => (
+    editor.kind === "classes" && !editor.id && !editor.values.courseId && data.courses.length === 1
+      ? { ...editor.values, courseId: data.courses[0].id }
+      : editor.values
+  ));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const names = { classes: "turma", teachers: "professor", students: "aluno" };
