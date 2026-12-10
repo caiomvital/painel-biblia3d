@@ -1,14 +1,22 @@
 import { prisma } from './prisma';
-import { createStudentByDirector, studentPhone } from './academic-service';
+import { ACADEMY_CLASS_CODE, createStudentByDirector, studentPhone } from './academic-service';
 import { parseBirthDate } from './kids-service';
+import { nameSimilarity, suggestClasses } from './class-suggest';
 
 export const MAX_IMPORT_ROWS = 300;
 export const MAX_IMPORT_CHARS = 400_000;
 
-export type ImportStatus = 'create' | 'exists' | 'error';
+/** create = será cadastrado; exists = já está nessa turma; move = já existe em outra turma; similar = mesmo nome com outro telefone; error = não deu. */
+export type ImportStatus = 'create' | 'exists' | 'move' | 'similar' | 'error';
+/** "Você quis dizer…": aplicar a turma sugerida (e, se preciso, ignorar a conferência do professor) naquela linha. */
+export type ImportSuggestion = { classId: string; label: string; ignoreTeacher?: boolean; best?: boolean };
+export type ImportOverrides = Record<number, { classId?: string; ignoreTeacher?: boolean }>;
 export type ImportRow = {
   line: number; name: string; phone: string; className: string; teacher: string; guardianName: string; birthDate: string;
   status: ImportStatus; message: string; classId?: string;
+  suggestions?: ImportSuggestion[]; warning?: string; studentId?: string;
+  /** false = linha repetida na própria planilha: não vai para "Não cadastrados". */
+  pending?: boolean;
 };
 
 const strip = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -52,7 +60,7 @@ export function teacherMatches(given: string, teacherName: string, teacherLogin:
   return short.length >= 4 && long.includes(short);
 }
 
-export async function analyzeImport(source: string | string[][]): Promise<{ rows: ImportRow[]; error?: string }> {
+export async function analyzeImport(source: string | string[][], overrides: ImportOverrides = {}): Promise<{ rows: ImportRow[]; error?: string }> {
   if (typeof source === 'string' && source.length > MAX_IMPORT_CHARS) return { rows: [], error: 'Arquivo grande demais. Envie até 300 alunos por vez.' };
   const table = (typeof source === 'string' ? parseCsv(source) : source).filter((r) => r.some((c) => c.trim() !== ''));
   if (table.length < 2) return { rows: [], error: 'A planilha está vazia. Preencha uma linha por aluno, depois do cabeçalho.' };
@@ -66,6 +74,9 @@ export async function analyzeImport(source: string | string[][]): Promise<{ rows
   const classes = await prisma.class.findMany({ select: { id: true, name: true, code: true, status: true, teacher: { select: { user: { select: { name: true, email: true } } } } } });
   const byName = new Map<string, typeof classes>();
   for (const c of classes) for (const k of new Set([strip(c.name), strip(c.code)])) byName.set(k, [...(byName.get(k) ?? []), c]);
+  const byId = new Map(classes.map((c) => [c.id, c]));
+  const openClasses = classes.filter((c) => c.status !== 'FINISHED' && c.code !== ACADEMY_CLASS_CODE)
+    .map((c) => ({ id: c.id, name: c.name, teacher: c.teacher?.user.name ?? '' }));
 
   const cell = (r: string[], k: keyof typeof col) => (col[k] === undefined ? '' : (r[col[k] as number] ?? '').trim());
   const parsed: ImportRow[] = body.map((r, i) => ({
@@ -73,49 +84,103 @@ export async function analyzeImport(source: string | string[][]): Promise<{ rows
     guardianName: cell(r, 'guardianName'), birthDate: cell(r, 'birthDate'), status: 'create' as ImportStatus, message: '',
   }));
 
-  // alunos que já existem: mesmo telefone e mesmo nome
-  const phones = new Set<string>();
-  for (const p of parsed) { try { phones.add(studentPhone(p.phone)); } catch { /* o erro aparece abaixo */ } }
-  const known = phones.size ? await prisma.student.findMany({
-    where: { guardianPhone: { in: Array.from(phones) } },
-    select: { guardianPhone: true, user: { select: { name: true } }, enrollments: { where: { status: 'ACTIVE' }, select: { class: { select: { name: true } } }, take: 1 } },
-  }) : [];
-  const knownMap = new Map(known.map((k) => [`${k.guardianPhone}|${strip(k.user.name)}`, k.enrollments[0]?.class.name ?? null]));
+  // alunos que já existem (para achar o mesmo aluno, o nome parecido e a turma em que ele está)
+  const all = await prisma.student.findMany({
+    select: {
+      id: true, guardianPhone: true, user: { select: { name: true } },
+      enrollments: { where: { status: 'ACTIVE' }, select: { classId: true, class: { select: { name: true, code: true } } } },
+    },
+  });
+  const knownMap = new Map(all.map((k) => [`${k.guardianPhone}|${strip(k.user.name)}`, k]));
+  const byFullName = new Map<string, typeof all>();
+  for (const k of all) byFullName.set(strip(k.user.name), [...(byFullName.get(strip(k.user.name)) ?? []), k]);
 
   const seen = new Map<string, number>();
   for (const p of parsed) {
-    const fail = (m: string) => { p.status = 'error'; p.message = m; };
+    const fail = (m: string, suggestions?: ImportSuggestion[]) => { p.status = 'error'; p.message = m; if (suggestions?.length) p.suggestions = suggestions; };
     if (p.name.length < 2 || p.name.length > 120) { fail('Nome inválido (de 2 a 120 letras).'); continue; }
     let phone: string;
     try { phone = studentPhone(p.phone); } catch { fail('Telefone inválido. Use DDD + número, ex.: 81995474295.'); continue; }
     p.phone = phone;
     if (!p.className) { fail('Informe a turma.'); continue; }
-    const found = byName.get(strip(p.className)) ?? [];
-    if (found.length === 0) { fail(`A turma "${p.className}" não existe.`); continue; }
-    if (found.length > 1) { fail(`Há mais de uma turma chamada "${p.className}".`); continue; }
-    const cls = found[0];
+    const ov = overrides[p.line];
+    let cls: (typeof classes)[number];
+    if (ov?.classId && byId.has(ov.classId)) cls = byId.get(ov.classId)!;
+    else {
+      const found = byName.get(strip(p.className)) ?? [];
+      if (found.length > 1) { fail(`Há mais de uma turma chamada "${p.className}".`); continue; }
+      if (found.length === 0) {
+        const s = suggestClasses(p.className, openClasses);
+        const list: ImportSuggestion[] = (s.best ? [s.best] : s.options).map((c) => ({ classId: c.id, label: c.name, best: !!s.best }));
+        fail(`A turma "${p.className}" não existe.`, list);
+        continue;
+      }
+      cls = found[0];
+    }
     if (cls.status === 'FINISHED') { fail(`A turma ${cls.name} está encerrada.`); continue; }
     // O professor só confere a turma: em branco não confere nada (a planilha Excel o preenche sozinha); preenchido, tem de ser o da turma.
-    if (p.teacher) {
+    if (p.teacher && !ov?.ignoreTeacher) {
       const tName = cls.teacher?.user.name ?? '';
       if (!tName) { fail(`A turma ${cls.name} ainda não tem professor.`); continue; }
-      if (!teacherMatches(p.teacher, tName, cls.teacher?.user.email ?? '')) { fail(`O professor da turma ${cls.name} é ${tName}, não ${p.teacher}.`); continue; }
+      if (!teacherMatches(p.teacher, tName, cls.teacher?.user.email ?? '')) {
+        fail(`O professor da turma ${cls.name} é ${tName}, não ${p.teacher}.`, [{ classId: cls.id, label: `${cls.name} (professor ${tName})`, ignoreTeacher: true }]);
+        continue;
+      }
     }
     if (p.birthDate && !parseBirthDate(p.birthDate)) { fail('Nascimento inválido. Use dd/mm/aaaa.'); continue; }
     p.classId = cls.id;
     const key = `${phone}|${strip(p.name)}`;
-    if (seen.has(key)) { fail(`Repetido na planilha (linha ${seen.get(key)}).`); continue; }
+    if (seen.has(key)) { fail(`Repetido na planilha (linha ${seen.get(key)}).`); p.pending = false; continue; }
     seen.set(key, p.line);
-    if (knownMap.has(key)) { p.status = 'exists'; const cur = knownMap.get(key); p.message = cur ? `Já cadastrado (turma atual: ${cur}). Nada será alterado.` : 'Já cadastrado, sem turma. Nada será alterado.'; continue; }
+    const same = knownMap.get(key);
+    if (same) {
+      p.studentId = same.id;
+      if (same.enrollments.some((e) => e.classId === cls.id)) { p.status = 'exists'; p.message = `Já cadastrado na turma ${cls.name}. Nada será alterado.`; continue; }
+      const current = same.enrollments.filter((e) => e.class.code !== ACADEMY_CLASS_CODE).map((e) => e.class.name);
+      p.status = 'move';
+      p.message = current.length
+        ? `Já cadastrado na turma ${current.join(', ')}; a planilha pede ${cls.name}. Vai para "Não cadastrados" para você decidir se move.`
+        : `Já cadastrado, sem turma; a planilha pede ${cls.name}. Vai para "Não cadastrados" para você decidir se matricula.`;
+      continue;
+    }
+    // mesmo nome, outro telefone: pode ser a mesma criança com o número trocado — pergunta antes de cadastrar
+    const twin = (byFullName.get(strip(p.name)) ?? [])[0];
+    if (twin) {
+      p.status = 'similar'; p.studentId = twin.id;
+      p.message = `Já existe "${twin.user.name}" com outro telefone (final ${(twin.guardianPhone ?? '').slice(-4) || '—'}). É outra criança? Vai para "Não cadastrados".`;
+      continue;
+    }
+    const near = all.map((k) => ({ k, s: nameSimilarity(p.name, k.user.name) })).filter((x) => x.s >= 0.9).sort((a, b) => b.s - a.s)[0];
+    if (near) p.warning = `Parecido com "${near.k.user.name}" (telefone final ${(near.k.guardianPhone ?? '').slice(-4) || '—'}). Confira para não duplicar.`;
     p.message = 'Será cadastrado.';
   }
   return { rows: parsed };
 }
 
+const PENDING_KIND: Partial<Record<ImportStatus, string>> = { error: 'error', move: 'move', similar: 'similar' };
+
+/** Guarda as linhas que não foram cadastradas para a direção resolver em Alunos > Não cadastrados (sem repetir a mesma linha). */
+export async function savePending(rows: ImportRow[]): Promise<number> {
+  let saved = 0;
+  for (const p of rows) {
+    const kind = PENDING_KIND[p.status];
+    if (!kind || p.pending === false) continue;
+    const exists = await prisma.importPending.findFirst({ where: { kind, name: p.name, phone: p.phone, className: p.className }, select: { id: true } });
+    if (exists) continue;
+    await prisma.importPending.create({ data: {
+      kind, name: p.name.slice(0, 120), phone: p.phone.slice(0, 40), className: p.className.slice(0, 120), teacher: p.teacher.slice(0, 120),
+      guardianName: p.guardianName.slice(0, 120), birthDate: p.birthDate.slice(0, 20), reason: p.message.slice(0, 300),
+      studentId: p.studentId ?? null, classId: p.classId ?? null,
+    } });
+    saved++;
+  }
+  return saved;
+}
+
 /** Cadastra as linhas válidas (revalida tudo no servidor: nunca confia na prévia). Cada aluno entra com a senha padrão e já pode acessar. */
-export async function runImport(source: string | string[][]) {
-  const a = await analyzeImport(source);
-  if (a.error) return { error: a.error, rows: [] as ImportRow[], created: 0 };
+export async function runImport(source: string | string[][], overrides: ImportOverrides = {}) {
+  const a = await analyzeImport(source, overrides);
+  if (a.error) return { error: a.error, rows: [] as ImportRow[], created: 0, pending: 0 };
   let created = 0;
   for (const p of a.rows) {
     if (p.status !== 'create' || !p.classId) continue;
@@ -131,5 +196,6 @@ export async function runImport(source: string | string[][]) {
       p.status = 'error'; p.message = e instanceof Error && e.message ? e.message.slice(0, 160) : 'Não foi possível cadastrar.';
     }
   }
-  return { rows: a.rows, created };
+  const pending = await savePending(a.rows);
+  return { rows: a.rows, created, pending };
 }

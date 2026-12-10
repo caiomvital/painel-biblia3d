@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, buttonClass, dangerClass, fieldClass, primaryClass } from "./director-ui";
 import { Modal } from "@/components/common/Modal";
 import { StudentImport } from "./StudentImport";
+import { PendingStudents } from "./PendingStudents";
 import { matchesQuestion } from "@/lib/question-bank";
 
 type KStudent = {
@@ -39,6 +40,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
   const [importing, setImporting] = useState(false);
+  const [pendingVersion, setPendingVersion] = useState(0);
   const [studentSearch, setStudentSearch] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [reactivateClass, setReactivateClass] = useState("");
@@ -160,6 +162,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
           </div>
         </div>
         <p className="text-xs text-slate-400">O telefone do responsável é o usuário de login da criança (DDD + número, ex.: 81995474295). Senha inicial: tecnologia (a criança troca no primeiro acesso).</p>
+        <PendingStudents version={pendingVersion} onChanged={() => void reload()} />
         <div className="flex flex-wrap gap-2">
           <input value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} placeholder="Buscar por nome, responsável ou telefone" aria-label="Buscar aluno" className={`${fieldClass} !mt-0 min-w-[14rem] flex-1`} />
           <select value={studentClass} onChange={(e) => setStudentClass(e.target.value)} aria-label="Filtrar por turma" className={`${fieldClass} !mt-0 w-auto`}>
@@ -196,7 +199,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
             </ul>
           </details>
         )}
-        {importing && <StudentImport onClose={() => setImporting(false)} onDone={() => void reload()} />}
+        {importing && <StudentImport onClose={() => setImporting(false)} onDone={() => { void reload(); setPendingVersion((v) => v + 1); }} />}
         {editing && (
           <Modal
             title={editing.inactive ? "Aluno desativado" : "Editar aluno"}

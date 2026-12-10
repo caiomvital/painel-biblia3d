@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { analyzeImport, MAX_IMPORT_CHARS, runImport } from '@/lib/student-import';
+import { analyzeImport, MAX_IMPORT_CHARS, runImport, type ImportOverrides } from '@/lib/student-import';
 import { xlsxToTable } from '@/lib/spreadsheet';
 
 /**
@@ -25,19 +25,28 @@ export async function POST(req: NextRequest) {
       if (b.csv.length > MAX_IMPORT_CHARS) return NextResponse.json({ error: 'Arquivo grande demais. Envie até 300 alunos por vez.' }, { status: 413 });
       source = b.csv;
     }
+    // "Você quis dizer…": a direção escolheu uma turma sugerida para algumas linhas (chave = número da linha)
+    const overrides: ImportOverrides = {};
+    if (b?.overrides && typeof b.overrides === 'object') {
+      for (const [k, v] of Object.entries(b.overrides as Record<string, { classId?: unknown; ignoreTeacher?: unknown }>)) {
+        const line = Number(k);
+        if (Number.isInteger(line) && v && typeof v === 'object') overrides[line] = { classId: typeof v.classId === 'string' ? v.classId : undefined, ignoreTeacher: v.ignoreTeacher === true };
+      }
+    }
     if (b.commit !== true) {
-      const a = await analyzeImport(source);
+      const a = await analyzeImport(source, overrides);
       return a.error ? NextResponse.json({ error: a.error }, { status: 400 }) : NextResponse.json({ rows: a.rows });
     }
-    const r = await runImport(source);
+    const r = await runImport(source, overrides);
     if ('error' in r && r.error) return NextResponse.json({ error: r.error }, { status: 400 });
     const failed = r.rows.filter((x) => x.status === 'error').length;
     const existing = r.rows.filter((x) => x.status === 'exists').length;
+    const waiting = r.rows.filter((x) => x.status === 'move' || x.status === 'similar').length;
     await prisma.auditLog.create({ data: {
       actorId: s.id, actorName: s.name, action: 'Alunos importados por planilha', entityId: 'import',
-      summary: `Importação: ${r.created} cadastrados, ${existing} já existiam, ${failed} recusados`, reason: null,
+      summary: `Importação: ${r.created} cadastrados, ${existing} já existiam, ${waiting} aguardando decisão, ${failed} recusados`, reason: null,
     } });
-    return NextResponse.json({ created: r.created, rows: r.rows });
+    return NextResponse.json({ created: r.created, pending: r.pending, rows: r.rows });
   } catch (e) {
     // mensagens de leitura do arquivo (xlsx inválido, linhas demais) são seguras para mostrar
     const msg = e instanceof Error && /planilha|arquivo|linhas/i.test(e.message) ? e.message : 'Não foi possível importar a planilha.';

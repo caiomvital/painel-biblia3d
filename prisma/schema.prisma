@@ -1059,6 +1059,25 @@ model StudentEvaluation {
   student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
 }
 
+/// Linhas da planilha de alunos que não puderam ser cadastradas (erro, aluno que já existe em outra turma, nome igual com outro telefone).
+/// A direção resolve em Alunos > Não cadastrados: corrige e cadastra, move de turma ou descarta.
+model ImportPending {
+  id           String   @id @default(cuid())
+  kind         String // error | move | similar
+  name         String
+  phone        String
+  className    String
+  teacher      String   @default("")
+  guardianName String   @default("")
+  birthDate    String   @default("")
+  reason       String
+  studentId    String? // move: aluno que já existe; similar: aluno de mesmo nome
+  classId      String? // turma reconhecida na planilha
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
 /// Aviso para os pais: de uma turma (classId) ou da escola toda (classId nulo, só a direção). A Área dos pais mostra os 7 mais recentes.
 model ParentNotice {
   id           String   @id @default(cuid())
