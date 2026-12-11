@@ -1,4 +1,5 @@
 "use client";
+import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { EventsManager } from "@/components/common/EventsManager";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { useEffect, useState } from "react";
@@ -37,7 +38,7 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Início", tabs: ["Visão Geral"] },
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
-  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Recados", "Avisos aos pais", "Conteúdo Programático"] },
+  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático"] },
 ];
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
@@ -548,7 +549,7 @@ export function DirectorView() {
       {tab === "Eventos" && <EventsManager />}
       {tab === "Conteúdo Programático" && <SyllabusManager />}
       {tab === "Atitudes" && <AttitudesPanel />}
-      {tab === "Recados" && <MessagesPanel />}
+      {STUDENT_MESSAGES_ENABLED && tab === "Recados" && <MessagesPanel />}
       {tab === "Avisos aos pais" && <ParentNoticesPanel />}
       {editor && (
         <DirectorAcademicForm

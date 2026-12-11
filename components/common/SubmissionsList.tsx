@@ -1,5 +1,6 @@
 "use client";
 
+import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MessageForm } from "@/components/messages/MessageForm";
@@ -54,12 +55,12 @@ export function SubmissionsList() {
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
               <a href={i.href} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-600 px-3 py-1.5 text-center text-sm font-semibold text-slate-100 hover:bg-slate-800">Abrir</a>
-              {i.studentId && <button type="button" onClick={() => { setSentTo(""); setMessageTo(i); }} data-testid="submission-message" className="rounded-xl border border-slate-600 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-800">Recado</button>}
+              {STUDENT_MESSAGES_ENABLED && i.studentId && <button type="button" onClick={() => { setSentTo(""); setMessageTo(i); }} data-testid="submission-message" className="rounded-xl border border-slate-600 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-800">Recado</button>}
             </div>
           </li>
         ))}
       </ul>
-      {messageTo?.studentId && <MessageForm studentId={messageTo.studentId} studentName={messageTo.authorName} onClose={() => setMessageTo(null)} onSaved={() => { setSentTo(messageTo.authorName); setMessageTo(null); }} />}
+      {STUDENT_MESSAGES_ENABLED && messageTo?.studentId && <MessageForm studentId={messageTo.studentId} studentName={messageTo.authorName} onClose={() => setMessageTo(null)} onSaved={() => { setSentTo(messageTo.authorName); setMessageTo(null); }} />}
     </section>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useState } from "react";
 import { api, buttonClass, dangerClass, fieldClass, primaryClass } from "./director-ui";
@@ -230,7 +231,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                 {!editing.inactive && <button className={primaryClass} type="submit">Salvar</button>}
                 <button className={buttonClass} type="button" onClick={() => setEditing(null)}>{editing.inactive ? "Fechar" : "Cancelar"}</button>
                 {editing.accessPending && <button className={buttonClass} type="button" onClick={() => run(async () => { await api("/api/director/kids/students", "PATCH", { id: editing.id, release: true }); setEditing(null); }, "Acesso liberado.")}>Liberar acesso</button>}
-                {!editing.inactive && editing.classId && <button className={buttonClass} type="button" data-testid="student-message" onClick={() => { setMessageTo(editing); setEditing(null); }}>Enviar recado</button>}
+                {STUDENT_MESSAGES_ENABLED && !editing.inactive && editing.classId && <button className={buttonClass} type="button" data-testid="student-message" onClick={() => { setMessageTo(editing); setEditing(null); }}>Enviar recado</button>}
                 {!editing.inactive && <button className={`${dangerClass} ml-auto`} type="button" data-testid="deactivate-student" onClick={() => setActive(editing, false)}>Desativar aluno</button>}
               </>
             }
@@ -298,7 +299,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
       </details>
 
       <SubmissionsList />
-      {messageTo && <MessageForm studentId={messageTo.id} studentName={messageTo.name} onClose={() => setMessageTo(null)} onSaved={() => setMessageTo(null)} />}
+      {STUDENT_MESSAGES_ENABLED && messageTo && <MessageForm studentId={messageTo.id} studentName={messageTo.name} onClose={() => setMessageTo(null)} onSaved={() => setMessageTo(null)} />}
 
       <details className={panel}>
         <summary className="cursor-pointer text-lg font-bold text-white">Jogos ({games.length})</summary>

@@ -1,5 +1,6 @@
 'use client';
 
+import { STUDENT_MESSAGES_ENABLED } from '@/lib/student-messages-flag';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { panelApi } from '@/components/layout/panel-ui';
 import { Button } from '@/components/ui/game';
@@ -13,6 +14,7 @@ export function useTeacherMessages() {
   const [messages, setMessages] = useState<Message[]>([]);
   const alive = useRef(true);
   const reload = useCallback(async () => {
+    if (!STUDENT_MESSAGES_ENABLED) return;
     try {
       const d = await panelApi<{ messages: Message[] }>('/api/kids/messages');
       if (alive.current) setMessages(d.messages);
