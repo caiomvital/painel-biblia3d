@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-type Cls = { id: string; name: string; daysOfWeek: string; scheduleTime: string; totalStudents: number };
+type Cls = { id: string; name: string; daysOfWeek: string; scheduleTime: string; totalStudents: number; students: { id: string; name: string; enrollmentStatus: string }[] };
 
 const DAYS: [string, string][] = [["SEG", "Segunda"], ["TER", "Terça"], ["QUA", "Quarta"], ["QUI", "Quinta"], ["SEX", "Sexta"], ["SAB", "Sábado"], ["DOM", "Domingo"]];
 const field = "mt-1 w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white";
@@ -15,6 +15,7 @@ function parse(c: Cls) {
 
 function ClassRow({ c, onSaved }: { c: Cls; onSaved: () => void }) {
   const init = parse(c);
+  const active = c.students.filter((st) => st.enrollmentStatus === "ACTIVE").sort((x, y) => x.name.localeCompare(y.name, "pt-BR"));
   const [day, setDay] = useState(init.day);
   const [start, setStart] = useState(init.start);
   const [end, setEnd] = useState(init.end);
@@ -33,6 +34,12 @@ function ClassRow({ c, onSaved }: { c: Cls; onSaved: () => void }) {
   return (
     <article className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4" data-testid={`class-schedule-${c.id}`}>
       <h3 className="font-semibold text-white">{c.name} <span className="text-sm font-normal text-slate-400">· {c.totalStudents} {c.totalStudents === 1 ? "aluno" : "alunos"}</span></h3>
+      <details className="rounded-xl border border-white/10 bg-black/20 p-3" data-testid={`class-students-${c.id}`}>
+        <summary className="cursor-pointer text-sm font-semibold text-slate-100">Ver alunos da turma ({active.length})</summary>
+        {active.length === 0
+          ? <p className="mt-2 text-sm text-slate-400">Nenhum aluno ativo nesta turma.</p>
+          : <ol className="mt-2 grid gap-x-4 gap-y-1 text-sm text-slate-200 sm:grid-cols-2">{active.map((st, n) => <li key={st.id} data-testid="class-student" className="min-w-0 truncate"><span className="mr-1 text-xs text-slate-500">{n + 1}.</span>{st.name}</li>)}</ol>}
+      </details>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-xs text-slate-300">Dia da aula
           <select className={field} value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
