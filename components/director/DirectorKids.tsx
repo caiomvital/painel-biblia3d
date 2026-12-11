@@ -314,7 +314,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
               {g.navRisk && <p role="note" data-testid="game-nav-risk" className="text-xs text-amber-300">⚠ Este código tem endereço externo ou troca de página (location, meta refresh ou link http). Confira antes de aprovar.</p>}
               {g.description && <p className="text-xs text-slate-400">{g.description}</p>}
               <div className="mt-2 flex flex-wrap gap-2">
-                <a className={buttonClass} href={`/api/games/${g.id}/play`} target="_blank" rel="noopener noreferrer" aria-describedby="games-test-warning" title="Abre em outra aba. Pode travar a aba se o jogo tiver laço infinito. Jogue antes de aprovar.">Testar (nova aba)</a>
+                <a className={buttonClass} href={`/revisar/${g.id}`} target="_blank" rel="noopener noreferrer" aria-describedby="games-test-warning" title="Abre em outra aba, com título, capa, descrição e o jogo. Pode travar a aba se o jogo tiver laço infinito. Jogue antes de aprovar.">Revisar (nova aba)</a>
                 {g.status !== "APPROVED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "APPROVED" }), "Jogo aprovado.")}>Aprovar</button>}
                 {g.status !== "REJECTED" && <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/games", "PATCH", { id: g.id, status: "REJECTED" }), "Jogo rejeitado.")}>Rejeitar</button>}
                 <button className={buttonClass} onClick={() => run(() => api(`/api/director/kids/games?id=${g.id}`, "DELETE"), "Jogo apagado.")}>Apagar</button>

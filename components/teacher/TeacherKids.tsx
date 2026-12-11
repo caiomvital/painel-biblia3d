@@ -88,7 +88,7 @@ function TeacherGameUpload() {
                 <p className="text-xs text-slate-400">{g.plays} {g.plays === 1 ? "partida" : "partidas"} · enviado em {new Date(g.createdAt).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}{g.description ? ` · ${g.description}` : ""}</p>
               </div>
               <div className="flex gap-2">
-                <a className={button} href={`/api/games/${g.id}/play`} target="_blank" rel="noopener noreferrer">Testar</a>
+                <a className={button} href={`/revisar/${g.id}`} target="_blank" rel="noopener noreferrer">Revisar</a>
                 <button className={button} onClick={async () => {
                   if (!window.confirm(`Apagar o jogo "${g.title}"? Os alunos não poderão mais jogar.`)) return;
                   setError(""); setNotice("");
