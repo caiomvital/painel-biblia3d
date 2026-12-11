@@ -10,6 +10,7 @@ import DirectorFinanceControls from "./DirectorFinanceControls";
 import { DirectorKids } from "./DirectorKids";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
+import { MessagesPanel } from "@/components/messages/MessagesPanel";
 import {
   api,
   buttonClass,
@@ -26,6 +27,7 @@ const tabs = [
   "Alunos",
   "Eventos",
   "Atitudes",
+  "Recados",
   "Avisos aos pais",
   "Conteúdo Programático",
 ] as const;
@@ -35,7 +37,7 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Início", tabs: ["Visão Geral"] },
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
-  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático"] },
+  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Recados", "Avisos aos pais", "Conteúdo Programático"] },
 ];
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
@@ -546,6 +548,7 @@ export function DirectorView() {
       {tab === "Eventos" && <EventsManager />}
       {tab === "Conteúdo Programático" && <SyllabusManager />}
       {tab === "Atitudes" && <AttitudesPanel />}
+      {tab === "Recados" && <MessagesPanel />}
       {tab === "Avisos aos pais" && <ParentNoticesPanel />}
       {editor && (
         <DirectorAcademicForm

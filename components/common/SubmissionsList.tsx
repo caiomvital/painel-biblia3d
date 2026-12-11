@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MessageForm } from "@/components/messages/MessageForm";
 
-type Item = { key: string; kind: "SITE" | "APP" | "JOGO"; title: string; authorName: string; sentBy: string; createdAt: string; href: string; cover: string | null; status?: string };
+type Item = { key: string; kind: "SITE" | "APP" | "JOGO"; title: string; authorName: string; studentId: string | null; sentBy: string; createdAt: string; href: string; cover: string | null; status?: string };
 
 const KIND: Record<string, string> = { SITE: "Site", APP: "App", JOGO: "Jogo" };
 const STATUS: Record<string, string> = { PENDING: "Aguardando aprovação", REJECTED: "Recusado" };
@@ -14,6 +15,8 @@ export function SubmissionsList() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [q, setQ] = useState("");
   const [error, setError] = useState("");
+  const [messageTo, setMessageTo] = useState<Item | null>(null);
+  const [sentTo, setSentTo] = useState("");
 
   useEffect(() => {
     const t = setTimeout(async () => {
@@ -35,6 +38,7 @@ export function SubmissionsList() {
       </div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por aluno ou título" aria-label="Buscar trabalhos enviados" className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white" />
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      {sentTo && <p role="status" className="text-sm text-emerald-300">Recado enviado para {sentTo}.</p>}
       {items && items.length === 0 && <p className="py-4 text-center text-sm text-slate-400">{q ? "Nada encontrado para essa busca." : "Nenhum trabalho enviado ainda."}</p>}
       <ul className="space-y-2">
         {(items ?? []).map((i) => (
@@ -48,10 +52,14 @@ export function SubmissionsList() {
               <p className="truncate text-xs text-slate-400">{KIND[i.kind]} · {i.authorName}{i.sentBy ? ` · enviado por ${i.sentBy}` : ""} · {when(i.createdAt)}</p>
               {i.status && STATUS[i.status] && <p className="text-xs text-amber-300">{STATUS[i.status]}</p>}
             </div>
-            <a href={i.href} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-xl border border-slate-600 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-800">Abrir</a>
+            <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+              <a href={i.href} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-slate-600 px-3 py-1.5 text-center text-sm font-semibold text-slate-100 hover:bg-slate-800">Abrir</a>
+              {i.studentId && <button type="button" onClick={() => { setSentTo(""); setMessageTo(i); }} data-testid="submission-message" className="rounded-xl border border-slate-600 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:bg-slate-800">Recado</button>}
+            </div>
           </li>
         ))}
       </ul>
+      {messageTo?.studentId && <MessageForm studentId={messageTo.studentId} studentName={messageTo.authorName} onClose={() => setMessageTo(null)} onSaved={() => { setSentTo(messageTo.authorName); setMessageTo(null); }} />}
     </section>
   );
 }
