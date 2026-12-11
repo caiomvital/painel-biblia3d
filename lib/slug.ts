@@ -7,7 +7,7 @@
  */
 const PARTICLES = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
 /** Palavras que nunca podem ser um endereço (rotas e páginas do painel). */
-export const RESERVED_SLUGS = new Set(['api', 'admin', 'enviar', 'login', 'ui', 'jornada', 'leilao', 'davi', 'ester', 'jogos', 'public', 'robots', 'manifest', 'sw']);
+export const RESERVED_SLUGS = new Set(['api', 'admin', 'enviar', 'revisar', 'login', 'ui', 'jornada', 'leilao', 'davi', 'ester', 'jogos', 'public', 'robots', 'manifest', 'sw']);
 
 export function slugify(text: string, max = 40): string {
   const base = text

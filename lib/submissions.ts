@@ -47,7 +47,7 @@ export async function listSubmissions(staff: StaffRef, q?: string): Promise<Subm
     })),
     ...games.map((g) => ({
       key: `g-${g.id}`, kind: 'JOGO' as const, title: g.title, authorName: g.authorName, studentId: g.authorStudentId, sentBy: (g.authorUserId && nameOf.get(g.authorUserId)) || '',
-      createdAt: g.createdAt.toISOString(), href: `/api/games/${g.id}/play`, cover: g.coverMime ? `/api/games/${g.id}/cover` : g.coverUrl, status: g.status,
+      createdAt: g.createdAt.toISOString(), href: `/revisar/${g.id}`, cover: g.coverMime ? `/api/games/${g.id}/cover` : g.coverUrl, status: g.status,
     })),
   ];
   return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, LIMIT);
