@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
+import { STUDENT_MESSAGES_ENABLED } from '@/lib/student-messages-flag';
 import { publicError } from '@/lib/operational-log';
 import { UserError } from '@/lib/user-error';
 import { acknowledge, studentInbox } from '@/lib/student-messages';
 
 async function student() {
+  if (!STUDENT_MESSAGES_ENABLED) return { error: NextResponse.json({ error: 'Não encontrado.' }, { status: 404 }) };
   const s = await getSession();
   if (!s) return { error: NextResponse.json({ error: 'Não autenticado.' }, { status: 401 }) };
   if (s.role !== 'ALUNO' || !s.studentId) return { error: NextResponse.json({ error: 'Acesso restrito a alunos.' }, { status: 403 }) };

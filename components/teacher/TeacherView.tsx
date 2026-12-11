@@ -1,4 +1,5 @@
 "use client";
+import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { useCallback, useEffect, useState } from "react";
 import type { TeacherDashboardData } from "@/lib/academic-service";
 import { TeacherKids } from "./TeacherKids";
@@ -19,7 +20,6 @@ const mainAreas = [
 const moreAreas = [
   { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
-  { id: "Recados", icon: "✉️", hint: "Mensagem para um aluno" },
   { id: "Avisos aos pais", icon: "👨‍👩‍👧", hint: "Avaliação e avisos" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
   { id: "Quiz ao vivo", icon: "🏆", hint: "Na sala de aula", soon: true },
@@ -27,7 +27,7 @@ const moreAreas = [
   { id: "Turmas", icon: "🗓️", hint: "Dias e horários" },
   { id: "Conteúdo", icon: "📚", hint: "Conteúdo programático" },
 ] as const;
-type Area = (typeof mainAreas)[number]["id"] | (typeof moreAreas)[number]["id"] | "Mais";
+type Area = (typeof mainAreas)[number]["id"] | (typeof moreAreas)[number]["id"] | "Mais" | "Recados";
 const isMore = (a: Area) => a === "Mais" || moreAreas.some((m) => m.id === a);
 
 /** "Em breve" por cima de um botão desabilitado (a função ainda não existe). */
@@ -155,7 +155,7 @@ export function TeacherView() {
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
       {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
       {area === "Atitudes" && <AttitudesPanel />}
-      {area === "Recados" && <MessagesPanel />}
+      {STUDENT_MESSAGES_ENABLED && area === "Recados" && <MessagesPanel />}
       {area === "Avisos aos pais" && <ParentNoticesPanel />}
       {area === "Perguntas" && <TeacherKids section="perguntas" />}
       {area === "Quiz ao vivo" && <TeacherLive />}
