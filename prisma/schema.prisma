@@ -221,6 +221,7 @@ model Student {
   /// Cadastro novo aguardando a equipe revisar e liberar o acesso (alunos antigos ficam false e entram direto).
   accessPending     Boolean                @default(false)
 
+  messages StudentMessage[]
   @@index([userId])
   @@index([registrationNumber])
   @@index([guardianPhone])
@@ -1080,6 +1081,24 @@ model ImportPending {
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Recado do professor (ou da direção) para um aluno. O aluno vê ao entrar, toca em OK e o recado fica guardado.
+model StudentMessage {
+  id           String    @id @default(cuid())
+  studentId    String
+  authorUserId String
+  authorName   String
+  text         String
+  /** null = o aluno ainda não tocou em OK */
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+  /** muda só quando o texto é editado (não quando o aluno lê) */
+  editedAt     DateTime  @default(now())
+  student      Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@index([authorUserId, createdAt])
 }
 
 /// Aviso para os pais: de uma turma (classId) ou da escola toda (classId nulo, só a direção). A Área dos pais mostra os 7 mais recentes.

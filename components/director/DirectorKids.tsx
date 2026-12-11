@@ -3,6 +3,7 @@ import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useState } from "react";
 import { api, buttonClass, dangerClass, fieldClass, primaryClass } from "./director-ui";
 import { Modal } from "@/components/common/Modal";
+import { MessageForm } from "@/components/messages/MessageForm";
 import { StudentImport } from "./StudentImport";
 import { PendingStudents } from "./PendingStudents";
 import { matchesQuestion } from "@/lib/question-bank";
@@ -39,6 +40,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
+  const [messageTo, setMessageTo] = useState<KStudent | null>(null);
   const [importing, setImporting] = useState(false);
   const [pendingVersion, setPendingVersion] = useState(0);
   const [studentSearch, setStudentSearch] = useState("");
@@ -228,6 +230,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                 {!editing.inactive && <button className={primaryClass} type="submit">Salvar</button>}
                 <button className={buttonClass} type="button" onClick={() => setEditing(null)}>{editing.inactive ? "Fechar" : "Cancelar"}</button>
                 {editing.accessPending && <button className={buttonClass} type="button" onClick={() => run(async () => { await api("/api/director/kids/students", "PATCH", { id: editing.id, release: true }); setEditing(null); }, "Acesso liberado.")}>Liberar acesso</button>}
+                {!editing.inactive && editing.classId && <button className={buttonClass} type="button" data-testid="student-message" onClick={() => { setMessageTo(editing); setEditing(null); }}>Enviar recado</button>}
                 {!editing.inactive && <button className={`${dangerClass} ml-auto`} type="button" data-testid="deactivate-student" onClick={() => setActive(editing, false)}>Desativar aluno</button>}
               </>
             }
@@ -295,6 +298,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
       </details>
 
       <SubmissionsList />
+      {messageTo && <MessageForm studentId={messageTo.id} studentName={messageTo.name} onClose={() => setMessageTo(null)} onSaved={() => setMessageTo(null)} />}
 
       <details className={panel}>
         <summary className="cursor-pointer text-lg font-bold text-white">Jogos ({games.length})</summary>

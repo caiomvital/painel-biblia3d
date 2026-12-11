@@ -24,9 +24,10 @@ export function useUnreadNotices(version = 0) {
   return unread;
 }
 
-export function NoticesDialog({ onClose, onRead }: { onClose: () => void; onRead: () => void }) {
+export function NoticesDialog({ onClose, onRead, top }: { onClose: () => void; onRead: () => void; top?: React.ReactNode }) {
   return (
     <PanelDialog title="Avisos" onClose={onClose}>
+      {top}
       <NotificationList onNavigate={onClose} onRead={onRead} />
     </PanelDialog>
   );

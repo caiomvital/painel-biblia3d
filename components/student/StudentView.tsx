@@ -30,6 +30,7 @@ import { PanelDialog } from '@/components/layout/PanelDialog';
 import { AccountSettings } from '@/components/layout/AccountSettings';
 import { LiveQuizScreen } from './live/LiveQuizScreen';
 import { NoticesDialog, useUnreadNotices } from './shell/NoticesDialog';
+import { TeacherMessageList, TeacherMessagePopup, useTeacherMessages } from './shell/TeacherMessages';
 import { ProfileScreen } from './shell/ProfileScreen';
 import { ChallengeScreen } from './shell/ChallengeScreen';
 import { DayScreen } from './shell/DayScreen';
@@ -48,7 +49,7 @@ const ICONS = { star: <StarIcon />, coin: <CoinIcon />, check: <CheckIcon />, tr
 
 export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) => {
   const [view, setView] = useState<View>('home');
-  const [, setQuizPlaying] = useState(false);
+  const [quizPlaying, setQuizPlaying] = useState(false);
   const [reward, setReward] = useState<{ id: number; amount: number } | null>(null);
   const [celebrate, setCelebrate] = useState(false);
   const [notice, setNotice] = useState('');
@@ -60,6 +61,7 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
   const [levelOpen, setLevelOpen] = useState(false);
   const [noticeVersion, setNoticeVersion] = useState(0);
   const unread = useUnreadNotices(noticeVersion);
+  const teacherMessages = useTeacherMessages();
   const { play } = useGameSound();
   const { preferences } = useUserPreferences();
   const prefsRef = useRef(preferences);
@@ -243,7 +245,9 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
         {jericho && <JerichoWalls onDone={() => setJericho(false)} />}
         {menuOpen && home && <MyDataSheet home={home} unread={unread} onGo={go} onOpenNotices={() => setNoticesOpen(true)} onOpenAccount={() => setAccountOpen(true)} onLogout={onLogout} onClose={() => setMenuOpen(false)} />}
         {accountOpen && <PanelDialog title="Minha conta" onClose={() => setAccountOpen(false)}><AccountSettings hideColor /></PanelDialog>}
-        {noticesOpen && <NoticesDialog onClose={() => setNoticesOpen(false)} onRead={() => setNoticeVersion((v) => v + 1)} />}
+        {noticesOpen && <NoticesDialog onClose={() => setNoticesOpen(false)} onRead={() => setNoticeVersion((v) => v + 1)} top={<TeacherMessageList messages={teacherMessages.messages} />} />}
+        {/* não interrompe o desafio nem o quiz ao vivo: o recado aparece quando a criança sair */}
+        {home && !(view === 'quests' && quizPlaying) && view !== 'live' && !summary && <TeacherMessagePopup messages={teacherMessages.messages} onOk={teacherMessages.ok} />}
       </div>
       </MascotLookProvider>
     </MotionConfig>
