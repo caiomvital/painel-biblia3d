@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { publicAuthorName } from '@/lib/slug';
+import { OpenInBrowser } from '@/components/common/OpenInBrowser';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,7 @@ export default async function PublicWorkPage({ params }: { params: Promise<{ slu
           Abrir o {KIND[item.kind]?.toLowerCase() ?? 'trabalho'} ↗
         </a>
       )}
+      <OpenInBrowser />
       <p className="mt-auto text-center text-xs text-white/50">Trabalho de um aluno do curso Bíblia 3D · Fuctura Kids</p>
     </main>
   );
