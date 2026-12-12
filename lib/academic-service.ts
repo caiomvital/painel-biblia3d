@@ -493,6 +493,7 @@ export async function getTeacherDashboard(userId: string) {
         id: e.studentId,
         enrollmentId: e.id,
         name: e.student.user.name,
+        guardianPhone: e.student.guardianPhone ?? "",
         enrollmentStatus: e.status,
         currentXp: e.student.currentXp,
         confirmedCount,
