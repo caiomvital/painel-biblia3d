@@ -9,6 +9,8 @@ import DirectorAcademicForm, {
 } from "./DirectorAcademicForm";
 import DirectorFinanceControls from "./DirectorFinanceControls";
 import { DirectorKids } from "./DirectorKids";
+import { DirectorGuests } from "./DirectorGuests";
+import { TeacherPasswordReset } from "./TeacherPasswordReset";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
 import { MessagesPanel } from "@/components/messages/MessagesPanel";
@@ -31,6 +33,7 @@ const tabs = [
   "Recados",
   "Avisos aos pais",
   "Conteúdo Programático",
+  "Contas de teste",
 ] as const;
 type Tab = (typeof tabs)[number];
 /** Navegação simples: 4 áreas no topo; o cadastro da escola (cursos, turmas, professores…) fica dentro de Configurações. */
@@ -38,7 +41,7 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Início", tabs: ["Visão Geral"] },
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
-  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático"] },
+  { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático", "Contas de teste"] },
 ];
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
@@ -55,6 +58,7 @@ export function DirectorView() {
   const [teacherId, setTeacherId] = useState("");
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<AcademicEditor | null>(null);
+  const [resetTeacher, setResetTeacher] = useState<{ id: string; name: string } | null>(null);
   const [kidsKey, setKidsKey] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -474,6 +478,13 @@ export function DirectorView() {
                   </button>
                   <button
                     className={buttonClass}
+                    onClick={() => setResetTeacher({ id: t.id, name: t.name })}
+                    data-testid="teacher-reset-password-btn"
+                  >
+                    Redefinir senha
+                  </button>
+                  <button
+                    className={buttonClass}
                     onClick={() => setTeacherId(t.id)}
                   >
                     Turmas
@@ -551,6 +562,8 @@ export function DirectorView() {
       {tab === "Atitudes" && <AttitudesPanel />}
       {STUDENT_MESSAGES_ENABLED && tab === "Recados" && <MessagesPanel />}
       {tab === "Avisos aos pais" && <ParentNoticesPanel />}
+      {tab === "Contas de teste" && <DirectorGuests />}
+      {resetTeacher && <TeacherPasswordReset teacher={resetTeacher} onClose={() => setResetTeacher(null)} onDone={(m) => setNotice(m)} />}
       {editor && (
         <DirectorAcademicForm
           key={`${editor.kind}-${editor.id ?? "new"}`}
