@@ -3,6 +3,9 @@ import { publicError } from '@/lib/operational-log';
 // app/api/director/teachers/route.ts
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
+import { hashPassword } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
+import { MAX_PASSWORD } from '@/lib/password-rules';
 import {
   createTeacherByDirector,
   updateTeacherByDirector,
@@ -108,5 +111,35 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ success: true, message: 'Professor removido com sucesso.' });
   } catch (error: any) {
     return NextResponse.json({ error: publicError(error, 'Erro ao remover professor.', "director.teachers.failed") }, { status: 400 });
+  }
+}
+
+/**
+ * A direção redefine a senha de um professor: { id, newPassword }. A senha vira provisória (o professor precisa criar a dele
+ * na próxima entrada) e quem estava logado com ela sai. A senha digitada não vai para o registro de alterações.
+ */
+export async function PATCH(req: NextRequest) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
+  if (session.role !== 'DIRETOR') return NextResponse.json({ error: 'Acesso restrito à diretoria.' }, { status: 403 });
+
+  try {
+    const body = await req.json();
+    const id = String(body.id ?? '');
+    const password = typeof body.newPassword === 'string' ? body.newPassword : '';
+    if (!id) return NextResponse.json({ error: 'ID do professor é obrigatório.' }, { status: 400 });
+    if (password.length < 5) return NextResponse.json({ error: 'A senha provisória precisa ter 5 caracteres ou mais.' }, { status: 400 });
+    if (password.length > MAX_PASSWORD) return NextResponse.json({ error: 'Essa senha é grande demais. Use uma menor.' }, { status: 400 });
+
+    const teacher = await prisma.teacher.findUnique({ where: { id }, select: { userId: true, user: { select: { name: true } } } });
+    if (!teacher) return NextResponse.json({ error: 'Professor não encontrado.' }, { status: 404 });
+    const passwordHash = await hashPassword(password);
+    await trackedChange(session, 'Senha de professor redefinida', id, body.reason, async () => {
+      await prisma.user.update({ where: { id: teacher.userId }, data: { passwordHash, mustChangePassword: true, sessionVersion: { increment: 1 } } });
+      return { id, name: teacher.user.name };
+    });
+    return NextResponse.json({ ok: true });
+  } catch (error: any) {
+    return NextResponse.json({ error: publicError(error, 'Erro ao redefinir a senha.', 'director.teachers.failed') }, { status: error?.statusCode ?? 400 });
   }
 }

@@ -83,6 +83,8 @@ model User {
   deactivatedAt      DateTime?
   /// Conta de teste ou de demonstração (não é um aluno ou professor de verdade): fica fora das contagens e do ranking, mas continua funcionando.
   isTest             Boolean  @default(false)
+  /// Conta convidada (login "convidado.…"): a hora do 1º acesso. Vale 24 h a partir daqui; nulo = ainda não entrou (ou a direção reiniciou).
+  guestStartedAt     DateTime?
 
   profile               Profile?
   student               Student?

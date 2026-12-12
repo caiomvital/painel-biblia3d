@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { SignJWT, jwtVerify } from 'jose';
 import { authSecret } from '@/lib/production-config';
-import { DEMO_COOKIE, DEMO_HOURS, isDemoEmail } from '@/lib/demo';
+import { DEMO_COOKIE, DEMO_HOURS, isDemoEmail, isSharedDemoEmail } from '@/lib/demo';
 import { prisma } from '@/lib/prisma';
 import { usedSecondsToday, usageStatus, recordUsage } from '@/lib/usage-limit';
 import { awardDailyLoginXp } from '@/lib/academic-service';
@@ -111,7 +111,18 @@ export async function POST(req: NextRequest) {
     // Conta de demonstração (convidados): 24 horas a partir do 1º acesso deste navegador; passou, o login não abre mais aqui.
     const demo = isDemoEmail(user.email);
     let demoExpiresAt: number | undefined;
-    if (demo) {
+    if (demo && !isSharedDemoEmail(user.email)) {
+      // Conta convidada criada pela direção: as 24 h contam da 1ª entrada da própria conta (a direção pode reiniciar).
+      let start = user.guestStartedAt;
+      if (!start) {
+        const first = new Date();
+        const claimed = await prisma.user.updateMany({ where: { id: user.id, guestStartedAt: null }, data: { guestStartedAt: first } });
+        start = claimed.count ? first : (await prisma.user.findUnique({ where: { id: user.id }, select: { guestStartedAt: true } }))?.guestStartedAt ?? first;
+      }
+      const end = Math.floor(start.getTime() / 1000) + DEMO_HOURS * 3600;
+      if (Math.floor(Date.now() / 1000) > end) return NextResponse.json({ error: 'O acesso de demonstração terminou (valia 24 horas). Fale com a equipe do Fuctura Kids para receber outro.' }, { status: 403 });
+      demoExpiresAt = end;
+    } else if (demo) {
       const jar = await cookies();
       const now = Math.floor(Date.now() / 1000);
       let start: number | null = null;
