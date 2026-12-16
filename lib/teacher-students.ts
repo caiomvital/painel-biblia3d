@@ -3,6 +3,7 @@ import { ACADEMY_CLASS_CODE, createStudentByDirector, studentPhone } from "./aca
 import { assignedTeacherClass } from "./teacher-enrollments";
 import { UserError } from "./user-error";
 import { setAccountActive } from "./account-status";
+import { alreadyRegisteredMessage } from "./already-registered";
 
 /** Cadastro de aluno pelo professor: só em turma dele; o aluno já pode entrar, sem liberação da direção. */
 export async function registerStudentByTeacher(userId: string, data: { name?: unknown; phone?: unknown; classId?: unknown }) {
@@ -12,8 +13,11 @@ export async function registerStudentByTeacher(userId: string, data: { name?: un
   await assignedTeacherClass(userId, data.classId);
   const phone = studentPhone(String(data.phone ?? ""));
   // irmãos dividem o telefone; o que não pode é o mesmo nome com o mesmo telefone
-  const same = await prisma.student.findFirst({ where: { guardianPhone: phone, user: { name: { equals: name, mode: "insensitive" } } }, select: { id: true } });
-  if (same) throw new UserError("Esse aluno já está cadastrado com esse telefone.");
+  const same = await prisma.student.findFirst({
+    where: { guardianPhone: phone, user: { name: { equals: name, mode: "insensitive" } } },
+    select: { user: { select: { deactivatedAt: true } }, enrollments: { where: { status: "ACTIVE" }, select: { class: { select: { name: true, code: true } } } } },
+  });
+  if (same) throw new UserError(alreadyRegisteredMessage(same.user.deactivatedAt != null, same.enrollments.map((e) => e.class).filter((c) => c.code !== ACADEMY_CLASS_CODE).map((c) => c.name)));
   // sem senha nem pontos: o professor não escolhe nenhum dos dois
   return createStudentByDirector({ name, email: phone, classId: data.classId, released: true });
 }
