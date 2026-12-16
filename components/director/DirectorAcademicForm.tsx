@@ -35,6 +35,7 @@ export default function DirectorAcademicForm({
         {label}
         {type === "password" ? (
           <PasswordInput
+            autoComplete="new-password"
             className={fieldClass}
             required={required}
             value={values[key] ?? ""}
@@ -43,6 +44,7 @@ export default function DirectorAcademicForm({
           />
         ) : (
           <input
+            autoComplete="off"
             className={fieldClass}
             type={type}
             required={required}

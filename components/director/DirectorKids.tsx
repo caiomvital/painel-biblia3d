@@ -41,6 +41,8 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
+  // Resultado do "Redefinir senha": aparece dentro da janela de edição (o aviso geral fica atrás dela).
+  const [resetResult, setResetResult] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const [messageTo, setMessageTo] = useState<KStudent | null>(null);
   const [importing, setImporting] = useState(false);
   const [pendingVersion, setPendingVersion] = useState(0);
@@ -81,7 +83,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const testStudents = students.filter((st) => !st.inactive && st.isTest);
   const inactiveStudents = students.filter((st) => st.inactive);
   const realTotal = students.filter((st) => !st.inactive && !st.isTest).length;
-  const openStudent = (st: KStudent) => { setReactivateClass(st.lastClassId ?? st.classId ?? classes[0]?.id ?? ""); setEditing(st); };
+  const openStudent = (st: KStudent) => { setResetResult(null); setReactivateClass(st.lastClassId ?? st.classId ?? classes[0]?.id ?? ""); setEditing(st); };
   const setActive = (st: KStudent, active: boolean) => {
     if (!active && !window.confirm(`Desativar ${st.name}? A criança não entra mais no painel e sai das turmas, mas pontos, jogos e histórico ficam guardados. Você pode reativar depois.`)) return;
     run(async () => {
@@ -151,7 +153,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button className={buttonClass} onClick={() => setEditing(s)}>Editar</button>
+                  <button className={buttonClass} onClick={() => { setResetResult(null); setEditing(s); }}>Editar</button>
                   <button className={buttonClass} onClick={() => run(() => api("/api/director/kids/students", "PATCH", { id: s.id, release: true }), `Acesso de ${s.name} liberado.`)}>Liberar acesso</button>
                 </div>
               </li>
@@ -258,7 +260,19 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                   <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">Responsável e login</legend>
                   <label className="block text-sm text-slate-200">Nome do responsável<input name="guardianName" defaultValue={editing.guardianName ?? ""} className={fieldClass} /></label>
                   <label className="block text-sm text-slate-200">Telefone do responsável (é o login da criança)<input name="guardianPhone" inputMode="numeric" required defaultValue={editing.guardianPhone ?? ""} className={fieldClass} /></label>
-                  <button type="button" className={buttonClass} onClick={() => run(() => api("/api/director/kids/students", "PATCH", { id: editing.id, resetPassword: true }), "Senha redefinida para tecnologia.")}>Redefinir senha para tecnologia</button>
+                  <button type="button" className={buttonClass} onClick={async () => {
+                    const id = editing.id;
+                    setResetResult(null);
+                    try {
+                      await api("/api/director/kids/students", "PATCH", { id, resetPassword: true });
+                      setResetResult({ id, ok: true, text: "Senha redefinida para tecnologia. A criança entra com ela e troca no primeiro acesso." });
+                    } catch (e: any) {
+                      setResetResult({ id, ok: false, text: e.message || "Não foi possível redefinir a senha." });
+                    }
+                  }}>Redefinir senha para tecnologia</button>
+                  {resetResult && resetResult.id === editing.id && (
+                    <p role="status" data-testid="reset-result" className={`rounded-xl border p-3 text-sm ${resetResult.ok ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}`}>{resetResult.text}</p>
+                  )}
                 </fieldset>
                 <fieldset className="space-y-3">
                   <legend className="text-sm font-bold uppercase tracking-wide text-amber-200">Turma</legend>
