@@ -1,7 +1,8 @@
 import { prisma } from './prisma';
+import { rosterReport } from './report-roster';
 export function reportFilters(params: URLSearchParams) {
   const type = params.get('type') ?? 'attendance';
-  if (!['attendance', 'low-frequency', 'auctions'].includes(type)) throw new Error('Relatório inválido.');
+  if (!['attendance', 'low-frequency', 'auctions', 'roster', 'roster-check'].includes(type)) throw new Error('Relatório inválido.');
   const from = params.get('from'), to = params.get('to');
   for (const value of [from, to]) if (value && (!/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(value).toISOString().slice(0, 10) !== value)) throw new Error('Data inválida.');
   if (from && to && from > to) throw new Error('Fim anterior ao início.');
@@ -19,6 +20,7 @@ export function toCsv(columns: string[], rows: (string | number | null)[][]) {
 }
 export async function getReport(params: URLSearchParams) {
   const filters = reportFilters(params);
+  if (filters.type === 'roster' || filters.type === 'roster-check') return rosterReport(filters.type, filters.classId);
   const date = filters.from || filters.to ? { ...(filters.from ? { gte: new Date(filters.from) } : {}), ...(filters.to ? { lt: new Date(new Date(filters.to).getTime() + 86400000) } : {}) } : undefined;
   if (filters.type === 'auctions') {
     const items = await prisma.auctionItem.findMany({ where: { seasonId: filters.seasonId, endsAt: date }, orderBy: [{ endsAt: 'desc' }, { id: 'desc' }], take: 5001, select: { title: true, status: true, endsAt: true, totalBids: true, currentBid: true, highestBidderName: true, season: { select: { title: true } } } });
