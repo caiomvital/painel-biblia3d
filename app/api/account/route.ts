@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSession, createSessionToken, setSessionCookie } from '@/lib/auth';
 import { getAccount, savePreferences, changePassword, setFirstPassword, skipFirstPassword } from '@/lib/account-service';
+import { setOwnRecoveryEmail } from '@/lib/recovery-email-service';
 import { takeLoginAttempt } from '@/lib/login-limiter';
 import { publicError } from '@/lib/operational-log';
 
@@ -35,6 +36,12 @@ export async function PUT(request: Request) {
       const updated = await changePassword(session, body);
       await setSessionCookie(await createSessionToken(updated));
       return NextResponse.json({ message: 'Senha alterada. As outras sessões foram encerradas.' });
+    }
+    if (body.action === 'RECOVERY_EMAIL') {
+      if (!takeLoginAttempt(`password-change:${session.id}`)) return NextResponse.json({ error: 'Muitas tentativas. Tente novamente mais tarde.' }, { status: 429, headers: { 'Retry-After': '600' } });
+      try { await setOwnRecoveryEmail(session.id, body.recoveryEmail, body.currentPassword); }
+      catch (error) { if ((error as { expose?: boolean }).expose) return NextResponse.json({ error: (error as Error).message }, { status: 400 }); throw error; }
+      return NextResponse.json({ message: 'E-mail de recuperação salvo.' });
     }
     if (body.action !== 'PREFERENCES') return NextResponse.json({ error: 'Ação inválida.' }, { status: 400 });
     return NextResponse.json({ preferences: await savePreferences(session.id, body.preferences) });

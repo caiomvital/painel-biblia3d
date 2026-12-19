@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/game';
 import { playSound } from '@/components/ui/game/sound-store';
 import { BackArrow } from '@/components/ui/game/BackArrow';
@@ -43,6 +43,25 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
   const [who, setWho] = useState<'ALUNO' | 'PROFESSOR'>('ALUNO');
 
   const [choices, setChoices] = useState<{ id: string; name: string }[] | null>(null);
+
+  // Recuperação por e-mail: só para a equipe, e só se o envio estiver ligado no servidor.
+  const [mailOn, setMailOn] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
+  useEffect(() => { fetch('/api/auth/forgot').then((r) => (r.ok ? r.json() : null)).then((d) => setMailOn(Boolean(d?.enabled))).catch(() => {}); }, []);
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null); setSent(null); setLoading(true);
+    try {
+      const res = await fetch('/api/auth/forgot', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: email }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setSent(data.message);
+    } catch (err: any) {
+      setError(err instanceof TypeError ? 'Sem conexão com a internet. Confira o sinal e tente de novo.' : err.message || 'Não foi possível enviar.');
+    } finally { setLoading(false); }
+  };
 
   const handleSubmit = async (e: React.FormEvent, studentUserId?: string) => {
     e.preventDefault();
@@ -101,7 +120,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
       <div className="mb-5 flex flex-col items-center gap-3"><FucturaKids /></div>
       <div className="rounded-game-lg border-2 border-game-line bg-game-surface p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <BackArrow data-testid="login-voltar" onClick={() => { setStep('escolha'); setError(null); setChoices(null); }} />
+          <BackArrow data-testid="login-voltar" onClick={() => { setStep('escolha'); setError(null); setChoices(null); setForgot(false); setSent(null); }} />
           <span className="font-[family-name:var(--font-game-title)] text-lg uppercase tracking-wide">{who === 'ALUNO' ? 'Aluno' : 'Professor'}</span>
         </div>
         {error && (
@@ -118,6 +137,16 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
             </div>
           </div>
         )}
+        {forgot ? (
+          <form onSubmit={handleForgot} className="space-y-4" data-testid="forgot-form">
+            {sent && <p role="status" className="rounded-game border-2 border-game-success bg-game-bg p-3 font-semibold">{sent}</p>}
+            <label htmlFor="forgot-login" className="block font-semibold">Seu login ou e-mail
+              <input id="forgot-login" type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1`} />
+            </label>
+            <Button type="submit" size="lg" disabled={loading} className="w-full">{loading ? 'Enviando…' : 'Enviar link por e-mail'}</Button>
+            <button type="button" className="w-full underline" onClick={() => { setForgot(false); setError(null); setSent(null); }}>Voltar para a senha</button>
+          </form>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <label htmlFor="login-email" className="block font-semibold">Login
             <input id="login-email" type="text" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)}
@@ -128,7 +157,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({ onSuccess }) => {
               className={`${field} mt-1`} />
           </label>
           <Button type="submit" size="lg" disabled={loading} className="w-full">{loading ? 'Entrando…' : 'Entrar'}</Button>
+          {who === 'PROFESSOR' && mailOn && (
+            <button type="button" className="w-full underline" data-testid="forgot-link" onClick={() => { setForgot(true); setError(null); }}>Esqueci minha senha</button>
+          )}
         </form>
+        )}
       </div>
       <div className="mt-4 flex justify-center"><PWAInstallButton /></div>
       <BibliaFooter />

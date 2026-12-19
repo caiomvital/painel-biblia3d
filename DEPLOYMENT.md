@@ -67,3 +67,17 @@ Health `ready` 200; login de teste responde 200; rotas de aluno respondem 401 se
 ## 8. Testes
 
 Veja `TESTING.md` (Postgres descartável em Docker, um arquivo e2e por vez com banco recriado).
+
+## Redefinição de senha por e-mail (equipe)
+
+Variáveis no arquivo de ambiente do servidor (sem elas o link "Esqueci minha senha" não aparece):
+
+```
+SMTP_HOST=mail.fuctura.com.br
+SMTP_PORT=465
+SMTP_USER=nao-responda@fuctura.com.br
+SMTP_PASS=   # senha da caixa; nunca no repositório
+SMTP_FROM="Fuctura Kids <nao-responda@fuctura.com.br>"
+```
+
+`APP_URL` é o endereço usado no link. A entrega deste recurso acrescenta a dependência `nodemailer`: instale as dependências no servidor antes da build.

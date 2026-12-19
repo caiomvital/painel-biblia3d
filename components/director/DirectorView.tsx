@@ -11,6 +11,7 @@ import DirectorFinanceControls from "./DirectorFinanceControls";
 import { DirectorKids } from "./DirectorKids";
 import { DirectorGuests } from "./DirectorGuests";
 import { TeacherPasswordReset } from "./TeacherPasswordReset";
+import { TeacherRecoveryEmail } from "./TeacherRecoveryEmail";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
 import { MessagesPanel } from "@/components/messages/MessagesPanel";
@@ -59,6 +60,7 @@ export function DirectorView() {
   const [search, setSearch] = useState("");
   const [editor, setEditor] = useState<AcademicEditor | null>(null);
   const [resetTeacher, setResetTeacher] = useState<{ id: string; name: string } | null>(null);
+  const [emailTeacher, setEmailTeacher] = useState<{ id: string; name: string; recoveryEmail: string | null } | null>(null);
   const [kidsKey, setKidsKey] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -485,6 +487,13 @@ export function DirectorView() {
                   </button>
                   <button
                     className={buttonClass}
+                    onClick={() => setEmailTeacher({ id: t.id, name: t.name, recoveryEmail: t.recoveryEmail ?? null })}
+                    data-testid="teacher-email-btn"
+                  >
+                    {t.recoveryEmail ? "E-mail de recuperação ✓" : "E-mail de recuperação"}
+                  </button>
+                  <button
+                    className={buttonClass}
                     onClick={() => setTeacherId(t.id)}
                   >
                     Turmas
@@ -563,6 +572,7 @@ export function DirectorView() {
       {STUDENT_MESSAGES_ENABLED && tab === "Recados" && <MessagesPanel />}
       {tab === "Avisos aos pais" && <ParentNoticesPanel />}
       {tab === "Contas de teste" && <DirectorGuests />}
+      {emailTeacher && <TeacherRecoveryEmail teacher={emailTeacher} onClose={() => setEmailTeacher(null)} onDone={(m) => { setNotice(m); setEmailTeacher(null); void reload(); }} />}
       {resetTeacher && <TeacherPasswordReset teacher={resetTeacher} onClose={() => setResetTeacher(null)} onDone={(m) => setNotice(m)} />}
       {editor && (
         <DirectorAcademicForm

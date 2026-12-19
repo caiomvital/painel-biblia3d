@@ -612,7 +612,7 @@ export async function getDirectorDashboard(userId: string) {
       orderBy: { name: "asc" },
     }),
     prisma.teacher.findMany({
-      include: { user: { select: { name: true, email: true, deactivatedAt: true } }, classes: true },
+      include: { user: { select: { name: true, email: true, deactivatedAt: true, recoveryEmail: true } }, classes: true },
       orderBy: { createdAt: "asc" },
     }),
     prisma.student.findMany({
@@ -775,6 +775,7 @@ export async function getDirectorDashboard(userId: string) {
       userId: t.userId,
       name: t.user.name,
       email: t.user.email,
+      recoveryEmail: t.user.recoveryEmail,
       inactive: !!t.user.deactivatedAt,
       specialty: t.specialty,
       assignedClassesCount: t.classes.length,
