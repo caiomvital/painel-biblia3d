@@ -6,10 +6,11 @@ import { ownedUnlocksForUser } from './unlock-service';
 import { passwordChangeInput, preferencesInput, readPreferences } from './panel-preferences';
 import type { SessionUser } from './session-token';
 import { firstPasswordProblem } from './password-rules';
+import { canRecoverByEmail } from './recovery-email';
 
 export async function getAccount(userId: string) {
-  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true, preferences: true } });
-  return { name: user.name, email: user.email, preferences: readPreferences(user.preferences) };
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true, email: true, role: true, recoveryEmail: true, preferences: true } });
+  return { name: user.name, email: user.email, ...(canRecoverByEmail(user.role) ? { recoveryEmail: user.recoveryEmail ?? '' } : {}), preferences: readPreferences(user.preferences) };
 }
 export async function savePreferences(userId: string, value: unknown) {
   const preferences = preferencesInput(value);

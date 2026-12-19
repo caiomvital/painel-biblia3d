@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { hashPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { recoveryEmailInput } from '@/lib/recovery-email-service';
 import { MAX_PASSWORD } from '@/lib/password-rules';
 import {
   createTeacherByDirector,
@@ -128,6 +129,16 @@ export async function PATCH(req: NextRequest) {
     const id = String(body.id ?? '');
     const password = typeof body.newPassword === 'string' ? body.newPassword : '';
     if (!id) return NextResponse.json({ error: 'ID do professor é obrigatório.' }, { status: 400 });
+    if (body.recoveryEmail !== undefined) {
+      const recoveryEmail = recoveryEmailInput(body.recoveryEmail);
+      const target = await prisma.teacher.findUnique({ where: { id }, select: { userId: true, user: { select: { name: true } } } });
+      if (!target) return NextResponse.json({ error: 'Professor não encontrado.' }, { status: 404 });
+      await trackedChange(session, 'E-mail de recuperação de professor alterado', id, body.reason, async () => {
+        await prisma.user.update({ where: { id: target.userId }, data: { recoveryEmail } });
+        return { id, name: target.user.name };
+      });
+      return NextResponse.json({ ok: true });
+    }
     if (password.length < 5) return NextResponse.json({ error: 'A senha provisória precisa ter 5 caracteres ou mais.' }, { status: 400 });
     if (password.length > MAX_PASSWORD) return NextResponse.json({ error: 'Essa senha é grande demais. Use uma menor.' }, { status: 400 });
 

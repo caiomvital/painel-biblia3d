@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { RecoveryEmailForm } from './RecoveryEmailForm';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useUserPreferences } from './UserPreferences';
 import { panelApi, panelButton, panelField } from './panel-ui';
@@ -33,6 +34,7 @@ export function AccountSettings({ hideColor = false }: { hideColor?: boolean } =
       <legend className="mb-2 font-semibold">Avisos dentro do painel</legend>
       {([['ACCOUNT', 'Cadastro e conta'], ['ACADEMIC', 'Aulas e presenças'], ['AUCTION', 'Leilões e lances']] as const).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={preferences.notifications[key]} onChange={e => update({ ...preferences, notifications: { ...preferences.notifications, [key]: e.target.checked } })} />{label}</label>)}
     </fieldset>
+    <RecoveryEmailForm />
     <form onSubmit={passwordSubmit} className="space-y-3 border-t border-slate-800 pt-4">
       <h3 className="font-semibold">Trocar senha</h3><p className="text-sm text-slate-400">Informe sua senha atual. A troca encerra as outras sessões, sem envio de e-mail.</p>
       <label className="block text-sm">Senha atual<PasswordInput className={panelField} autoComplete="current-password" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
