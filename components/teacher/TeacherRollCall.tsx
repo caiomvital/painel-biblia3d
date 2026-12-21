@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { readJson } from "@/lib/read-json";
 
-type Row = { id: string; name: string; status: string | null };
+type Row = { id: string; name: string; status: string | null; grade: number | null };
 type Roll = { classId: string; day: string; students: Row[] };
 
 const panel = "rounded-2xl border border-white/10 bg-white/5 p-4 space-y-3";
@@ -22,6 +22,7 @@ export function TeacherRollCall({ classes, today }: { classes: { id: string; nam
   const [day, setDay] = useState(today);
   const [roll, setRoll] = useState<Roll | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [grades, setGrades] = useState<Record<string, number | null>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -30,7 +31,8 @@ export function TeacherRollCall({ classes, today }: { classes: { id: string; nam
     if (!classId) return;
     try {
       const r: Roll = await call(`/api/teacher/roll-call?classId=${classId}&day=${day}`);
-      setRoll(r); setPicked(r.students.filter((s) => s.status === "PRESENT").map((s) => s.id)); setError("");
+      setRoll(r); setPicked(r.students.filter((s) => s.status === "PRESENT").map((s) => s.id));
+      setGrades(Object.fromEntries(r.students.map((s) => [s.id, s.grade]))); setError("");
     } catch (e: any) { setError(e.message); setRoll(null); }
   }, [classId, day]);
   useEffect(() => { const t = setTimeout(load, 0); return () => clearTimeout(t); }, [load]);
@@ -43,7 +45,7 @@ export function TeacherRollCall({ classes, today }: { classes: { id: string; nam
   const save = async () => {
     setBusy(true); setError(""); setNotice("");
     try {
-      const r = await call("/api/teacher/roll-call", "POST", { classId, day, presentIds: picked });
+      const r = await call("/api/teacher/roll-call", "POST", { classId, day, presentIds: picked, grades: Object.fromEntries(picked.map((id) => [id, grades[id] ?? null])) });
       setNotice(`Chamada salva: ${r.presents} presente(s) e ${r.absents} falta(s). Cada aluno presente ganha ${r.xpPerPresence} pontos (uma vez por aula).`);
       await load();
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
@@ -52,7 +54,7 @@ export function TeacherRollCall({ classes, today }: { classes: { id: string; nam
   return (
     <section className={panel} data-testid="teacher-roll-call">
       <h2 className="text-lg font-bold text-white">Chamada</h2>
-      <p className="text-xs text-slate-400">Marque os alunos que vieram. Quem não for marcado fica com falta. Quem já teve a presença confirmada não muda.</p>
+      <p className="text-xs text-slate-400">Marque os alunos que vieram. Quem não for marcado fica com falta. Quem já teve a presença confirmada não muda. A nota de 0 a 10 é opcional.</p>
       {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
       {notice && <p role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-300">{notice}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
@@ -74,6 +76,13 @@ export function TeacherRollCall({ classes, today }: { classes: { id: string; nam
             <label key={s.id} className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-base ${picked.includes(s.id) ? "border-emerald-400 bg-emerald-500/15 text-white" : "border-slate-700 bg-slate-950/50 text-slate-200"}`}>
               <input type="checkbox" className="size-5" checked={picked.includes(s.id)} disabled={locked(s)} onChange={() => toggle(s.id)} />
               <span className="min-w-0 flex-1 truncate">{s.name}</span>
+              {picked.includes(s.id) && (
+                <select aria-label={`Nota de ${s.name}`} data-testid="roll-call-grade" value={grades[s.id] ?? ""} onChange={(e) => setGrades((g) => ({ ...g, [s.id]: e.target.value === "" ? null : Number(e.target.value) }))}
+                  className="min-h-10 rounded-lg border border-slate-600 bg-slate-950 px-2 text-sm text-white">
+                  <option value="">Nota</option>
+                  {Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              )}
               {locked(s) && <span className="text-xs text-emerald-300">presença confirmada</span>}
               {s.status === "ABSENT" && !picked.includes(s.id) && <span className="text-xs text-slate-400">falta</span>}
             </label>

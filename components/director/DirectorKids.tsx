@@ -1,4 +1,5 @@
 "use client";
+import { StudentProgress } from "@/components/student-progress/StudentProgress";
 import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { SubmissionsList } from "@/components/common/SubmissionsList";
 import { useCallback, useEffect, useState } from "react";
@@ -41,6 +42,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [editing, setEditing] = useState<KStudent | null>(null);
+  const [progressId, setProgressId] = useState("");
   // Resultado do "Redefinir senha": aparece dentro da janela de edição (o aviso geral fica atrás dela).
   const [resetResult, setResetResult] = useState<{ id: string; ok: boolean; text: string } | null>(null);
   const [messageTo, setMessageTo] = useState<KStudent | null>(null);
@@ -132,6 +134,8 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
   const shown = questions.filter((q) => matchesQuestion(q, { search, status: filter, topic: topicFilter, classId: classFilter }));
   const pending = questions.filter((q) => q.status === "PENDING").length;
 
+  if (progressId) return <StudentProgress studentId={progressId} onBack={() => setProgressId("")} />;
+
   return (
     <div className="space-y-5">
       {error && <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-300">{error}</p>}
@@ -188,7 +192,7 @@ export function DirectorKids({ onCreateStudent }: { onCreateStudent?: () => void
                   className={`cursor-pointer border-t border-slate-800 text-slate-200 hover:bg-slate-800/60 ${editing?.id === s.id ? "bg-amber-500/10" : ""}`}>
                   <td className="py-2 pr-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => openStudent(s)}>{s.name}</button>{s.accessPending && <span className="ml-2 rounded bg-amber-500/20 px-1.5 text-[11px] text-amber-300">aguardando</span>}</td><td>{s.className ?? "—"}</td><td>{s.guardianName ?? "—"}</td>
                   <td>{s.guardianPhone ?? "—"}</td><td>{s.points}</td>
-                  <td className="whitespace-nowrap text-right"><div className="flex justify-end gap-2"><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); openStudent(s); }}>Editar</button><button className={dangerClass} data-testid="row-deactivate" onClick={(ev) => { ev.stopPropagation(); setActive(s, false); }}>Desativar</button></div></td>
+                  <td className="whitespace-nowrap text-right"><div className="flex justify-end gap-2"><button className={buttonClass} data-testid="row-progress" onClick={(ev) => { ev.stopPropagation(); setProgressId(s.id); }}>Gráficos</button><button className={buttonClass} onClick={(ev) => { ev.stopPropagation(); openStudent(s); }}>Editar</button><button className={dangerClass} data-testid="row-deactivate" onClick={(ev) => { ev.stopPropagation(); setActive(s, false); }}>Desativar</button></div></td>
                 </tr>
               ))}
             </tbody>

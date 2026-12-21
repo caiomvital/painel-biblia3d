@@ -447,6 +447,8 @@ model Attendance {
   confirmedById       String? // ID do usuário professor que confirmou
   rejectionReason     String?
   justificationReason String?
+  /// Nota de participação (0 a 10) dada pelo professor na chamada. Opcional; só faz sentido para quem veio.
+  grade               Int?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
 
