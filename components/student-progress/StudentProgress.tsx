@@ -2,14 +2,14 @@
 import { useEffect, useState } from "react";
 import type { StudentProgress as Data } from "@/lib/student-progress";
 
-const GREEN = "#34d399";
-const ROSE = "#fb7185";
-const AMBER = "#fbbf24";
-const GRAY = "#94a3b8";
+export const GREEN = "#34d399";
+export const ROSE = "#fb7185";
+export const AMBER = "#fbbf24";
+export const GRAY = "#94a3b8";
 const GRID = "rgba(148,163,184,0.25)";
 
-const card = "space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4";
-const fmtDay = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+export const card = "space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4";
+export const fmtDay = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 const STATUS: Record<string, { label: string; color: string; mark: string }> = {
   PRESENT: { label: "Veio", color: GREEN, mark: "✓" },
   ABSENT: { label: "Faltou", color: ROSE, mark: "✕" },
@@ -20,14 +20,14 @@ const STATUS: Record<string, { label: string; color: string; mark: string }> = {
 type Bar = { label: string; value: number; color: string; title: string };
 
 /** Barras finas, base reta, uma só escala (0 até `max`). */
-function Bars({ bars, max, unit = "", ariaLabel }: { bars: Bar[]; max: number; unit?: string; ariaLabel: string }) {
+export function Bars({ bars, max, unit = "", ariaLabel }: { bars: Bar[]; max: number; unit?: string; ariaLabel: string }) {
   const W = 320, H = 130, L = 26, B = 22, T = 8;
   const n = bars.length;
   const slot = (W - L) / Math.max(n, 1);
   const bw = Math.min(18, slot * 0.6);
   const y = (v: number) => T + (H - T - B) * (1 - v / max);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full max-w-2xl">
       {[0, max / 2, max].map((g) => (
         <g key={g}>
           <line x1={L} x2={W} y1={y(g)} y2={y(g)} stroke={GRID} strokeWidth={1} />
@@ -49,7 +49,7 @@ function Bars({ bars, max, unit = "", ariaLabel }: { bars: Bar[]; max: number; u
   );
 }
 
-function Legend({ items }: { items: [string, string][] }) {
+export function Legend({ items }: { items: [string, string][] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
       {items.map(([name, color]) => (
@@ -59,7 +59,7 @@ function Legend({ items }: { items: [string, string][] }) {
   );
 }
 
-function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+export function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-white/10 bg-black/20 p-3">
       <p className="text-xs text-slate-400">{label}</p>
@@ -69,7 +69,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function Empty({ children }: { children: string }) {
+export function Empty({ children }: { children: string }) {
   return <p className="rounded-xl border border-dashed border-white/15 p-3 text-sm text-slate-400">{children}</p>;
 }
 
@@ -81,7 +81,7 @@ function Line({ points }: { points: { day: string; total: number }[] }) {
   const y = (v: number) => T + (H - T - B) * (1 - v / max);
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.total).toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Pontos acumulados ao longo do tempo" className="w-full">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Pontos acumulados ao longo do tempo" className="w-full max-w-2xl">
       {[0, max / 2, max].map((g) => (
         <g key={g}>
           <line x1={L} x2={W} y1={y(g)} y2={y(g)} stroke={GRID} strokeWidth={1} />

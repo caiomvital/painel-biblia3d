@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { panelApi, panelButton, panelField } from '../layout/panel-ui';
+import { ClassCharts } from '@/components/class-progress/ClassCharts';
 type Report = { columns: string[]; rows: (string | number | null)[][]; note: string };
 export function DirectorReports() {
   const [type, setType] = useState('attendance');
@@ -42,14 +43,17 @@ export function DirectorReports() {
   }
   return <section className="space-y-4">
     <form onSubmit={generate} className="grid gap-3 sm:grid-cols-2">
-      <label className="text-sm">Relatório<select aria-label="Relatório" className={panelField} value={type} onChange={e => setType(e.target.value)}><option value="attendance">Frequência por turma</option><option value="low-frequency">Alunos com baixa frequência</option><option value="auctions">Resultados dos leilões</option><option value="roster">Alunos por turma (com professor)</option><option value="roster-check">Conferência de cadastro (alertas)</option></select></label>
+      <label className="text-sm">Relatório<select aria-label="Relatório" className={panelField} value={type} onChange={e => setType(e.target.value)}><option value="charts">Gráficos da turma (comparar e cruzar)</option><option value="attendance">Frequência por turma</option><option value="low-frequency">Alunos com baixa frequência</option><option value="auctions">Resultados dos leilões</option><option value="roster">Alunos por turma (com professor)</option><option value="roster-check">Conferência de cadastro (alertas)</option></select></label>
+      {type !== 'charts' && <>
       {type === 'auctions' ? <label className="text-sm">Temporada<select aria-label="Temporada" className={panelField} value={seasonId} onChange={e => setSeasonId(e.target.value)}><option value="">Todas</option>{options?.seasons.map(s => <option key={s.id} value={s.id}>{s.title}</option>)}</select></label> : type === 'roster-check' ? null : <label className="text-sm">Turma<select aria-label="Turma" className={panelField} value={classId} onChange={e => setClassId(e.target.value)}><option value="">Todas</option>{options?.classes.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
       {!isRoster && <><label className="text-sm">De<input type="date" className={panelField} value={from} onChange={e => setFrom(e.target.value)} /></label><label className="text-sm">Até<input type="date" className={panelField} value={to} onChange={e => setTo(e.target.value)} /></label></>}
       {type === 'low-frequency' && <label className="text-sm">Frequência abaixo de (%)<input className={panelField} type="number" min={0} max={100} value={threshold} onChange={e => setThreshold(e.target.value)} /></label>}
       <button disabled={busy} className={`${panelButton} self-end`}>{busy ? 'Gerando…' : 'Gerar relatório'}</button>
+      </>}
     </form>
+    {type === 'charts' && <ClassCharts />}
     {error && <p role="alert" className="text-rose-300">{error}</p>}
-    {result && <><p className="text-xs text-slate-400">{result.data.note}</p><p className="text-sm">{result.data.rows.length} registro(s). {isRoster ? 'Lista completa.' : 'Prévia de até 100 linhas.'}</p><div className="flex flex-wrap gap-2"><button disabled={busy} className={panelButton} onClick={download}>Exportar CSV completo</button>{isRoster && <button disabled={busy} className={panelButton} onClick={printReport} data-testid="report-print">Imprimir / salvar em PDF</button>}</div>
+    {type !== 'charts' && result && <><p className="text-xs text-slate-400">{result.data.note}</p><p className="text-sm">{result.data.rows.length} registro(s). {isRoster ? 'Lista completa.' : 'Prévia de até 100 linhas.'}</p><div className="flex flex-wrap gap-2"><button disabled={busy} className={panelButton} onClick={download}>Exportar CSV completo</button>{isRoster && <button disabled={busy} className={panelButton} onClick={printReport} data-testid="report-print">Imprimir / salvar em PDF</button>}</div>
       <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr>{result.data.columns.map(column => <th className="whitespace-nowrap border-b border-slate-700 p-2" key={column}>{column}</th>)}</tr></thead><tbody>{result.data.rows.slice(0, isRoster ? 5000 : 100).map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j} className="border-b border-slate-800 p-2">{cell ?? '—'}</td>)}</tr>)}</tbody></table></div></>}
   </section>;
 }

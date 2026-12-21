@@ -8,6 +8,7 @@ import { TeacherClasses } from "./TeacherClasses";
 import { TeacherNewStudent } from "./TeacherNewStudent";
 import { TeacherLive } from "./TeacherLive";
 import { TeacherStudents } from "./TeacherStudents";
+import { ClassCharts } from "@/components/class-progress/ClassCharts";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
@@ -21,6 +22,7 @@ const mainAreas = [
 ] as const;
 const moreAreas = [
   { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
+  { id: "Gráficos da turma", icon: "📊", hint: "Compare alunos e semanas" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Avisos aos pais", icon: "👨‍👩‍👧", hint: "Avaliação e avisos" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
@@ -155,6 +157,7 @@ export function TeacherView() {
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
       {area === "Alunos" && <TeacherStudents classes={data.classes} />}
       {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
+      {area === "Gráficos da turma" && <ClassCharts />}
       {area === "Atitudes" && <AttitudesPanel />}
       {STUDENT_MESSAGES_ENABLED && area === "Recados" && <MessagesPanel />}
       {area === "Avisos aos pais" && <ParentNoticesPanel />}
