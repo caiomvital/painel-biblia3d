@@ -7,6 +7,7 @@ import { TeacherRollCall } from "./TeacherRollCall";
 import { TeacherClasses } from "./TeacherClasses";
 import { TeacherNewStudent } from "./TeacherNewStudent";
 import { TeacherLive } from "./TeacherLive";
+import { TeacherStudents } from "./TeacherStudents";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
 import { AttitudesPanel } from "@/components/attitudes/AttitudesPanel";
 import { ParentNoticesPanel } from "@/components/parents/ParentNoticesPanel";
@@ -14,8 +15,9 @@ import { MessagesPanel } from "@/components/messages/MessagesPanel";
 
 /** Área do professor (v2): o dia a dia em dois botões grandes (Chamada e Aula de hoje); o resto fica em "Mais". */
 const mainAreas = [
-  { id: "Chamada", icon: "✅", hint: "Quem veio hoje", soon: true },
+  { id: "Chamada", icon: "✅", hint: "Quem veio hoje" },
   { id: "Aula de hoje", icon: "📖", hint: "Registre os tópicos" },
+  { id: "Alunos", icon: "🧒", hint: "Lista da turma" },
 ] as const;
 const moreAreas = [
   { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
@@ -94,21 +96,19 @@ export function TeacherView() {
       </header>
 
       <nav aria-label="Área do professor" className="space-y-3">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {mainAreas.map((a) => (
             <div key={a.id} className="relative">
             <button
               aria-label={a.id}
               aria-current={area === a.id ? "page" : undefined}
-              disabled={"soon" in a && a.soon}
               onClick={() => setArea(a.id)}
-              className={`flex w-full min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale disabled:hover:bg-white/5 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
+              className={`flex w-full min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-3 text-center transition hover:bg-white/10 ${area === a.id ? "border-amber-500 bg-amber-500/20" : "border-white/15 bg-white/5"}`}
             >
               <span aria-hidden="true" className="text-4xl">{a.icon}</span>
               <span className="text-lg font-bold">{a.id}</span>
               <span className="text-xs text-white/60">{a.hint}</span>
             </button>
-            {"soon" in a && a.soon && <SoonBadge />}
             </div>
           ))}
           <button
@@ -153,6 +153,7 @@ export function TeacherView() {
 
       {area === "Chamada" && <TeacherRollCall classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} today={new Date(nowMs - 3 * 3600_000).toISOString().slice(0, 10)} />}
       {area === "Aula de hoje" && <TeacherKids section="aula" />}
+      {area === "Alunos" && <TeacherStudents classes={data.classes} />}
       {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
       {area === "Atitudes" && <AttitudesPanel />}
       {STUDENT_MESSAGES_ENABLED && area === "Recados" && <MessagesPanel />}
