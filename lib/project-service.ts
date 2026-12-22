@@ -2,6 +2,7 @@ import { parseCover } from '@/lib/game-cover';
 import { prisma } from '@/lib/prisma';
 import { projectSlugBase, uniqueSlug } from '@/lib/slug';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
+import { ACADEMY_CLASS_CODE } from '@/lib/academic-service';
 import { scanGameHtml, scanMessage, looksLikeHtml } from '@/lib/game-scan';
 
 export const MAX_SITE_HTML = 40_000_000;
@@ -61,7 +62,26 @@ export async function searchStudentsForStaff(session: StaffSession, q: string) {
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
 
-export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url?: unknown; html?: unknown; cover?: unknown }) {
+/**
+ * Turma do trabalho. Padrão: a turma do dia do aluno. Com `onlyAcademy`, só a turma geral Bíblia 3D.
+ * Se o aluno não tem turma do dia, cai na turma geral.
+ */
+export async function resolveProjectClass(studentId: string, onlyAcademy: boolean): Promise<string | null> {
+  const rows = await prisma.enrollment.findMany({
+    where: { studentId, status: 'ACTIVE' },
+    orderBy: { enrolledAt: 'asc' },
+    select: { classId: true, class: { select: { code: true } } },
+  });
+  const academy = rows.find((r) => r.class.code === ACADEMY_CLASS_CODE)?.classId ?? null;
+  const own = rows.find((r) => r.class.code !== ACADEMY_CLASS_CODE)?.classId ?? null;
+  if (onlyAcademy) {
+    if (!academy) throw new Error('Esse aluno não está na turma geral Bíblia 3D.');
+    return academy;
+  }
+  return own ?? academy;
+}
+
+export async function createProject(session: StaffSession, input: { studentId: unknown; title: unknown; description?: unknown; kind: unknown; url?: unknown; html?: unknown; cover?: unknown; onlyAcademy?: unknown }) {
   const title = String(input.title ?? '').trim();
   if (title.length < 3 || title.length > 60) throw new Error('Dê um título ao trabalho (de 3 a 60 letras).');
   const description = typeof input.description === 'string' ? input.description.trim().slice(0, 200) || null : null;
@@ -88,7 +108,8 @@ export async function createProject(session: StaffSession, input: { studentId: u
     const ok = teacher && (await prisma.enrollment.findFirst({ where: { studentId, class: { teacherId: teacher.id } }, select: { id: true } }));
     if (!ok) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
   }
+  const classId = await resolveProjectClass(student.id, input.onlyAcademy === true);
   const slug = await freeSlug(student.user.name, title, student.guardianPhone);
-  const project = await prisma.project.create({ data: { slug, title, description, kind, url, html, authorName: student.user.name, authorStudentId: student.id, createdByUserId: session.id, ...(cover ? { coverImage: new Uint8Array(cover.data), coverMime: cover.mime } : {}) } });
+  const project = await prisma.project.create({ data: { slug, title, description, kind, url, html, authorName: student.user.name, authorStudentId: student.id, classId, createdByUserId: session.id, ...(cover ? { coverImage: new Uint8Array(cover.data), coverMime: cover.mime } : {}) } });
   return project;
 }
