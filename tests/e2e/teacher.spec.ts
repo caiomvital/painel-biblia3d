@@ -100,12 +100,12 @@ test("Professor: áreas atuais do painel, sem vestígios do sistema antigo", asy
   const f = ids(info.project.name);
   await login(page, info.project.name);
   const nav = page.getByRole("navigation", { name: "Área do professor" });
-  for (const name of ["Chamada", "Aula de hoje", "Mais"])
+  for (const name of ["Chamada", "Aula de hoje", "Alunos", "Mais"])
     await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
   await nav.getByRole("button", { name: "Mais", exact: true }).click();
   for (const name of ["Atitudes", "Perguntas", "Quiz ao vivo", "Jogos", "Turmas", "Conteúdo"])
     await expect(nav.getByRole("button", { name, exact: true })).toBeVisible();
-  for (const name of ["Aulas e Diário", "Exercícios", "Presenças", "Visão Geral", "Minhas Turmas", "Alunos", "Eventos"])
+  for (const name of ["Aulas e Diário", "Exercícios", "Presenças", "Visão Geral", "Minhas Turmas", "Eventos"])
     await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(0);
   const initial = await page.request.get("/api/teacher/dashboard");
   expect(initial.status()).toBe(200);

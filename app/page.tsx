@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { LoginForm } from '@/components/auth/LoginForm';
+import { LandingContent } from '@/components/auth/LandingContent';
 import { StudentView } from '@/components/student/StudentView';
 import { FirstPasswordScreen } from '@/components/auth/FirstPasswordScreen';
 import { UsageGuard } from '@/components/student/UsageGuard';
@@ -93,8 +94,9 @@ export default function HomePage() {
       {/* Main Dynamic Content based on User Role */}
       <main className={user?.role === 'ALUNO' ? 'flex-1' : 'flex-1 pb-16'}>
         {!user ? (
-          <div className="flex min-h-[calc(100vh-8rem)] flex-col justify-center px-4 py-8">
-            <LoginForm onSuccess={handleLoginSuccess} />
+          <div className="mx-auto grid min-h-[calc(100vh-8rem)] w-full max-w-6xl items-center gap-10 px-4 py-8 lg:grid-cols-[1fr_26rem] lg:py-12">
+            <LandingContent />
+            <div className="lg:order-2"><LoginForm onSuccess={handleLoginSuccess} /></div>
           </div>
         ) : user.role === 'ALUNO' ? (
           <><UsageGuard onLogout={handleLogout} /><StudentView onLogout={handleLogout} /></>

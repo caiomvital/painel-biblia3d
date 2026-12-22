@@ -1,4 +1,5 @@
 "use client";
+import { ClassCharts } from "@/components/class-progress/ClassCharts";
 import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { EventsManager } from "@/components/common/EventsManager";
 import { SyllabusManager } from "@/components/common/SyllabusManager";
@@ -29,6 +30,7 @@ const tabs = [
   "Professores",
   "Gamificação e Leilões",
   "Alunos",
+  "Gráficos da turma",
   "Eventos",
   "Atitudes",
   "Recados",
@@ -42,8 +44,10 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Início", tabs: ["Visão Geral"] },
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
+  { label: "Gráficos", tabs: ["Gráficos da turma"] },
   { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático", "Contas de teste"] },
 ];
+const settingsGroup = groups.find((g) => g.label === "Configurações")!;
 const panel =
   "rounded-2xl border border-slate-800 bg-slate-900/70 p-4 space-y-3";
 function Empty({ children }: { children: React.ReactNode }) {
@@ -236,9 +240,9 @@ export function DirectorView() {
           );
         })}
       </nav>
-      {groups[3].tabs.includes(tab) && (
+      {settingsGroup.tabs.includes(tab) && (
         <nav aria-label="Configurações da escola" className="flex flex-wrap gap-2" data-testid="director-config-menu">
-          {groups[3].tabs.map((t) => (
+          {settingsGroup.tabs.map((t) => (
             <button
               key={t}
               aria-current={tab === t ? "page" : undefined}
@@ -565,6 +569,7 @@ export function DirectorView() {
       {tab === "Gamificação e Leilões" && (
         <DirectorFinanceControls data={data} onChanged={reload} />
       )}
+      {tab === "Gráficos da turma" && <ClassCharts />}
       {tab === "Alunos" && <DirectorKids key={kidsKey} onCreateStudent={() => editPerson("students")} />}
       {tab === "Eventos" && <EventsManager />}
       {tab === "Conteúdo Programático" && <SyllabusManager />}

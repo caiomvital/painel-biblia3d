@@ -30,17 +30,18 @@ export async function getRollCall(userId: string, classId: unknown, dayIn: unkno
       where: { classId: cls.id, status: 'ACTIVE' },
       select: { student: { select: { id: true, user: { select: { name: true } } } } },
     }),
-    prisma.lesson.findFirst({ where: { classId: cls.id, date: { gte: new Date(`${day}T00:00:00Z`), lt: new Date(`${day}T23:59:59Z`) } }, include: { attendances: { select: { studentId: true, status: true } } } }),
+    prisma.lesson.findFirst({ where: { classId: cls.id, date: { gte: new Date(`${day}T00:00:00Z`), lt: new Date(`${day}T23:59:59Z`) } }, include: { attendances: { select: { studentId: true, status: true, grade: true } } } }),
   ]);
   const status = new Map((lesson?.attendances ?? []).map((a) => [a.studentId, a.status]));
+  const grades = new Map((lesson?.attendances ?? []).map((a) => [a.studentId, a.grade]));
   const students = enrollments
-    .map((e) => ({ id: e.student.id, name: e.student.user.name, status: status.get(e.student.id) ?? null }))
+    .map((e) => ({ id: e.student.id, name: e.student.user.name, status: status.get(e.student.id) ?? null, grade: grades.get(e.student.id) ?? null }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return { classId: cls.id, day, students };
 }
 
 /** Salva a chamada: quem está em `presentIds` fica PRESENTE (e ganha os pontos de presença uma vez); os outros ficam FALTOU. */
-export async function saveRollCall(userId: string, input: { classId?: unknown; day?: unknown; presentIds?: unknown }) {
+export async function saveRollCall(userId: string, input: { classId?: unknown; day?: unknown; presentIds?: unknown; grades?: unknown }) {
   const cls = await ownClass(userId, input.classId);
   const day = checkDay(input.day);
   if (!Array.isArray(input.presentIds) || !input.presentIds.every((x) => typeof x === 'string')) throw new Error('Lista de presentes inválida.');
@@ -48,6 +49,18 @@ export async function saveRollCall(userId: string, input: { classId?: unknown; d
   const enrolled = await prisma.enrollment.findMany({ where: { classId: cls.id, status: 'ACTIVE' }, select: { studentId: true } });
   const ids = new Set(enrolled.map((e) => e.studentId));
   if ([...present].some((id) => !ids.has(id))) throw new Error('Há aluno que não é desta turma.');
+
+  // Notas (0 a 10) só de quem veio; vazio/ausente = sem nota.
+  const grades = new Map<string, number>();
+  if (input.grades !== undefined && input.grades !== null) {
+    if (typeof input.grades !== 'object' || Array.isArray(input.grades)) throw new Error('Notas inválidas.');
+    for (const [id, v] of Object.entries(input.grades as Record<string, unknown>)) {
+      if (v === null || v === '') continue;
+      if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 10) throw new Error('A nota deve ser um número inteiro de 0 a 10.');
+      if (!present.has(id)) throw new Error('Só dá para dar nota a quem veio à aula.');
+      grades.set(id, v);
+    }
+  }
 
   const date = new Date(`${day}T12:00:00Z`);
   let lesson = await prisma.lesson.findFirst({ where: { classId: cls.id, date: { gte: new Date(`${day}T00:00:00Z`), lt: new Date(`${day}T23:59:59Z`) } } });
@@ -78,6 +91,14 @@ export async function saveRollCall(userId: string, input: { classId?: unknown; d
         create: { lessonId, studentId, status: 'ABSENT' },
         update: { status: 'ABSENT' },
       });
+    }
+  }
+  // Nota fica na presença da aula: atualiza também de quem já estava confirmado; falta não tem nota.
+  for (const studentId of ids) {
+    if (!present.has(studentId) && !grades.has(studentId)) {
+      await prisma.attendance.updateMany({ where: { lessonId, studentId, status: { not: 'PRESENT' } }, data: { grade: null } });
+    } else if (present.has(studentId)) {
+      await prisma.attendance.updateMany({ where: { lessonId, studentId }, data: { grade: grades.get(studentId) ?? null } });
     }
   }
   const rule = await prisma.gamificationRule.findUnique({ where: { code: 'XP_ATTENDANCE' } });
