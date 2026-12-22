@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { scanGameHtml, scanMessage, looksLikeHtml } from '@/lib/game-scan';
 import { teacherStudentIds } from '@/lib/teacher-games';
-import { freeSlug } from '@/lib/project-service';
+import { freeSlug, resolveProjectClass } from '@/lib/project-service';
 import { parseCover, saveCover } from '@/lib/game-cover';
 
 const MAX_HTML = 40_000_000;
@@ -42,8 +42,9 @@ export async function POST(req: NextRequest) {
       authorName = st.user.name;
       phone = st.guardianPhone;
     }
+    const classId = studentId ? await resolveProjectClass(studentId, b.onlyAcademy === true) : null;
     const game = await prisma.game.create({
-      data: { title, description, html, authorName, authorStudentId: studentId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title, phone) },
+      data: { title, description, html, authorName, authorStudentId: studentId, classId, authorUserId: session.id, isPublic: true, status: 'APPROVED', slug: await freeSlug(authorName, title, phone) },
     });
     await saveCover(game.id, cover);
     return NextResponse.json({ id: game.id, slug: game.slug });
@@ -89,7 +90,7 @@ export async function PATCH(req: NextRequest) {
     if (!(await teacherStudentIds(t.id)).includes(studentId)) throw new Error('Esse aluno não é de nenhuma das suas turmas.');
     const st = await prisma.student.findUnique({ where: { id: studentId }, select: { user: { select: { name: true } } } });
     if (!st) throw new Error('Aluno não encontrado.');
-    await prisma.game.update({ where: { id }, data: { authorStudentId: studentId, authorName: st.user.name } });
+    await prisma.game.update({ where: { id }, data: { authorStudentId: studentId, authorName: st.user.name, classId: await resolveProjectClass(studentId, false) } });
     return NextResponse.json({ ok: true });
   } catch (error: any) {
     return NextResponse.json({ error: error?.message || 'Não foi possível ligar.' }, { status: 400 });

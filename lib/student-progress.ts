@@ -62,10 +62,10 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
     prisma.lessonCheck.findMany({ where: { studentId }, select: { reportId: true, checked: true } }),
     prisma.attitude.findMany({ where: { studentId, day: { gte: dayOf(since) } }, select: { kind: true, code: true, note: true, day: true }, orderBy: { day: 'asc' } }),
     prisma.pointTransaction.findMany({ where: { studentId, createdAt: { gte: since } }, select: { amount: true, createdAt: true }, orderBy: { createdAt: 'asc' } }),
-    prisma.game.findMany({ where: { authorStudentId: studentId }, select: { title: true, status: true, isPublic: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
+    prisma.game.findMany({ where: { authorStudentId: studentId }, select: { title: true, status: true, isPublic: true, classId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
     prisma.project.findMany({ where: { authorStudentId: studentId }, select: { title: true, kind: true, classId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
   ]);
-  const projectClasses = new Map((await prisma.class.findMany({ where: { id: { in: [...new Set(projects.flatMap((p) => (p.classId ? [p.classId] : [])))] } }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
+  const projectClasses = new Map((await prisma.class.findMany({ where: { id: { in: [...new Set([...projects, ...games].flatMap((p) => (p.classId ? [p.classId] : [])))] } }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
 
   const lessons = attendances.map((a) => ({ day: dayOf(a.lesson.date), title: a.lesson.title, status: a.status, grade: a.grade }));
   const grades = lessons.filter((l) => l.grade !== null).map((l) => l.grade as number);
@@ -103,7 +103,7 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
     attitudes: { weeks: [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week)), recent: recentAttitudes, positive: attitudes.filter((a) => a.kind === 'POSITIVE').length, attention: attitudes.filter((a) => a.kind !== 'POSITIVE').length },
     xp,
     works: {
-      games: games.map((g) => ({ title: g.title, status: g.status })),
+      games: games.map((g) => ({ title: g.title, status: g.status, className: g.classId ? projectClasses.get(g.classId) ?? null : null })),
       projects: projects.map((p) => ({ title: p.title, kind: p.kind, className: p.classId ? projectClasses.get(p.classId) ?? null : null })),
     },
   };

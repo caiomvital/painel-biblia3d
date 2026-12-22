@@ -181,7 +181,7 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
             <h3 className="text-lg font-semibold text-white">🎮 Jogos e projetos</h3>
             {nWorks === 0 ? <Empty>Ainda não há jogo ou projeto publicado.</Empty> : (
               <ul className="space-y-2 text-base text-slate-100">
-                {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title} <span className="text-xs text-slate-300">({g.status === "APPROVED" ? "no ar" : g.status === "PENDING" ? "em revisão" : "precisa de ajustes"})</span></li>)}
+                {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title}{g.className ? <span className="text-slate-400"> · {g.className}</span> : null} <span className="text-xs text-slate-300">({g.status === "APPROVED" ? "no ar" : g.status === "PENDING" ? "em revisão" : "precisa de ajustes"})</span></li>)}
                 {works.projects.map((p, i) => <li key={`p${i}`}>🌐 {p.title}{p.className ? <span className="text-slate-400"> · {p.className}</span> : null}</li>)}
               </ul>
             )}
