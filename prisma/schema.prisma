@@ -930,11 +930,14 @@ model Project {
   coverMime       String?
   authorName      String
   authorStudentId String?
+  /// Turma do trabalho: a turma do dia do aluno (padrao) ou so a turma geral Biblia 3D. Vazio = trabalho antigo, conta em qualquer turma do aluno.
+  classId         String?
   createdByUserId String
   createdAt       DateTime @default(now())
 
   @@index([createdByUserId])
   @@index([authorStudentId])
+  @@index([classId])
 }
 
 /// Estrelas (1 a 5) que um aluno dá ao jogo de um colega. Uma por aluno e por jogo; dá para trocar a nota.

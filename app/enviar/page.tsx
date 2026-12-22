@@ -45,6 +45,7 @@ export default function EnviarPage() {
   const [description, setDescription] = useState('');
   const [html, setHtml] = useState('');
   const [cover, setCover] = useState('');
+  const [onlyAcademy, setOnlyAcademy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ slug: string; who: string }[] | null>(null);
@@ -90,7 +91,7 @@ export default function EnviarPage() {
             ? await fetch('/api/director/kids/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, authorName: student.name, studentId: student.id, cover: cover || undefined }) })
             : await fetch('/api/teacher/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, description, html, studentId: student.id, cover: cover || undefined }) });
         } else {
-          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html, cover: cover || undefined }) });
+          res = await fetch('/api/teacher/projects', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: student.id, title, description, kind: 'SITE', html, onlyAcademy, cover: cover || undefined }) });
         }
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Não foi possível enviar.');
@@ -237,6 +238,12 @@ export default function EnviarPage() {
           <textarea className={`${field} mt-1 min-h-20 py-2`} maxLength={200} value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
         {error && <p role="alert" className="rounded-xl border-2 border-[#ff5d73] p-3 font-semibold">{error}</p>}
+        {mode === 'SITE' && (
+          <label className="flex min-h-12 items-start gap-3 rounded-xl border-2 border-[#4b43b8] bg-[#12124a] p-3" data-testid="enviar-turma-geral">
+            <input type="checkbox" checked={onlyAcademy} onChange={(e) => setOnlyAcademy(e.target.checked)} className="mt-1 size-5" />
+            <span><span className="font-semibold">Só na turma geral Bíblia 3D</span><br /><span className="text-sm text-white/70">{onlyAcademy ? 'O trabalho conta só na turma geral.' : 'Sem marcar, o trabalho fica na turma do aluno.'}</span></span>
+          </label>
+        )}
         <button type="submit" disabled={busy || students.length === 0} data-testid="enviar-enviar" className={primary}>
           {busy ? 'Enviando…' : students.length === 0 ? 'Escolha o aluno primeiro' : students.length > 1 ? `Enviar (${students.length} links)` : 'Enviar'}
         </button>

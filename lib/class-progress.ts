@@ -36,16 +36,25 @@ export function meanOf(values: (number | null)[]): number | null {
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
 }
 
-async function loadStudents(studentIds: string[], period: { from: string; to: string }) {
+/** Qual turma está sendo vista: define quais trabalhos do aluno contam (trabalho só da turma geral não conta na turma do dia). */
+type WorksScope = { kind: 'class'; classId: string; academy: boolean } | { kind: 'overview'; academyId: string | null };
+
+function projectScopeWhere(scope: WorksScope) {
+  if (scope.kind === 'class') return scope.academy ? {} : { OR: [{ classId: null }, { classId: scope.classId }] };
+  return scope.academyId ? { OR: [{ classId: null }, { classId: { not: scope.academyId } }] } : {};
+}
+
+async function loadStudents(studentIds: string[], period: { from: string; to: string }, scope: WorksScope) {
   const lo = new Date(`${period.from}T00:00:00Z`);
   const hi = new Date(`${period.to}T23:59:59Z`);
-  const [attendances, enrollments, checks, attitudes, points, games] = await Promise.all([
+  const [attendances, enrollments, checks, attitudes, points, games, projects] = await Promise.all([
     prisma.attendance.findMany({ where: { studentId: { in: studentIds }, lesson: { date: { gte: lo, lte: hi } } }, select: { studentId: true, status: true, grade: true, lesson: { select: { date: true } } } }),
     prisma.enrollment.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, classId: true } }),
     prisma.lessonCheck.findMany({ where: { studentId: { in: studentIds }, report: { day: { gte: period.from, lte: period.to } } }, select: { studentId: true, reportId: true, checked: true } }),
     prisma.attitude.findMany({ where: { studentId: { in: studentIds }, day: { gte: period.from, lte: period.to } }, select: { studentId: true, kind: true, day: true } }),
     prisma.pointTransaction.groupBy({ by: ['studentId'], where: { studentId: { in: studentIds }, createdAt: { gte: lo, lte: hi } }, _sum: { amount: true } }),
     prisma.game.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds } }, _count: { _all: true } }),
+    prisma.project.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds }, ...projectScopeWhere(scope) }, _count: { _all: true } }),
   ]);
   const classIds = [...new Set(enrollments.map((e) => e.classId))];
   const reports = await prisma.lessonReport.findMany({ where: { classId: { in: classIds }, day: { gte: period.from, lte: period.to } }, select: { id: true, classId: true, topics: true } });
@@ -68,7 +77,7 @@ async function loadStudents(studentIds: string[], period: { from: string; to: st
       positive: att2.filter((a) => a.kind === 'POSITIVE').length,
       attention: att2.filter((a) => a.kind !== 'POSITIVE').length,
       xp: points.find((p) => p.studentId === id)?._sum.amount ?? 0,
-      works: games.find((g) => g.authorStudentId === id)?._count._all ?? 0,
+      works: (games.find((g) => g.authorStudentId === id)?._count._all ?? 0) + (projects.find((g) => g.authorStudentId === id)?._count._all ?? 0),
     });
   }
 
@@ -137,7 +146,8 @@ export async function getClassProgress(viewer: { id: string; role: string }, cla
       select: { id: true, name: true, enrollments: { where: { status: 'ACTIVE', student: { user: { deactivatedAt: null, isTest: false } } }, select: { studentId: true } } },
     });
     const ids = [...new Set(classes.flatMap((c) => c.enrollments.map((e) => e.studentId)))];
-    const { metrics, weekly } = ids.length ? await loadStudents(ids, period) : { metrics: new Map<string, Metrics>(), weekly: [] };
+    const academyId = (await prisma.class.findUnique({ where: { code: ACADEMY_CLASS_CODE }, select: { id: true } }))?.id ?? null;
+    const { metrics, weekly } = ids.length ? await loadStudents(ids, period, { kind: 'overview', academyId }) : { metrics: new Map<string, Metrics>(), weekly: [] };
     const rows = classes.map((c) => {
       const kids = c.enrollments.map((e) => ({ metrics: metrics.get(e.studentId)! }));
       return { id: c.id, name: c.name, students: kids.length, ...summary(kids) };
@@ -158,7 +168,7 @@ export async function getClassProgress(viewer: { id: string; role: string }, cla
     },
   });
   const ids = enrollments.map((e) => e.student.id);
-  const { metrics, weekly } = ids.length ? await loadStudents(ids, period) : { metrics: new Map<string, Metrics>(), weekly: [] };
+  const { metrics, weekly } = ids.length ? await loadStudents(ids, period, { kind: 'class', classId: cls.id, academy: cls.code === ACADEMY_CLASS_CODE }) : { metrics: new Map<string, Metrics>(), weekly: [] };
   const students = enrollments
     .map((e) => ({ id: e.student.id, name: e.student.user.name, className: e.student.enrollments.map((x) => x.class.name).join(', ') || null, ...metrics.get(e.student.id)! }))
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
