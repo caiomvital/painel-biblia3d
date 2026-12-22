@@ -24,7 +24,6 @@ async function call(url: string, method?: string, body?: unknown) {
   if (!res.ok) throw new Error(json.error || "Não foi possível concluir.");
   return json;
 }
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Recife" });
 
 /** Cartão com título e explicação próprios: cada tarefa da Área dos pais fica separada das outras. */
 function Card({ icon, title, hint, label, children }: { icon: string; title: string; hint: string; label: string; children: React.ReactNode }) {
@@ -188,7 +187,7 @@ export function ParentNoticesPanel() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-semibold break-words">{n.title}</p>
-                    <p className="text-xs text-white/60">{n.audience} · {fmt(n.createdAt)}</p>
+                    <p className="text-xs text-white/60">{n.audience}</p>
                   </div>
                   <button className="shrink-0 rounded-lg border border-white/20 px-3 py-2 text-sm" onClick={() => remove(n.id)}>
                     {confirmDelete === n.id ? "Toque para confirmar" : "Apagar"}

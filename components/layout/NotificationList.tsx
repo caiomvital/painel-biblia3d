@@ -31,7 +31,7 @@ export function NotificationList({ onNavigate, onRead }: { onNavigate: () => voi
     {data?.notifications.length === 0 && <p className="text-sm text-slate-400">Nenhum aviso encontrado nas categorias habilitadas em Minha conta.</p>}
     {data?.notifications.map(notice => <article key={notice.id} className={`rounded-xl border p-3 ${notice.readAt ? 'border-slate-800' : 'border-amber-500/40 bg-amber-500/5'}`}>
       <h3 className="font-semibold">{notice.title}{!notice.readAt && <span className="ml-2 text-xs text-amber-300">Novo</span>}</h3>
-      <p className="mt-1 break-words text-sm text-slate-300">{notice.message}</p><time className="text-xs text-slate-400" dateTime={notice.createdAt}>{new Date(notice.createdAt).toLocaleString('pt-BR')}</time>
+      <p className="mt-1 break-words text-sm text-slate-300">{notice.message}</p>
       <div className="mt-3 flex flex-wrap gap-2"><button disabled={!!busy} className={panelButton} onClick={() => read(notice, true)}>Abrir aviso</button>{!notice.readAt && <button disabled={!!busy} className={panelButton} onClick={() => read(notice)}>Marcar como lido</button>}</div>
     </article>)}
     {data && <div className="flex items-center justify-between gap-2"><button disabled={page === 1} className={panelButton} onClick={() => { setData(null); setError(''); setPage(page - 1); }}>Anterior</button><span className="text-sm">Página {page}</span><button disabled={!data.hasMore} className={panelButton} onClick={() => { setData(null); setError(''); setPage(page + 1); }}>Próxima</button></div>}

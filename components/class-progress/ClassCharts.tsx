@@ -30,7 +30,7 @@ function Scatter({ points, x, y }: { points: Point[]; x: Key; y: Key }) {
   const avgX = points.reduce((n, p) => n + p.x, 0) / (points.length || 1);
   const avgY = points.reduce((n, p) => n + p.y, 0) / (points.length || 1);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cada ponto é um aluno: ${metric(x).label} na horizontal e ${metric(y).label} na vertical`} className="w-full" data-testid="scatter">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cada ponto é um aluno: ${metric(x).label} na horizontal e ${metric(y).label} na vertical`} className="w-full max-w-2xl" data-testid="scatter">
       {[0, 0.5, 1].map((f) => (
         <g key={f}>
           <line x1={L} x2={W - R} y1={py(my * f)} y2={py(my * f)} stroke="rgba(148,163,184,0.25)" />
