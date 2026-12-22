@@ -1,62 +1,57 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import type { ClassProgress } from "@/lib/class-progress";
-import { AMBER, Bars, card, Empty, fmtDay, GRAY, GREEN, Legend, ROSE, StudentProgress, Tile } from "@/components/student-progress/StudentProgress";
+import { StudentProgress } from "@/components/student-progress/StudentProgress";
+import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, toneOf, Topic } from "@/components/student-progress/friendly";
 
 type Opt = { id: string; name: string; kind: string };
-type Key = "attendance" | "grade" | "topics" | "positive" | "attention" | "xp" | "works";
-const METRICS: { key: Key; label: string; unit: string; fixedMax?: number }[] = [
-  { key: "attendance", label: "Frequência (%)", unit: "%", fixedMax: 100 },
-  { key: "grade", label: "Nota média (0 a 10)", unit: "", fixedMax: 10 },
-  { key: "topics", label: "Tópicos feitos (%)", unit: "%", fixedMax: 100 },
-  { key: "positive", label: "Atitudes positivas", unit: "" },
-  { key: "attention", label: "Pontos de atenção", unit: "" },
-  { key: "xp", label: "Pontos ganhos", unit: "" },
-  { key: "works", label: "Jogos enviados", unit: "" },
+type Sort = "name" | "help" | "best";
+type Row = Extract<ClassProgress, { mode: "class" }>["students"][number];
+
+const PERIODS = [
+  { key: "30", label: "Últimos 30 dias", days: 30 },
+  { key: "90", label: "Últimos 3 meses", days: 90 },
+  { key: "180", label: "Últimos 6 meses", days: 180 },
 ];
-const metric = (k: Key) => METRICS.find((m) => m.key === k)!;
 const field = "w-full min-w-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white";
-const show = (v: number | null, unit = "") => (v === null ? "—" : `${String(v).replace(".", ",")}${unit}`);
+const dayOf = (d: Date) => d.toISOString().slice(0, 10);
+const pill = (on: boolean) => `min-h-10 rounded-full border px-4 text-sm font-semibold ${on ? "border-amber-300 bg-amber-300/15 text-amber-200" : "border-slate-600 text-slate-200"}`;
 
-type Point = { id: string; name: string; x: number; y: number };
-
-/** Cada aluno é um ponto: dá para ver, por exemplo, se quem falta mais também tem nota menor. */
-function Scatter({ points, x, y }: { points: Point[]; x: Key; y: Key }) {
-  const W = 320, H = 220, L = 34, B = 26, T = 10, R = 10;
-  const max = (k: Key, vals: number[]) => metric(k).fixedMax ?? Math.max(...vals, 1);
-  const mx = max(x, points.map((p) => p.x)), my = max(y, points.map((p) => p.y));
-  const px = (v: number) => L + (W - L - R) * (v / mx);
-  const py = (v: number) => T + (H - T - B) * (1 - v / my);
-  const avgX = points.reduce((n, p) => n + p.x, 0) / (points.length || 1);
-  const avgY = points.reduce((n, p) => n + p.y, 0) / (points.length || 1);
+/** Um aluno em um cartão: nome, carinha geral e três barrinhas (presença, nota, tarefas). */
+function StudentCard({ s, onOpen, showClass }: { s: Row; onOpen: () => void; showClass: boolean }) {
+  const o = overallOf(s);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Cada ponto é um aluno: ${metric(x).label} na horizontal e ${metric(y).label} na vertical`} className="w-full max-w-2xl" data-testid="scatter">
-      {[0, 0.5, 1].map((f) => (
-        <g key={f}>
-          <line x1={L} x2={W - R} y1={py(my * f)} y2={py(my * f)} stroke="rgba(148,163,184,0.25)" />
-          <text x={L - 4} y={py(my * f) + 3} textAnchor="end" fontSize={9} fill={GRAY}>{Math.round(my * f)}</text>
-          <text x={px(mx * f)} y={H - 12} textAnchor="middle" fontSize={9} fill={GRAY}>{Math.round(mx * f)}</text>
-        </g>
-      ))}
-      <line x1={px(avgX)} x2={px(avgX)} y1={T} y2={H - B} stroke={GRAY} strokeDasharray="4 3" />
-      <line x1={L} x2={W - R} y1={py(avgY)} y2={py(avgY)} stroke={GRAY} strokeDasharray="4 3" />
-      {points.map((p) => <circle key={p.id} cx={px(p.x)} cy={py(p.y)} r={5} fill={AMBER} stroke="#0b1020" strokeWidth={2}><title>{`${p.name}: ${p.x} × ${p.y}`}</title></circle>)}
-      <text x={(L + W - R) / 2} y={H - 1} textAnchor="middle" fontSize={9} fill={GRAY}>{metric(x).label}</text>
-    </svg>
+    <li className="rounded-2xl border border-white/10 bg-black/20 p-3">
+      <button type="button" data-testid="class-student-open" onClick={onOpen} aria-label={`Ver a jornada de ${s.name}`} className="flex min-h-11 w-full items-center justify-between gap-3 text-left">
+        <span>
+          <span className="block text-base font-bold text-white">{s.name}</span>
+          {showClass && s.className && <span className="block text-xs text-slate-400">{s.className}</span>}
+        </span>
+        <span className={`shrink-0 text-sm font-semibold ${o ? o.text : "text-slate-400"}`}><span aria-hidden="true">{o ? o.face : "⏳"} </span>{o ? o.word : "Sem dados ainda"}</span>
+      </button>
+      <div className="mt-2 grid gap-3 sm:grid-cols-3">
+        <div><p className="mb-1 text-xs text-slate-300">📅 Presença {s.attendance === null ? "— ainda sem chamada" : `· ${s.attendance}%`}</p>{s.attendance !== null && <Meter pct={s.attendance} label={`Presença de ${s.name}`} />}</div>
+        <div><p className="mb-1 text-xs text-slate-300">⭐ Nota {s.grade === null ? "— ainda sem notas" : `· ${num(s.grade)} de 10`}</p>{s.grade !== null && <Stars grade={s.grade} />}</div>
+        <div><p className="mb-1 text-xs text-slate-300">✅ Tarefas {s.topics === null ? "— ainda sem tarefas" : `· ${s.topics}%`}</p>{s.topics !== null && <Meter pct={s.topics} label={`Tarefas de ${s.name}`} />}</div>
+      </div>
+      {(s.positive > 0 || s.attention > 0) && (
+        <p className="mt-2 text-xs text-slate-300">{s.positive > 0 && <>👏 {plural(s.positive, "elogio", "elogios")}</>}{s.positive > 0 && s.attention > 0 && " · "}{s.attention > 0 && <span className="text-orange-200">💬 {plural(s.attention, "ponto para conversar", "pontos para conversar")} (só a equipe vê)</span>}</p>
+      )}
+    </li>
   );
 }
 
-/** Gráficos da turma: cruza turmas, alunos e semanas. Professor vê as turmas dele; a direção vê todas e a visão geral. */
+/**
+ * Como está a turma, em linguagem simples. Professor vê as turmas dele; a direção vê todas e a visão geral.
+ * Cruzamento de presença e nota: em vez de pontos num plano, grupos com nome ("vão muito bem", "faltam bastante"...).
+ */
 export function ClassCharts() {
   const [opts, setOpts] = useState<{ overview: boolean; classes: Opt[] } | null>(null);
   const [classId, setClassId] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [period, setPeriod] = useState("90");
   const [data, setData] = useState<ClassProgress | null>(null);
   const [error, setError] = useState("");
-  const [yKey, setYKey] = useState<Key>("attendance");
-  const [xKey, setXKey] = useState<Key>("grade");
-  const [sortKey, setSortKey] = useState<Key | "name">("name");
+  const [sort, setSort] = useState<Sort>("name");
   const [openId, setOpenId] = useState("");
 
   useEffect(() => {
@@ -74,138 +69,134 @@ export function ClassCharts() {
   useEffect(() => {
     if (!classId) return;
     let live = true;
-    const qs = new URLSearchParams({ classId, ...(from ? { from } : {}), ...(to ? { to } : {}) });
+    const days = PERIODS.find((p) => p.key === period)?.days ?? 90;
+    const qs = new URLSearchParams({ classId, from: dayOf(new Date(Date.now() - days * 86400_000)) });
     fetch(`/api/class-progress?${qs}`, { cache: "no-store" }).then((r) => r.json().then((j) => ({ ok: r.ok, j }))).then(({ ok, j }) => {
       if (!live) return;
       if (!ok) { setError(j.error || "Não foi possível carregar."); setData(null); return; }
       setError(""); setData(j);
     }).catch(() => live && setError("Erro de conexão."));
     return () => { live = false; };
-  }, [classId, from, to]);
+  }, [classId, period]);
 
   const students = useMemo(() => {
     const list = data?.mode === "class" ? [...data.students] : [];
-    if (sortKey === "name") return list;
-    return list.sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
-  }, [data, sortKey]);
+    if (sort === "name") return list;
+    const pct = (s: Row) => overallOf(s)?.pct ?? null;
+    return list.sort((a, b) => {
+      const pa = pct(a), pb = pct(b);
+      if (pa === null || pb === null) return pa === pb ? 0 : pa === null ? 1 : -1;
+      return sort === "help" ? pa - pb : pb - pa;
+    });
+  }, [data, sort]);
 
   if (openId) return <StudentProgress studentId={openId} onBack={() => setOpenId("")} />;
 
-  const ym = metric(yKey), xm = metric(xKey);
-  const barsFor = (list: { name: string; value: number | null }[]) => list.filter((r) => r.value !== null).sort((a, b) => (b.value as number) - (a.value as number));
-  const maxOf = (vals: number[], m: typeof ym) => m.fixedMax ?? Math.max(...vals, 1);
+  const groups = [
+    { key: "top", emoji: "🌟", title: "Vão muito bem", hint: "Presença e notas ótimas", list: students.filter((s) => (overallOf(s)?.pct ?? 0) >= 80) },
+    { key: "grade", emoji: "📚", title: "Vêm às aulas, mas a nota pede apoio", hint: "Presença boa e nota abaixo de 6", list: students.filter((s) => (s.attendance ?? 0) >= 70 && s.grade !== null && s.grade < 6) },
+    { key: "absent", emoji: "📞", title: "Faltam bastante", hint: "Presença abaixo de 70%", list: students.filter((s) => s.attendance !== null && s.attendance < 70) },
+  ];
 
   return (
     <section className="space-y-4" data-testid="class-charts">
       <div className={card}>
-        <h2 className="text-lg font-bold text-white">Gráficos da turma</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="text-xs text-slate-300">Turma
+        <h2 className="text-xl font-bold text-white">Como está a turma</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-sm text-slate-200">Turma
             <select aria-label="Turma" className={`${field} mt-1`} value={classId} onChange={(e) => setClassId(e.target.value)}>
               {opts?.overview && <option value="ALL">Todas as turmas (comparar)</option>}
               {opts?.classes.map((c) => <option key={c.id} value={c.id}>{c.kind === "academy" ? `${c.name} (todos os alunos)` : c.kind === "test" ? `${c.name} (teste)` : c.name}</option>)}
             </select>
           </label>
-          <label className="text-xs text-slate-300">De<input type="date" aria-label="De" className={`${field} mt-1`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="text-xs text-slate-300">Até<input type="date" aria-label="Até" className={`${field} mt-1`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
-          <label className="text-xs text-slate-300">Medida nos gráficos
-            <select aria-label="Medida" className={`${field} mt-1`} value={yKey} onChange={(e) => setYKey(e.target.value as Key)}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
+          <label className="text-sm text-slate-200">Período
+            <select aria-label="Período" className={`${field} mt-1`} value={period} onChange={(e) => setPeriod(e.target.value)}>{PERIODS.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}</select>
           </label>
         </div>
-        {data && <p className="text-xs text-slate-400">Período: {fmtDay(data.period.from)} a {fmtDay(data.period.to)} · {data.totalStudents} {data.totalStudents === 1 ? "aluno" : "alunos"}{data.mode === "overview" ? ". Cada aluno conta só na turma do dia dele, não na turma geral." : data.isAcademy ? ". Turma geral: todos os alunos do curso." : ""}</p>}
+        {data && <p className="text-xs text-slate-400">{plural(data.totalStudents, "aluno", "alunos")}{data.mode === "overview" ? ". Cada aluno conta só na turma do dia dele, não na turma geral." : data.isAcademy ? ". Turma geral: todos os alunos do curso." : ""}</p>}
         {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
       </div>
 
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-            <Tile label="Frequência" value={show(data.summary.attendance, "%")} hint="média dos alunos" />
-            <Tile label="Nota média" value={show(data.summary.grade)} />
-            <Tile label="Tópicos feitos" value={show(data.summary.topics, "%")} hint="média dos alunos" />
-            <Tile label="Atitudes" value={`${data.summary.positive} / ${data.summary.attention}`} hint="positivas / de atenção" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Topic emoji="📅" title="Presença da turma" pct={data.summary.attendance} tone={data.summary.attendance === null ? undefined : toneOf(data.summary.attendance)}>{data.summary.attendance === null ? <span className="font-normal text-slate-300">Ainda sem chamada</span> : <>Vêm em {Math.round(data.summary.attendance)}% das aulas</>}</Topic>
+            <Topic emoji="⭐" title="Nota média">{data.summary.grade === null ? <span className="font-normal text-slate-300">Ainda sem notas</span> : <><Stars grade={data.summary.grade} /><span className="block text-sm font-normal text-slate-300">{num(data.summary.grade)} de 10</span></>}</Topic>
+            <Topic emoji="✅" title="Tarefas feitas" pct={data.summary.topics} tone={data.summary.topics === null ? undefined : toneOf(data.summary.topics)}>{data.summary.topics === null ? <span className="font-normal text-slate-300">Ainda sem tarefas</span> : <>Fazem {Math.round(data.summary.topics)}% das tarefas</>}</Topic>
+            <Topic emoji="👏" title="Elogios">{data.summary.positive === 0 ? <span className="font-normal text-slate-300">Ainda sem elogios</span> : plural(data.summary.positive, "elogio", "elogios")}{data.summary.attention > 0 && <span className="block text-xs font-normal text-orange-200">💬 {plural(data.summary.attention, "ponto para conversar", "pontos para conversar")} (só a equipe vê)</span>}</Topic>
           </div>
 
           {data.mode === "overview" ? (
             <div className={card} data-testid="chart-turmas">
-              <h3 className="font-semibold text-white">{ym.label} por turma</h3>
-              {data.classes.length === 0 ? <Empty>Nenhuma turma encontrada.</Empty> : (() => {
-                const rows = barsFor(data.classes.map((c) => ({ name: c.name, value: c[yKey] })));
-                return rows.length === 0 ? <Empty>Sem dados nesse período.</Empty> : (
-                  <Bars ariaLabel={`${ym.label} por turma`} max={maxOf(rows.map((r) => r.value as number), ym)} unit={ym.unit} bars={rows.map((r) => ({ label: r.name.match(/\d{1,2}h\d{2}/)?.[0] ?? r.name.slice(0, 7), value: r.value as number, color: AMBER, title: `${r.name}: ${show(r.value, ym.unit)}` }))} />
-                );
-              })()}
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm text-slate-200">
-                  <thead className="text-xs text-slate-400"><tr><th className="py-2">Turma</th><th>Alunos</th><th>Freq.</th><th>Nota</th><th>Tópicos</th><th>Atit. +/−</th></tr></thead>
-                  <tbody>{data.classes.map((c) => (
-                    <tr key={c.id} className="border-t border-slate-800">
-                      <td className="py-2"><button type="button" className="text-left font-semibold underline-offset-2 hover:underline" onClick={() => setClassId(c.id)}>{c.name}</button></td>
-                      <td>{c.students}</td><td>{show(c.attendance, "%")}</td><td>{show(c.grade)}</td><td>{show(c.topics, "%")}</td><td>{c.positive} / {c.attention}</td>
-                    </tr>))}</tbody>
-                </table>
-              </div>
+              <h3 className="text-lg font-semibold text-white">Turma por turma</h3>
+              {data.classes.length === 0 ? <Empty>Nenhuma turma encontrada.</Empty> : (
+                <ul className="grid gap-3 md:grid-cols-2">
+                  {data.classes.map((c) => {
+                    const o = overallOf(c);
+                    return (
+                      <li key={c.id} className="space-y-2 rounded-2xl border border-white/10 bg-black/20 p-3">
+                        <button type="button" onClick={() => setClassId(c.id)} aria-label={`Abrir a turma ${c.name}`} className="flex min-h-11 w-full items-center justify-between gap-2 text-left">
+                          <span><span className="block text-base font-bold text-white">{c.name}</span><span className="block text-xs text-slate-400">{plural(c.students, "aluno", "alunos")}</span></span>
+                          <span className={`text-sm font-semibold ${o ? o.text : "text-slate-400"}`}><span aria-hidden="true">{o ? o.face : "⏳"} </span>{o ? o.word : "Sem dados ainda"}</span>
+                        </button>
+                        <div><p className="mb-1 text-xs text-slate-300">📅 Presença {c.attendance === null ? "— ainda sem chamada" : `· ${c.attendance}%`}</p>{c.attendance !== null && <Meter pct={c.attendance} label={`Presença de ${c.name}`} />}</div>
+                        <div><p className="mb-1 text-xs text-slate-300">✅ Tarefas {c.topics === null ? "— ainda sem tarefas" : `· ${c.topics}%`}</p>{c.topics !== null && <Meter pct={c.topics} label={`Tarefas de ${c.name}`} />}</div>
+                        <p className="text-xs text-slate-300">⭐ {c.grade === null ? "Ainda sem notas" : <>Nota média {num(c.grade)} de 10</>}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
           ) : (
             <>
-              <div className={card} data-testid="chart-alunos">
-                <h3 className="font-semibold text-white">{ym.label} por aluno</h3>
-                {(() => {
-                  const rows = barsFor(students.map((s) => ({ name: s.name, value: s[yKey] })));
-                  return rows.length === 0 ? <Empty>Sem dados desse tipo nesse período.</Empty> : (
-                    <Bars ariaLabel={`${ym.label} por aluno`} max={maxOf(rows.map((r) => r.value as number), ym)} unit={ym.unit} bars={rows.map((r) => ({ label: r.name.split(" ")[0].slice(0, 6), value: r.value as number, color: AMBER, title: `${r.name}: ${show(r.value, ym.unit)}` }))} />
-                  );
-                })()}
-              </div>
-
-              <div className={card} data-testid="chart-cruzamento">
-                <h3 className="font-semibold text-white">Cruzar duas medidas</h3>
-                <label className="block text-xs text-slate-300">Medida na horizontal
-                  <select aria-label="Medida na horizontal" className={`${field} mt-1`} value={xKey} onChange={(e) => setXKey(e.target.value as Key)}>{METRICS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select>
-                </label>
-                {(() => {
-                  const pts: Point[] = students.filter((s) => s[xKey] !== null && s[yKey] !== null).map((s) => ({ id: s.id, name: s.name, x: s[xKey] as number, y: s[yKey] as number }));
-                  const left = students.length - pts.length;
-                  return xKey === yKey ? <Empty>Escolha medidas diferentes para cruzar.</Empty> : pts.length === 0 ? <Empty>Nenhum aluno tem as duas medidas nesse período.</Empty> : (
-                    <>
-                      <Scatter points={pts} x={xKey} y={yKey} />
-                      <p className="text-xs text-slate-400">Cada ponto é um aluno (toque e segure para ver o nome). Tracejado: média da turma. Na vertical: {ym.label.toLowerCase()}; na horizontal: {xm.label.toLowerCase()}.{left > 0 ? ` ${left} aluno(s) sem uma das medidas ficaram de fora.` : ""}</p>
-                    </>
-                  );
-                })()}
-              </div>
-
-              <div className={card} data-testid="chart-semanas">
-                <h3 className="font-semibold text-white">Semana a semana</h3>
-                {data.weekly.length === 0 ? <Empty>Sem registros nesse período.</Empty> : (
-                  <div className="grid gap-4 md:grid-cols-3">
-                    <div><p className="mb-1 text-xs text-slate-300">Frequência (%)</p><Bars ariaLabel="Frequência por semana" max={100} unit="%" bars={data.weekly.filter((w) => w.attendance !== null).map((w) => ({ label: fmtDay(w.week), value: w.attendance as number, color: GREEN, title: `Semana de ${fmtDay(w.week)}: ${w.attendance}%` }))} /></div>
-                    <div><p className="mb-1 text-xs text-slate-300">Nota média</p><Bars ariaLabel="Nota média por semana" max={10} bars={data.weekly.filter((w) => w.grade !== null).map((w) => ({ label: fmtDay(w.week), value: w.grade as number, color: AMBER, title: `Semana de ${fmtDay(w.week)}: ${w.grade}` }))} /></div>
-                    <div><p className="mb-1 text-xs text-slate-300">Atitudes</p><Bars ariaLabel="Atitudes por semana" max={Math.max(...data.weekly.map((w) => Math.max(w.positive, w.attention)), 2)} bars={data.weekly.flatMap((w) => [
-                      { label: fmtDay(w.week), value: w.positive, color: GREEN, title: `Semana de ${fmtDay(w.week)}: ${w.positive} positiva(s)` },
-                      { label: "", value: w.attention, color: ROSE, title: `Semana de ${fmtDay(w.week)}: ${w.attention} de atenção` },
-                    ])} /><Legend items={[["Positivas", GREEN], ["Atenção", ROSE]]} /></div>
+              <div className={card} data-testid="chart-grupos">
+                <h3 className="text-lg font-semibold text-white">Quem merece um olhar</h3>
+                <p className="text-sm text-slate-300">Juntamos presença e nota para mostrar quem vai bem e quem precisa de uma conversa.</p>
+                {groups.every((g) => g.list.length === 0) ? <Empty>{students.some((x) => overallOf(x)) ? "Tudo certo por aqui: ninguém está com presença baixa nem nota baixa agora." : "Ainda não há presença nem notas para separar os alunos em grupos."}</Empty> : (
+                  <div className="grid gap-3 md:grid-cols-3">
+                    {groups.map((g) => (
+                      <div key={g.key} className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                        <p className="font-semibold text-white"><span aria-hidden="true">{g.emoji} </span>{g.title}</p>
+                        <p className="mb-2 text-xs text-slate-400">{g.hint}</p>
+                        {g.list.length === 0 ? <p className="text-sm text-slate-400">Ninguém por aqui.</p> : (
+                          <ul className="flex flex-wrap gap-2">{g.list.map((s) => <li key={s.id}><button type="button" onClick={() => setOpenId(s.id)} className="min-h-10 rounded-full border border-slate-500 px-3 text-sm text-slate-100">{s.name.split(" ")[0]}</button></li>)}</ul>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>
 
-              <div className={card} data-testid="tabela-alunos">
-                <h3 className="font-semibold text-white">Alunos</h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-left text-sm text-slate-200">
-                    <thead className="text-xs text-slate-400">
-                      <tr>
-                        <th className="py-2"><button type="button" onClick={() => setSortKey("name")}>Aluno{sortKey === "name" ? " ↑" : ""}</button></th>
-                        {METRICS.slice(0, 5).map((m) => <th key={m.key}><button type="button" onClick={() => setSortKey(m.key)}>{m.label.replace(/ \(.*\)/, "")}{sortKey === m.key ? " ↓" : ""}</button></th>)}
-                      </tr>
-                    </thead>
-                    <tbody>{students.map((s) => (
-                      <tr key={s.id} className="border-t border-slate-800">
-                        <td className="py-2"><button type="button" data-testid="class-student-open" className="min-h-9 text-left font-semibold underline-offset-2 hover:underline" onClick={() => setOpenId(s.id)}>{s.name}</button>{data.isAcademy && s.className && <span className="block text-[11px] text-slate-400">{s.className}</span>}</td>
-                        <td>{show(s.attendance, "%")}</td><td>{show(s.grade)}</td><td>{show(s.topics, "%")}</td><td>{s.positive}</td><td>{s.attention}</td>
-                      </tr>))}</tbody>
-                  </table>
+              <div className={card} data-testid="chart-alunos">
+                <h3 className="text-lg font-semibold text-white">Aluno por aluno</h3>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Ordenar alunos">
+                  <button type="button" aria-pressed={sort === "name"} className={pill(sort === "name")} onClick={() => setSort("name")}>Ordem do nome</button>
+                  <button type="button" aria-pressed={sort === "help"} className={pill(sort === "help")} onClick={() => setSort("help")}>Quem mais precisa de apoio</button>
+                  <button type="button" aria-pressed={sort === "best"} className={pill(sort === "best")} onClick={() => setSort("best")}>Quem vai melhor</button>
                 </div>
-                <p className="text-xs text-slate-400">Toque no nome para abrir a ficha do aluno. Pontos de atenção são só da equipe.</p>
+                {students.length === 0 ? <Empty>Nenhum aluno nesta turma.</Empty> : (
+                  <ul className="space-y-3">{students.map((s) => <StudentCard key={s.id} s={s} showClass={data.isAcademy} onOpen={() => setOpenId(s.id)} />)}</ul>
+                )}
+                <p className="text-xs text-slate-400">Toque no aluno para ver a jornada completa.</p>
+              </div>
+
+              <div className={card} data-testid="chart-semanas">
+                <h3 className="text-lg font-semibold text-white">Presença semana a semana</h3>
+                {data.weekly.filter((w) => w.attendance !== null).length === 0 ? <Empty>Ainda não há chamadas neste período.</Empty> : (
+                  <ul className="space-y-2">
+                    {data.weekly.filter((w) => w.attendance !== null).slice(-8).map((w) => {
+                      const t = toneOf(w.attendance as number);
+                      return (
+                        <li key={w.week} className="grid grid-cols-[9rem_1fr_6rem] items-center gap-3 text-sm text-slate-200">
+                          <span>Semana de {fmtDay(w.week)}</span>
+                          <Meter pct={w.attendance as number} label={`Presença na semana de ${fmtDay(w.week)}`} />
+                          <span className={`font-semibold ${t.text}`}><span aria-hidden="true">{t.face} </span>{w.attendance}%</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
             </>
           )}
@@ -214,3 +205,6 @@ export function ClassCharts() {
     </section>
   );
 }
+// Gráficos da turma: as mesmas medidas da jornada do aluno, agora por turma. Todo aluno está na turma geral
+// "Academia Bíblia 3D" e na turma do dia dele: a visão geral das turmas conta cada aluno só na turma do dia.
+// Só leitura, só equipe. "Ponto para conversar" (atenção) é privado da equipe.

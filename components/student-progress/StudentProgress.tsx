@@ -1,102 +1,34 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { StudentProgress as Data } from "@/lib/student-progress";
+import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, toneOf, Topic } from "./friendly";
 
-export const GREEN = "#34d399";
-export const ROSE = "#fb7185";
-export const AMBER = "#fbbf24";
-export const GRAY = "#94a3b8";
-const GRID = "rgba(148,163,184,0.25)";
-
-export const card = "space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4";
-export const fmtDay = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
-const STATUS: Record<string, { label: string; color: string; mark: string }> = {
-  PRESENT: { label: "Veio", color: GREEN, mark: "✓" },
-  ABSENT: { label: "Faltou", color: ROSE, mark: "✕" },
-  EXCUSED: { label: "Falta justificada", color: GRAY, mark: "J" },
-  PENDING: { label: "Sem chamada", color: GRAY, mark: "·" },
+const PRESENCE: Record<string, { icon: string; word: string }> = {
+  PRESENT: { icon: "✅", word: "Veio" },
+  ABSENT: { icon: "❌", word: "Faltou" },
+  EXCUSED: { icon: "📝", word: "Falta justificada" },
+  PENDING: { icon: "➖", word: "Sem chamada" },
 };
 
-type Bar = { label: string; value: number; color: string; title: string };
-
-/** Barras finas, base reta, uma só escala (0 até `max`). */
-export function Bars({ bars, max, unit = "", ariaLabel }: { bars: Bar[]; max: number; unit?: string; ariaLabel: string }) {
-  const W = 320, H = 130, L = 26, B = 22, T = 8;
-  const n = bars.length;
-  const slot = (W - L) / Math.max(n, 1);
-  const bw = Math.min(18, slot * 0.6);
-  const y = (v: number) => T + (H - T - B) * (1 - v / max);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel} className="w-full max-w-2xl">
-      {[0, max / 2, max].map((g) => (
-        <g key={g}>
-          <line x1={L} x2={W} y1={y(g)} y2={y(g)} stroke={GRID} strokeWidth={1} />
-          <text x={L - 4} y={y(g) + 3} textAnchor="end" fontSize={9} fill={GRAY}>{Math.round(g)}{unit}</text>
-        </g>
-      ))}
-      {bars.map((b, i) => {
-        const x = L + slot * i + (slot - bw) / 2;
-        const top = y(b.value);
-        return (
-          <g key={i}>
-            <title>{b.title}</title>
-            <rect x={x} y={top} width={bw} height={Math.max(H - B - top, b.value > 0 ? 2 : 0)} rx={3} fill={b.color} />
-            {(n <= 8 || i % Math.ceil(n / 8) === 0) && <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize={8} fill={GRAY}>{b.label}</text>}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-export function Legend({ items }: { items: [string, string][] }) {
-  return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
-      {items.map(([name, color]) => (
-        <li key={name} className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block size-2.5 rounded-sm" style={{ background: color }} />{name}</li>
-      ))}
-    </ul>
-  );
-}
-
-export function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div className="rounded-xl border border-white/10 bg-black/20 p-3">
-      <p className="text-xs text-slate-400">{label}</p>
-      <p className="text-2xl font-bold text-white">{value}</p>
-      {hint && <p className="text-[11px] text-slate-400">{hint}</p>}
-    </div>
-  );
-}
-
-export function Empty({ children }: { children: string }) {
-  return <p className="rounded-xl border border-dashed border-white/15 p-3 text-sm text-slate-400">{children}</p>;
-}
-
-/** Linha de pontos acumulados ao longo do tempo. */
-function Line({ points }: { points: { day: string; total: number }[] }) {
-  const W = 320, H = 130, L = 34, B = 20, T = 10;
+/** Caminho dos pontos ao longo do tempo: sem eixos nem números soltos, só a subida. */
+function Journey({ points }: { points: { day: string; total: number }[] }) {
+  const W = 300, H = 70, P = 8;
   const max = Math.max(...points.map((p) => p.total), 1);
-  const x = (i: number) => L + ((W - L - 8) * (points.length === 1 ? 0.5 : i / (points.length - 1)));
-  const y = (v: number) => T + (H - T - B) * (1 - v / max);
+  const x = (i: number) => P + ((W - 2 * P) * (points.length === 1 ? 0.5 : i / (points.length - 1)));
+  const y = (v: number) => H - P - ((H - 2 * P) * v) / max;
   const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.total).toFixed(1)}`).join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Pontos acumulados ao longo do tempo" className="w-full max-w-2xl">
-      {[0, max / 2, max].map((g) => (
-        <g key={g}>
-          <line x1={L} x2={W} y1={y(g)} y2={y(g)} stroke={GRID} strokeWidth={1} />
-          <text x={L - 4} y={y(g) + 3} textAnchor="end" fontSize={9} fill={GRAY}>{Math.round(g)}</text>
-        </g>
-      ))}
-      <path d={path} fill="none" stroke={AMBER} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      {points.map((p, i) => <circle key={p.day} cx={x(i)} cy={y(p.total)} r={4} fill={AMBER} stroke="#0b1020" strokeWidth={2}><title>{`${fmtDay(p.day)}: ${p.total} pontos`}</title></circle>)}
-      <text x={L} y={H - 4} fontSize={8} fill={GRAY}>{fmtDay(points[0].day)}</text>
-      <text x={W - 8} y={H - 4} textAnchor="end" fontSize={8} fill={GRAY}>{fmtDay(points[points.length - 1].day)}</text>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Os pontos foram subindo ao longo do tempo" className="w-full max-w-md">
+      <path d={path} fill="none" stroke="#fbbf24" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(points.length - 1)} cy={y(points[points.length - 1].total)} r={6} fill="#fbbf24" stroke="#0b1020" strokeWidth={2} />
     </svg>
   );
 }
 
-/** Ficha de progresso do aluno (professor e direção): gráficos de presença, notas, tópicos, atitudes e pontos. */
+/**
+ * Ficha de progresso do aluno, em linguagem simples (a mesma que será mostrada às famílias na área dos pais, v2).
+ * Hoje só professor e direção abrem. "Ponto de atenção" é privado da equipe e fica num bloco separado.
+ */
 export function StudentProgress({ studentId, onBack }: { studentId: string; onBack: () => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
@@ -115,88 +47,110 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
 
   const back = <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-slate-600 px-4 text-sm text-slate-200">← Voltar</button>;
   if (error) return <section className={card}>{back}<p role="alert" className="text-sm text-rose-300">{error}</p></section>;
-  if (!data) return <section className={card}>{back}<p aria-live="polite" className="text-sm text-slate-300">Carregando a ficha…</p></section>;
+  if (!data) return <section className={card}>{back}<p aria-live="polite" className="text-sm text-slate-300">Carregando…</p></section>;
 
   const { attendance, topics, attitudes, xp, works } = data;
-  const graded = attendance.lessons.filter((l) => l.grade !== null);
+  const first = data.student.name.split(" ")[0];
+  const counted = attendance.lessons.filter((l) => l.status === "PRESENT" || l.status === "ABSENT" || l.status === "EXCUSED");
+  const came = counted.filter((l) => l.status === "PRESENT").length;
   const topicPct = topics.total ? Math.round((topics.done / topics.total) * 100) : null;
+  const gradedCount = attendance.lessons.filter((l) => l.grade !== null).length;
+  const overall = overallOf({ attendance: attendance.rate, grade: attendance.averageGrade, topics: topicPct });
+
+  // Aula por aula: junta presença, nota e tarefas do mesmo dia (mais recente primeiro).
+  const days = new Map<string, { day: string; status?: string; grade?: number | null; done?: number; total?: number }>();
+  for (const l of attendance.lessons) days.set(l.day, { ...(days.get(l.day) ?? { day: l.day }), status: l.status, grade: l.grade });
+  for (const t of topics.items) days.set(t.day, { ...(days.get(t.day) ?? { day: t.day }), done: t.done, total: t.total });
+  const lessons = [...days.values()].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 12);
+
+  const praises = attitudes.recent.filter((a) => a.kind === "POSITIVE");
+  const attention = attitudes.recent.filter((a) => a.kind !== "POSITIVE");
+  const gained = xp.length > 1 ? xp[xp.length - 1].total - xp[0].total : 0;
 
   return (
     <section className="space-y-4" data-testid="student-progress">
       <div className={card}>
         {back}
-        <h2 className="text-xl font-bold text-white">{data.student.name}</h2>
-        <p className="text-sm text-slate-300">{data.student.classes.join(" · ") || "Sem turma ativa"} · Nível {data.student.level} · {data.student.currentXp} pontos</p>
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <Tile label="Frequência" value={attendance.rate === null ? "—" : `${attendance.rate}%`} hint="das aulas com chamada" />
-          <Tile label="Nota média" value={attendance.averageGrade === null ? "—" : String(attendance.averageGrade).replace(".", ",")} hint={`${graded.length} ${graded.length === 1 ? "aula com nota" : "aulas com nota"}`} />
-          <Tile label="Tópicos feitos" value={topicPct === null ? "—" : `${topicPct}%`} hint={topics.total ? `${topics.done} de ${topics.total}` : undefined} />
-          <Tile label="Atitudes" value={`${attitudes.positive} / ${attitudes.attention}`} hint="positivas / de atenção" />
+        <h2 className="text-2xl font-bold text-white">A jornada de {first}</h2>
+        <p className="text-sm text-slate-300">{data.student.name} · {data.student.classes.join(" · ") || "Sem turma ativa"}</p>
+        {overall && <p className={`text-lg font-bold ${overall.text}`}><span aria-hidden="true">{overall.face} </span>{first}: {overall.word.toLowerCase()}!</p>}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Topic emoji="📅" title="Presença" pct={attendance.rate} tone={attendance.rate === null ? undefined : toneOf(attendance.rate)}>
+            {counted.length === 0 ? <span className="font-normal text-slate-300">Ainda sem chamada</span> : <>Veio em {came} de {plural(counted.length, "aula", "aulas")}</>}
+          </Topic>
+          <Topic emoji="⭐" title="Nota do professor">
+            {attendance.averageGrade === null ? <span className="font-normal text-slate-300">Ainda sem notas</span> : (
+              <>
+                <Stars grade={attendance.averageGrade} />
+                <span className="block text-sm font-normal text-slate-300">Média {num(attendance.averageGrade)} de 10 · {plural(gradedCount, "aula avaliada", "aulas avaliadas")}</span>
+              </>
+            )}
+          </Topic>
+          <Topic emoji="✅" title="Tarefas da aula" pct={topicPct} tone={topicPct === null ? undefined : toneOf(topicPct)}>
+            {topicPct === null ? <span className="font-normal text-slate-300">Ainda sem tarefas</span> : <>Fez {topics.done} de {plural(topics.total, "tarefa", "tarefas")}</>}
+          </Topic>
+          <Topic emoji="👏" title="Comportamento">
+            {attitudes.positive === 0 ? <span className="font-normal text-slate-300">Ainda sem elogios</span> : <>{plural(attitudes.positive, "elogio", "elogios")}</>}
+          </Topic>
         </div>
       </div>
 
       <div className={card} data-testid="chart-presenca">
-        <h3 className="font-semibold text-white">Presença</h3>
-        {attendance.lessons.length === 0 ? <Empty>Ainda não há chamada registrada para este aluno.</Empty> : (
-          <>
-            <ul className="flex flex-wrap gap-1.5" aria-label="Presença aula a aula">
-              {attendance.lessons.map((l, i) => {
-                const s = STATUS[l.status] ?? STATUS.PENDING;
-                return <li key={i} title={`${fmtDay(l.day)}: ${s.label}`} className="flex size-8 items-center justify-center rounded-lg text-sm font-bold text-slate-950" style={{ background: s.color }}><span aria-label={`${fmtDay(l.day)}: ${s.label}`}>{s.mark}</span></li>;
-              })}
-            </ul>
-            <Legend items={[["Veio ✓", GREEN], ["Faltou ✕", ROSE], ["Justificada J", GRAY]]} />
-          </>
-        )}
-      </div>
-
-      <div className={card} data-testid="chart-notas">
-        <h3 className="font-semibold text-white">Nota do professor por aula</h3>
-        {graded.length === 0 ? <Empty>Nenhuma nota dada ainda. O professor dá a nota (0 a 10) na Chamada.</Empty> : (
-          <Bars ariaLabel="Nota de 0 a 10 em cada aula" max={10} bars={graded.map((l) => ({ label: fmtDay(l.day), value: l.grade as number, color: AMBER, title: `${fmtDay(l.day)}: nota ${l.grade}` }))} />
-        )}
-      </div>
-
-      <div className={card} data-testid="chart-topicos">
-        <h3 className="font-semibold text-white">O que fez e o que deixou de fazer</h3>
-        {topics.items.length === 0 ? <Empty>Ainda não há tópicos de aula registrados.</Empty> : (
-          <>
-            <Bars ariaLabel="Porcentagem dos tópicos feitos em cada aula" max={100} unit="%" bars={topics.items.map((t) => ({ label: fmtDay(t.day), value: Math.round((t.done / t.total) * 100), color: t.done === t.total ? GREEN : AMBER, title: `${fmtDay(t.day)}${t.title ? ` – ${t.title}` : ""}: ${t.done} de ${t.total} tópicos` }))} />
-            <Legend items={[["Todos os tópicos", GREEN], ["Parte dos tópicos", AMBER]]} />
-          </>
-        )}
-      </div>
-
-      <div className={card} data-testid="chart-comportamento">
-        <h3 className="font-semibold text-white">Comportamento por semana</h3>
-        {attitudes.weeks.length === 0 ? <Empty>Nenhuma atitude registrada neste período.</Empty> : (
-          <>
-            <Bars ariaLabel="Atitudes positivas por semana" max={Math.max(...attitudes.weeks.map((w) => Math.max(w.positive, w.attention)), 2)} bars={attitudes.weeks.flatMap((w) => [
-              { label: fmtDay(w.week), value: w.positive, color: GREEN, title: `Semana de ${fmtDay(w.week)}: ${w.positive} positiva(s)` },
-              { label: "", value: w.attention, color: ROSE, title: `Semana de ${fmtDay(w.week)}: ${w.attention} ponto(s) de atenção` },
-            ])} />
-            <Legend items={[["Positivas", GREEN], ["Ponto de atenção", ROSE]]} />
-            <p className="text-xs text-slate-400">Pontos de atenção são só da equipe: o aluno e a família não veem.</p>
-          </>
-        )}
-        {attitudes.recent.length > 0 && (
-          <ul className="space-y-1 text-sm text-slate-200">
-            {attitudes.recent.map((a, i) => <li key={i}><span className="text-slate-400">{fmtDay(a.day)}</span> · <span style={{ color: a.kind === "POSITIVE" ? GREEN : ROSE }}>{a.kind === "POSITIVE" ? "▲" : "●"}</span> {a.label}{a.note ? ` — ${a.note}` : ""}</li>)}
+        <h3 className="text-lg font-semibold text-white">Aula por aula</h3>
+        {lessons.length === 0 ? <Empty>Ainda não há aulas registradas para este aluno.</Empty> : (
+          <ul className="divide-y divide-white/10">
+            {lessons.map((l) => {
+              const s = PRESENCE[l.status ?? "PENDING"] ?? PRESENCE.PENDING;
+              const pct = l.total ? Math.round(((l.done ?? 0) / l.total) * 100) : null;
+              return (
+                <li key={l.day} className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[3.5rem_9rem_1fr_1fr]">
+                  <span className="text-sm font-semibold text-slate-300">{fmtDay(l.day)}</span>
+                  <span className="text-sm text-white"><span aria-hidden="true">{s.icon} </span>{s.word}</span>
+                  <span className="col-start-2 sm:col-start-auto">{l.grade !== null && l.grade !== undefined ? <Stars grade={l.grade} /> : <span className="text-xs text-slate-400">Sem nota</span>}</span>
+                  <span className="col-start-2 text-xs text-slate-300 sm:col-start-auto">
+                    {pct === null ? "Sem tarefas" : <>Fez {l.done} de {l.total} tarefas<span className="mt-1 block"><Meter pct={pct} label={`Tarefas de ${fmtDay(l.day)}`} /></span></>}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
 
+      <div className={card} data-testid="chart-comportamento">
+        <h3 className="text-lg font-semibold text-white">Elogios</h3>
+        {praises.length === 0 ? <Empty>Ainda não há elogios registrados. Eles aparecem aqui quando o professor registrar.</Empty> : (
+          <ul className="space-y-1.5 text-base text-slate-100">
+            {praises.map((a, i) => <li key={i}><span aria-hidden="true">👏 </span>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
+          </ul>
+        )}
+        {attention.length > 0 && (
+          <div className="rounded-xl border border-orange-300/30 bg-orange-400/5 p-3">
+            <p className="text-sm font-semibold text-orange-200">💬 Para conversar (só a equipe vê; o aluno e a família não veem)</p>
+            <ul className="mt-1 space-y-1 text-sm text-slate-200">
+              {attention.map((a, i) => <li key={i}>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
+            </ul>
+          </div>
+        )}
+      </div>
+
       <div className={card} data-testid="chart-pontos">
-        <h3 className="font-semibold text-white">Pontos ao longo do tempo</h3>
-        {xp.length === 0 ? <Empty>Ainda não há pontos neste período.</Empty> : <Line points={xp} />}
+        <h3 className="text-lg font-semibold text-white">Pontos conquistados</h3>
+        <p className="text-3xl font-extrabold text-amber-300">{data.student.currentXp} <span className="text-base font-semibold text-slate-200">pontos · nível {data.student.level}</span></p>
+        {xp.length === 0 ? <Empty>Ainda não há pontos neste período.</Empty> : (
+          <>
+            {xp.length > 1 && <Journey points={xp} />}
+            {gained > 0 && <p className="text-sm text-slate-200"><span aria-hidden="true">🚀 </span>{first} ganhou {gained} pontos nesse período.</p>}
+          </>
+        )}
       </div>
 
       <div className={card} data-testid="progress-trabalhos">
-        <h3 className="font-semibold text-white">Jogos e projetos</h3>
-        {works.games.length + works.projects.length === 0 ? <Empty>Nenhum jogo ou projeto publicado ainda.</Empty> : (
-          <ul className="space-y-1 text-sm text-slate-200">
-            {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title} <span className="text-xs text-slate-400">({g.status === "APPROVED" ? "aprovado" : g.status === "PENDING" ? "em revisão" : "recusado"})</span></li>)}
-            {works.projects.map((p, i) => <li key={`p${i}`}>🌐 {p.title} <span className="text-xs text-slate-400">({p.kind.toLowerCase()})</span></li>)}
+        <h3 className="text-lg font-semibold text-white">Jogos e projetos</h3>
+        {works.games.length + works.projects.length === 0 ? <Empty>Ainda não há jogo ou projeto publicado.</Empty> : (
+          <ul className="space-y-1.5 text-base text-slate-100">
+            {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title} <span className="text-xs text-slate-300">({g.status === "APPROVED" ? "no ar" : g.status === "PENDING" ? "em revisão" : "precisa de ajustes"})</span></li>)}
+            {works.projects.map((p, i) => <li key={`p${i}`}>🌐 {p.title}</li>)}
           </ul>
         )}
       </div>
