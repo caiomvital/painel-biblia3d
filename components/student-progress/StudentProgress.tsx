@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { StudentProgress as Data } from "@/lib/student-progress";
-import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, toneOf, Topic } from "./friendly";
+import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, TabBar, toneOf, type TabItem } from "./friendly";
+
+type Tab = "presenca" | "notas" | "tarefas" | "elogios" | "pontos" | "trabalhos";
 
 const PRESENCE: Record<string, { icon: string; word: string }> = {
   PRESENT: { icon: "✅", word: "Veio" },
@@ -12,7 +14,7 @@ const PRESENCE: Record<string, { icon: string; word: string }> = {
 
 /** Caminho dos pontos ao longo do tempo: sem eixos nem números soltos, só a subida. */
 function Journey({ points }: { points: { day: string; total: number }[] }) {
-  const W = 300, H = 70, P = 8;
+  const W = 300, H = 90, P = 10;
   const max = Math.max(...points.map((p) => p.total), 1);
   const x = (i: number) => P + ((W - 2 * P) * (points.length === 1 ? 0.5 : i / (points.length - 1)));
   const y = (v: number) => H - P - ((H - 2 * P) * v) / max;
@@ -25,13 +27,17 @@ function Journey({ points }: { points: { day: string; total: number }[] }) {
   );
 }
 
+const Big = ({ children }: { children: React.ReactNode }) => <p className="text-2xl font-extrabold leading-snug text-white">{children}</p>;
+
 /**
- * Ficha de progresso do aluno, em linguagem simples (a mesma que será mostrada às famílias na área dos pais, v2).
+ * Jornada do aluno, em linguagem simples (a mesma que será mostrada às famílias na área dos pais, v2).
+ * Um assunto de cada vez: os botões grandes alternam entre presença, notas, tarefas, elogios, pontos e trabalhos.
  * Hoje só professor e direção abrem. "Ponto de atenção" é privado da equipe e fica num bloco separado.
  */
 export function StudentProgress({ studentId, onBack }: { studentId: string; onBack: () => void }) {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("presenca");
   useEffect(() => {
     let live = true;
     (async () => {
@@ -54,104 +60,132 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
   const counted = attendance.lessons.filter((l) => l.status === "PRESENT" || l.status === "ABSENT" || l.status === "EXCUSED");
   const came = counted.filter((l) => l.status === "PRESENT").length;
   const topicPct = topics.total ? Math.round((topics.done / topics.total) * 100) : null;
-  const gradedCount = attendance.lessons.filter((l) => l.grade !== null).length;
+  const graded = attendance.lessons.filter((l) => l.grade !== null).slice(-12).reverse();
   const overall = overallOf({ attendance: attendance.rate, grade: attendance.averageGrade, topics: topicPct });
-
-  // Aula por aula: junta presença, nota e tarefas do mesmo dia (mais recente primeiro).
-  const days = new Map<string, { day: string; status?: string; grade?: number | null; done?: number; total?: number }>();
-  for (const l of attendance.lessons) days.set(l.day, { ...(days.get(l.day) ?? { day: l.day }), status: l.status, grade: l.grade });
-  for (const t of topics.items) days.set(t.day, { ...(days.get(t.day) ?? { day: t.day }), done: t.done, total: t.total });
-  const lessons = [...days.values()].sort((a, b) => b.day.localeCompare(a.day)).slice(0, 12);
-
   const praises = attitudes.recent.filter((a) => a.kind === "POSITIVE");
   const attention = attitudes.recent.filter((a) => a.kind !== "POSITIVE");
   const gained = xp.length > 1 ? xp[xp.length - 1].total - xp[0].total : 0;
+  const nWorks = works.games.length + works.projects.length;
+
+  const items: TabItem<Tab>[] = [
+    { key: "presenca", emoji: "📅", label: "Presença", value: counted.length ? `${came} de ${counted.length} aulas` : "sem chamada" },
+    { key: "notas", emoji: "⭐", label: "Notas", value: attendance.averageGrade === null ? "sem notas" : `média ${num(attendance.averageGrade)}` },
+    { key: "tarefas", emoji: "✅", label: "Tarefas", value: topicPct === null ? "sem tarefas" : `${topics.done} de ${topics.total}` },
+    { key: "elogios", emoji: "👏", label: "Elogios", value: String(attitudes.positive) },
+    { key: "pontos", emoji: "🚀", label: "Pontos", value: String(data.student.currentXp) },
+    { key: "trabalhos", emoji: "🎮", label: "Jogos", value: nWorks ? String(nWorks) : "nenhum ainda" },
+  ];
 
   return (
     <section className="space-y-4" data-testid="student-progress">
       <div className={card}>
         {back}
         <h2 className="text-2xl font-bold text-white">A jornada de {first}</h2>
-        <p className="text-sm text-slate-300">{data.student.name} · {data.student.classes.join(" · ") || "Sem turma ativa"}</p>
+        <p className="text-sm text-slate-300">{data.student.classes.join(" · ") || "Sem turma ativa"}</p>
         {overall && <p className={`text-lg font-bold ${overall.text}`}><span aria-hidden="true">{overall.face} </span>{first}: {overall.word.toLowerCase()}!</p>}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Topic emoji="📅" title="Presença" pct={attendance.rate} tone={attendance.rate === null ? undefined : toneOf(attendance.rate)}>
-            {counted.length === 0 ? <span className="font-normal text-slate-300">Ainda sem chamada</span> : <>Veio em {came} de {plural(counted.length, "aula", "aulas")}</>}
-          </Topic>
-          <Topic emoji="⭐" title="Nota do professor">
-            {attendance.averageGrade === null ? <span className="font-normal text-slate-300">Ainda sem notas</span> : (
+        <TabBar items={items} active={tab} onChange={setTab} label="Assuntos da jornada" />
+      </div>
+
+      <div id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className={card}>
+        {tab === "presenca" && (
+          <div className="space-y-3" data-testid="chart-presenca">
+            <h3 className="text-lg font-semibold text-white">📅 Presença</h3>
+            {counted.length === 0 ? <Empty>Ainda não há chamada registrada para este aluno.</Empty> : (
               <>
-                <Stars grade={attendance.averageGrade} />
-                <span className="block text-sm font-normal text-slate-300">Média {num(attendance.averageGrade)} de 10 · {plural(gradedCount, "aula avaliada", "aulas avaliadas")}</span>
+                <Big>{first} veio em {came} de {plural(counted.length, "aula", "aulas")}</Big>
+                {attendance.rate !== null && <><Meter pct={attendance.rate} label="Presença" /><p className={`font-semibold ${toneOf(attendance.rate).text}`}><span aria-hidden="true">{toneOf(attendance.rate).face} </span>{toneOf(attendance.rate).word}</p></>}
+                <ul className="divide-y divide-white/10">
+                  {[...attendance.lessons].reverse().slice(0, 12).map((l) => {
+                    const s = PRESENCE[l.status] ?? PRESENCE.PENDING;
+                    return <li key={l.day} className="flex items-center gap-3 py-2 text-base text-white"><span className="w-14 text-sm font-semibold text-slate-300">{fmtDay(l.day)}</span><span aria-hidden="true">{s.icon}</span>{s.word}</li>;
+                  })}
+                </ul>
               </>
             )}
-          </Topic>
-          <Topic emoji="✅" title="Tarefas da aula" pct={topicPct} tone={topicPct === null ? undefined : toneOf(topicPct)}>
-            {topicPct === null ? <span className="font-normal text-slate-300">Ainda sem tarefas</span> : <>Fez {topics.done} de {plural(topics.total, "tarefa", "tarefas")}</>}
-          </Topic>
-          <Topic emoji="👏" title="Comportamento">
-            {attitudes.positive === 0 ? <span className="font-normal text-slate-300">Ainda sem elogios</span> : <>{plural(attitudes.positive, "elogio", "elogios")}</>}
-          </Topic>
-        </div>
-      </div>
-
-      <div className={card} data-testid="chart-presenca">
-        <h3 className="text-lg font-semibold text-white">Aula por aula</h3>
-        {lessons.length === 0 ? <Empty>Ainda não há aulas registradas para este aluno.</Empty> : (
-          <ul className="divide-y divide-white/10">
-            {lessons.map((l) => {
-              const s = PRESENCE[l.status ?? "PENDING"] ?? PRESENCE.PENDING;
-              const pct = l.total ? Math.round(((l.done ?? 0) / l.total) * 100) : null;
-              return (
-                <li key={l.day} className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[3.5rem_9rem_1fr_1fr]">
-                  <span className="text-sm font-semibold text-slate-300">{fmtDay(l.day)}</span>
-                  <span className="text-sm text-white"><span aria-hidden="true">{s.icon} </span>{s.word}</span>
-                  <span className="col-start-2 sm:col-start-auto">{l.grade !== null && l.grade !== undefined ? <Stars grade={l.grade} /> : <span className="text-xs text-slate-400">Sem nota</span>}</span>
-                  <span className="col-start-2 text-xs text-slate-300 sm:col-start-auto">
-                    {pct === null ? "Sem tarefas" : <>Fez {l.done} de {l.total} tarefas<span className="mt-1 block"><Meter pct={pct} label={`Tarefas de ${fmtDay(l.day)}`} /></span></>}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
-      <div className={card} data-testid="chart-comportamento">
-        <h3 className="text-lg font-semibold text-white">Elogios</h3>
-        {praises.length === 0 ? <Empty>Ainda não há elogios registrados. Eles aparecem aqui quando o professor registrar.</Empty> : (
-          <ul className="space-y-1.5 text-base text-slate-100">
-            {praises.map((a, i) => <li key={i}><span aria-hidden="true">👏 </span>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
-          </ul>
-        )}
-        {attention.length > 0 && (
-          <div className="rounded-xl border border-orange-300/30 bg-orange-400/5 p-3">
-            <p className="text-sm font-semibold text-orange-200">💬 Para conversar (só a equipe vê; o aluno e a família não veem)</p>
-            <ul className="mt-1 space-y-1 text-sm text-slate-200">
-              {attention.map((a, i) => <li key={i}>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
-            </ul>
           </div>
         )}
-      </div>
 
-      <div className={card} data-testid="chart-pontos">
-        <h3 className="text-lg font-semibold text-white">Pontos conquistados</h3>
-        <p className="text-3xl font-extrabold text-amber-300">{data.student.currentXp} <span className="text-base font-semibold text-slate-200">pontos · nível {data.student.level}</span></p>
-        {xp.length === 0 ? <Empty>Ainda não há pontos neste período.</Empty> : (
-          <>
-            {xp.length > 1 && <Journey points={xp} />}
-            {gained > 0 && <p className="text-sm text-slate-200"><span aria-hidden="true">🚀 </span>{first} ganhou {gained} pontos nesse período.</p>}
-          </>
+        {tab === "notas" && (
+          <div className="space-y-3" data-testid="chart-notas">
+            <h3 className="text-lg font-semibold text-white">⭐ Nota do professor</h3>
+            {attendance.averageGrade === null ? <Empty>Ainda não há notas. O professor dá a nota na Chamada.</Empty> : (
+              <>
+                <div className="text-3xl"><Stars grade={attendance.averageGrade} /></div>
+                <Big>Média {num(attendance.averageGrade)} de 10</Big>
+                <ul className="divide-y divide-white/10">
+                  {graded.map((l) => <li key={l.day} className="flex items-center gap-3 py-2 text-base text-white"><span className="w-14 text-sm font-semibold text-slate-300">{fmtDay(l.day)}</span><Stars grade={l.grade as number} /><span className="text-sm text-slate-300">{num(l.grade as number)}</span></li>)}
+                </ul>
+              </>
+            )}
+          </div>
         )}
-      </div>
 
-      <div className={card} data-testid="progress-trabalhos">
-        <h3 className="text-lg font-semibold text-white">Jogos e projetos</h3>
-        {works.games.length + works.projects.length === 0 ? <Empty>Ainda não há jogo ou projeto publicado.</Empty> : (
-          <ul className="space-y-1.5 text-base text-slate-100">
-            {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title} <span className="text-xs text-slate-300">({g.status === "APPROVED" ? "no ar" : g.status === "PENDING" ? "em revisão" : "precisa de ajustes"})</span></li>)}
-            {works.projects.map((p, i) => <li key={`p${i}`}>🌐 {p.title}</li>)}
-          </ul>
+        {tab === "tarefas" && (
+          <div className="space-y-3" data-testid="chart-topicos">
+            <h3 className="text-lg font-semibold text-white">✅ Tarefas da aula</h3>
+            {topicPct === null ? <Empty>Ainda não há tarefas de aula registradas.</Empty> : (
+              <>
+                <Big>{first} fez {topics.done} de {plural(topics.total, "tarefa", "tarefas")}</Big>
+                <Meter pct={topicPct} label="Tarefas feitas" />
+                <p className={`font-semibold ${toneOf(topicPct).text}`}><span aria-hidden="true">{toneOf(topicPct).face} </span>{toneOf(topicPct).word}</p>
+                <ul className="space-y-3">
+                  {[...topics.items].reverse().slice(0, 12).map((t) => (
+                    <li key={t.day} className="space-y-1">
+                      <p className="text-sm text-white"><span className="font-semibold text-slate-300">{fmtDay(t.day)}</span> · fez {t.done} de {t.total}{t.title ? ` — ${t.title}` : ""}</p>
+                      <Meter pct={t.total ? (t.done / t.total) * 100 : 0} label={`Tarefas de ${fmtDay(t.day)}`} />
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+
+        {tab === "elogios" && (
+          <div className="space-y-3" data-testid="chart-comportamento">
+            <h3 className="text-lg font-semibold text-white">👏 Elogios</h3>
+            {praises.length === 0 ? <Empty>Ainda não há elogios registrados. Eles aparecem aqui quando o professor registrar.</Empty> : (
+              <>
+                <Big>{plural(attitudes.positive, "elogio", "elogios")}</Big>
+                <ul className="space-y-1.5 text-base text-slate-100">
+                  {praises.map((a, i) => <li key={i}><span aria-hidden="true">👏 </span>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
+                </ul>
+              </>
+            )}
+            {attention.length > 0 && (
+              <div className="rounded-xl border border-orange-300/30 bg-orange-400/5 p-3">
+                <p className="text-sm font-semibold text-orange-200">💬 Para conversar (só a equipe vê; o aluno e a família não veem)</p>
+                <ul className="mt-1 space-y-1 text-sm text-slate-200">
+                  {attention.map((a, i) => <li key={i}>{a.label}{a.note ? ` — ${a.note}` : ""} <span className="text-xs text-slate-400">({fmtDay(a.day)})</span></li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "pontos" && (
+          <div className="space-y-3" data-testid="chart-pontos">
+            <h3 className="text-lg font-semibold text-white">🚀 Pontos conquistados</h3>
+            <p className="text-4xl font-extrabold text-amber-300">{data.student.currentXp} <span className="text-base font-semibold text-slate-200">pontos · nível {data.student.level}</span></p>
+            {xp.length === 0 ? <Empty>Ainda não há pontos neste período.</Empty> : (
+              <>
+                {xp.length > 1 && <Journey points={xp} />}
+                {gained > 0 && <p className="text-base text-slate-100">{first} ganhou {gained} pontos nesse período. Continue assim!</p>}
+              </>
+            )}
+          </div>
+        )}
+
+        {tab === "trabalhos" && (
+          <div className="space-y-3" data-testid="progress-trabalhos">
+            <h3 className="text-lg font-semibold text-white">🎮 Jogos e projetos</h3>
+            {nWorks === 0 ? <Empty>Ainda não há jogo ou projeto publicado.</Empty> : (
+              <ul className="space-y-2 text-base text-slate-100">
+                {works.games.map((g, i) => <li key={`g${i}`}>🎮 {g.title} <span className="text-xs text-slate-300">({g.status === "APPROVED" ? "no ar" : g.status === "PENDING" ? "em revisão" : "precisa de ajustes"})</span></li>)}
+                {works.projects.map((p, i) => <li key={`p${i}`}>🌐 {p.title}</li>)}
+              </ul>
+            )}
+          </div>
         )}
       </div>
     </section>

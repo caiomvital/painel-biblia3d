@@ -64,3 +64,36 @@ export function Topic({ emoji, title, children, pct, tone }: { emoji: string; ti
 }
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+export type TabItem<K extends string> = { key: K; emoji: string; label: string; value?: string };
+
+/**
+ * Botões grandes para alternar entre assuntos: só um assunto aparece por vez, para não inundar a vista.
+ * Cada botão também mostra um resumo curto (ex.: "6 de 7 aulas"), então serve de painel de resumo.
+ */
+export function TabBar<K extends string>({ items, active, onChange, label }: { items: TabItem<K>[]; active: K; onChange: (k: K) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      {items.map((t) => {
+        const on = t.key === active;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            id={`tab-${t.key}`}
+            aria-selected={on}
+            aria-controls="tab-panel"
+            data-testid={`tab-${t.key}`}
+            onClick={() => onChange(t.key)}
+            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 text-center ${on ? "border-amber-300 bg-amber-300/15 text-amber-100" : "border-white/10 bg-black/20 text-slate-200"}`}
+          >
+            <span aria-hidden="true" className="text-2xl">{t.emoji}</span>
+            <span className="text-sm font-bold">{t.label}</span>
+            {t.value && <span className="text-xs text-slate-300">{t.value}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
