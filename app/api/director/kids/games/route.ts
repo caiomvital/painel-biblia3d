@@ -3,7 +3,7 @@ import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { gameHtmlAllowedHere } from '@/lib/probe-guard';
 import { gameNavigationRisk } from '@/lib/game-risk';
-import { freeSlug } from '@/lib/project-service';
+import { freeSlug, resolveProjectClass } from '@/lib/project-service';
 import { looksLikeHtml } from '@/lib/game-scan';
 import { parseCover, saveCover } from '@/lib/game-cover';
 
@@ -47,7 +47,8 @@ export async function POST(req: NextRequest) {
       authorName = st.user.name;
       phone = st.guardianPhone;
     }
-    const game = await prisma.game.create({ data: { title, authorName, authorStudentId, description, html, status: 'APPROVED', isPublic: true, slug: await freeSlug(authorName, title, phone) } });
+    const classId = authorStudentId ? await resolveProjectClass(authorStudentId, b.onlyAcademy === true) : null;
+    const game = await prisma.game.create({ data: { title, authorName, authorStudentId, classId, description, html, status: 'APPROVED', isPublic: true, slug: await freeSlug(authorName, title, phone) } });
     await saveCover(game.id, cover);
     return NextResponse.json({ id: game.id, slug: game.slug });
   } catch (error: any) {

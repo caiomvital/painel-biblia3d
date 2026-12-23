@@ -905,6 +905,8 @@ model Game {
   /// Capa enviada junto com o jogo (imagem pequena, já reduzida pelo navegador). `coverUrl` aponta para /api/games/<id>/cover.
   coverImage      Bytes?
   coverMime       String?
+  /// Turma do jogo: a turma do dia do aluno (padrao) ou so a turma geral Biblia 3D. Vazio = jogo antigo ou sem aluno.
+  classId         String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
 
@@ -912,6 +914,7 @@ model Game {
 
   @@index([status])
   @@index([authorUserId])
+  @@index([classId])
 }
 
 /// Trabalho de um aluno que mora em outro lugar (site ou app), cadastrado pelo professor com o link. Tem endereço público próprio.

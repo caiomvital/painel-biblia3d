@@ -36,7 +36,7 @@ export function meanOf(values: (number | null)[]): number | null {
   return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
 }
 
-/** Qual turma está sendo vista: define quais trabalhos do aluno contam (trabalho só da turma geral não conta na turma do dia). */
+/** Qual turma está sendo vista: define quais trabalhos e jogos do aluno contam (o que é só da turma geral não conta na turma do dia). */
 type WorksScope = { kind: 'class'; classId: string; academy: boolean } | { kind: 'overview'; academyId: string | null };
 
 function projectScopeWhere(scope: WorksScope) {
@@ -53,7 +53,7 @@ async function loadStudents(studentIds: string[], period: { from: string; to: st
     prisma.lessonCheck.findMany({ where: { studentId: { in: studentIds }, report: { day: { gte: period.from, lte: period.to } } }, select: { studentId: true, reportId: true, checked: true } }),
     prisma.attitude.findMany({ where: { studentId: { in: studentIds }, day: { gte: period.from, lte: period.to } }, select: { studentId: true, kind: true, day: true } }),
     prisma.pointTransaction.groupBy({ by: ['studentId'], where: { studentId: { in: studentIds }, createdAt: { gte: lo, lte: hi } }, _sum: { amount: true } }),
-    prisma.game.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds } }, _count: { _all: true } }),
+    prisma.game.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds }, ...projectScopeWhere(scope) }, _count: { _all: true } }),
     prisma.project.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds }, ...projectScopeWhere(scope) }, _count: { _all: true } }),
   ]);
   const classIds = [...new Set(enrollments.map((e) => e.classId))];
