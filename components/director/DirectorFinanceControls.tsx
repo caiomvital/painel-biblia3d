@@ -37,6 +37,7 @@ import type { AuctionItem, AuctionGlobalSettings } from "@/lib/auctionStore";
 import type { DirectorDashboardData } from "@/lib/academic-service";
 import { api, buttonClass, fieldClass } from "./director-ui";
 import { AuctionBidHistory } from './AuctionBidHistory';
+import { AuctionWinners } from './AuctionWinners';
 
 export default function DirectorFinanceControls({
   data,
@@ -417,6 +418,8 @@ export default function DirectorFinanceControls({
               <button type="submit" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 font-bold text-amber-300 hover:bg-amber-500/20 sm:col-span-4 sm:w-fit">Criar temporada</button>
             </form>
           </details>
+
+          <AuctionWinners />
 
           {/* Banner de Controle da Temporada & Datas do Leilão */}
           <div className="rounded-3xl border border-amber-500/30 bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-slate-900 p-6 backdrop-blur-md shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
