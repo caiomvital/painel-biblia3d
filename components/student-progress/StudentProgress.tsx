@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { StudentProgress as Data } from "@/lib/student-progress";
 import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, TabBar, toneOf, type TabItem } from "./friendly";
 
-type Tab = "presenca" | "notas" | "tarefas" | "elogios" | "pontos" | "trabalhos";
+type Tab = "presenca" | "notas" | "tarefas" | "elogios" | "pontos" | "tempo" | "trabalhos";
 
 const PRESENCE: Record<string, { icon: string; word: string }> = {
   PRESENT: { icon: "✅", word: "Veio" },
@@ -11,6 +11,40 @@ const PRESENCE: Record<string, { icon: string; word: string }> = {
   EXCUSED: { icon: "📝", word: "Falta justificada" },
   PENDING: { icon: "➖", word: "Sem chamada" },
 };
+
+/** 45 -> "45 min"; 90 -> "1 h 30 min". */
+const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
+const usageBar = (pct: number) => (pct >= 100 ? "bg-rose-400" : pct >= 80 ? "bg-amber-400" : "bg-sky-400");
+
+/** Só a direção vê: muda quanto tempo por dia a criança pode usar o painel (vazio = padrão). */
+function LimitEditor({ studentId, limitMinutes, custom, onSaved }: { studentId: string; limitMinutes: number; custom: boolean; onSaved: () => void }) {
+  const [value, setValue] = useState(String(limitMinutes));
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function save(minutes: number | null) {
+    setBusy(true); setMsg("");
+    try {
+      const res = await fetch("/api/director/students/usage-limit", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ studentId, minutes }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || "Não foi possível salvar.");
+      setMsg("Salvo!");
+      onSaved();
+    } catch (e) { setMsg(e instanceof Error ? e.message : "Erro de conexão."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <div className="space-y-2 rounded-xl border border-white/10 p-3" data-testid="usage-limit-editor">
+      <label htmlFor="usage-limit" className="block text-sm font-semibold text-white">Limite por dia (minutos)</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <input id="usage-limit" type="number" inputMode="numeric" min={15} max={240} value={value} onChange={(e) => setValue(e.target.value)} className="min-h-11 w-28 rounded-xl border border-slate-600 bg-slate-900 px-3 text-white" />
+        <button type="button" disabled={busy} onClick={() => save(Number(value))} className="min-h-11 rounded-xl bg-sky-500 px-4 text-sm font-bold text-slate-950 disabled:opacity-50">Salvar</button>
+        {custom && <button type="button" disabled={busy} onClick={() => save(null)} className="min-h-11 rounded-xl border border-slate-600 px-4 text-sm text-slate-200 disabled:opacity-50">Voltar ao padrão</button>}
+      </div>
+      <p className="text-xs text-slate-300">De 15 a 240 minutos. O painel também fecha das 21h às 6h.</p>
+      {msg && <p role="status" className="text-sm text-slate-100">{msg}</p>}
+    </div>
+  );
+}
 
 /** Caminho dos pontos ao longo do tempo: sem eixos nem números soltos, só a subida. */
 function Journey({ points }: { points: { day: string; total: number }[] }) {
@@ -38,6 +72,7 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("presenca");
+  const [reload, setReload] = useState(0);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -49,13 +84,13 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
       } catch (e) { if (live) setError(e instanceof Error ? e.message : "Erro de conexão."); }
     })();
     return () => { live = false; };
-  }, [studentId]);
+  }, [studentId, reload]);
 
   const back = <button type="button" onClick={onBack} className="min-h-11 rounded-xl border border-slate-600 px-4 text-sm text-slate-200">← Voltar</button>;
   if (error) return <section className={card}>{back}<p role="alert" className="text-sm text-rose-300">{error}</p></section>;
   if (!data) return <section className={card}>{back}<p aria-live="polite" className="text-sm text-slate-300">Carregando…</p></section>;
 
-  const { attendance, topics, attitudes, xp, works } = data;
+  const { attendance, topics, attitudes, xp, works, usage } = data;
   const first = data.student.name.split(" ")[0];
   const counted = attendance.lessons.filter((l) => l.status === "PRESENT" || l.status === "ABSENT" || l.status === "EXCUSED");
   const came = counted.filter((l) => l.status === "PRESENT").length;
@@ -73,6 +108,7 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
     { key: "tarefas", emoji: "✅", label: "Tarefas", value: topicPct === null ? "sem tarefas" : `${topics.done} de ${topics.total}` },
     { key: "elogios", emoji: "👏", label: "Elogios", value: String(attitudes.positive) },
     { key: "pontos", emoji: "🚀", label: "Pontos", value: String(data.student.currentXp) },
+    { key: "tempo", emoji: "⏱️", label: "Tempo", value: usage.daysUsed ? `${fmtMin(usage.todayMinutes)} hoje` : "sem registro" },
     { key: "trabalhos", emoji: "🎮", label: "Jogos", value: nWorks ? String(nWorks) : "nenhum ainda" },
   ];
 
@@ -173,6 +209,32 @@ export function StudentProgress({ studentId, onBack }: { studentId: string; onBa
                 {gained > 0 && <p className="text-base text-slate-100">{first} ganhou {gained} pontos nesse período. Continue assim!</p>}
               </>
             )}
+          </div>
+        )}
+
+        {tab === "tempo" && (
+          <div className="space-y-3" data-testid="chart-tempo">
+            <h3 className="text-lg font-semibold text-white">⏱️ Tempo no painel</h3>
+            {usage.daysUsed === 0 && usage.todayMinutes === 0 ? <Empty>Ainda não há tempo registrado para este aluno.</Empty> : (
+              <>
+                <Big>{first} usou o painel por {fmtMin(usage.todayMinutes)} hoje</Big>
+                <div role="progressbar" aria-label="Tempo de hoje" aria-valuemin={0} aria-valuemax={usage.limitMinutes} aria-valuenow={Math.min(usage.todayMinutes, usage.limitMinutes)} className="h-3 w-full overflow-hidden rounded-full bg-white/10">
+                  <div className={`h-full rounded-full ${usageBar((usage.todayMinutes / usage.limitMinutes) * 100)}`} style={{ width: `${Math.min(100, (usage.todayMinutes / usage.limitMinutes) * 100)}%` }} />
+                </div>
+                <p className="text-base text-slate-100">O limite de {first} é de {fmtMin(usage.limitMinutes)} por dia{usage.customLimit ? " (ajustado pela direção)" : ""}.</p>
+                {usage.averageMinutes !== null && <p className="text-base text-slate-100">Nos dias em que entrou ({usage.daysUsed}), ficou em média {fmtMin(usage.averageMinutes)}.</p>}
+                <ul className="divide-y divide-white/10" data-testid="usage-days">
+                  {[...usage.days].reverse().map((d) => (
+                    <li key={d.day} className="flex items-center gap-3 py-2 text-base text-white">
+                      <span className="w-14 text-sm font-semibold text-slate-300">{fmtDay(d.day)}</span>
+                      <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10"><span className={`block h-full rounded-full ${usageBar((d.minutes / usage.limitMinutes) * 100)}`} style={{ width: `${Math.min(100, (d.minutes / usage.limitMinutes) * 100)}%` }} /></span>
+                      <span className="w-24 whitespace-nowrap text-right text-sm text-slate-200">{fmtMin(d.minutes)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {usage.canEdit && <LimitEditor key={usage.limitMinutes} studentId={data.student.id} limitMinutes={usage.limitMinutes} custom={usage.customLimit} onSaved={() => setReload((n) => n + 1)} />}
           </div>
         )}
 

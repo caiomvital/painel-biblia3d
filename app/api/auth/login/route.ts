@@ -8,7 +8,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { authSecret } from '@/lib/production-config';
 import { DEMO_COOKIE, DEMO_HOURS, isDemoEmail, isSharedDemoEmail } from '@/lib/demo';
 import { prisma } from '@/lib/prisma';
-import { usedSecondsToday, usageStatus, recordUsage } from '@/lib/usage-limit';
+import { usedSecondsToday, usageStatus, recordUsage, limitSecondsFor } from '@/lib/usage-limit';
 import { awardDailyLoginXp } from '@/lib/academic-service';
 import { touchStreak } from '@/lib/chest-service';
 import { verifyPassword, createSessionToken, setSessionCookie, SessionUser } from '@/lib/auth';
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
 
     // Limite de uso do aluno: 2h por dia e painel fechado das 21h às 6h (Recife). Conta de demonstração fica de fora.
     if (user.role === 'ALUNO' && studentId && !demo) {
-      const status = usageStatus(await usedSecondsToday(studentId));
+      const status = usageStatus(await usedSecondsToday(studentId), new Date(), await limitSecondsFor(studentId));
       if (status.blocked) return NextResponse.json({ error: status.message }, { status: 403 });
       void recordUsage(studentId).catch((e) => operationalLog('auth.login.usage.failed', e));
     }
