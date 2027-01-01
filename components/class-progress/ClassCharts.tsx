@@ -5,9 +5,11 @@ import { StudentProgress } from "@/components/student-progress/StudentProgress";
 import { card, Empty, fmtDay, Meter, num, overallOf, plural, Stars, TabBar, toneOf, type TabItem } from "@/components/student-progress/friendly";
 
 type Opt = { id: string; name: string; kind: string };
-type Tab = "resumo" | "presenca" | "notas" | "tarefas" | "elogios";
+type Tab = "resumo" | "presenca" | "notas" | "tarefas" | "elogios" | "tempo";
 type Sort = "name" | "help" | "best";
-type Item = { id: string; name: string; sub?: string; attendance: number | null; grade: number | null; topics: number | null; positive: number; attention: number };
+type Item = { id: string; name: string; sub?: string; attendance: number | null; grade: number | null; topics: number | null; positive: number; attention: number; usage: number | null };
+
+const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`);
 
 const PERIODS = [
   { key: "30", label: "Últimos 30 dias", days: 30 },
@@ -63,8 +65,8 @@ export function ClassCharts() {
   // Linhas da lista: alunos (turma aberta) ou turmas (visão geral da direção).
   const items: Item[] = useMemo(() => {
     if (!data) return [];
-    if (data.mode === "overview") return data.classes.map((c) => ({ id: c.id, name: c.name, sub: plural(c.students, "aluno", "alunos"), attendance: c.attendance, grade: c.grade, topics: c.topics, positive: c.positive, attention: c.attention }));
-    return data.students.map((s) => ({ id: s.id, name: s.name, sub: data.isAcademy ? s.className ?? undefined : undefined, attendance: s.attendance, grade: s.grade, topics: s.topics, positive: s.positive, attention: s.attention }));
+    if (data.mode === "overview") return data.classes.map((c) => ({ id: c.id, name: c.name, sub: plural(c.students, "aluno", "alunos"), attendance: c.attendance, grade: c.grade, topics: c.topics, positive: c.positive, attention: c.attention, usage: c.usage }));
+    return data.students.map((s) => ({ id: s.id, name: s.name, sub: data.isAcademy ? s.className ?? undefined : undefined, attendance: s.attendance, grade: s.grade, topics: s.topics, positive: s.positive, attention: s.attention, usage: s.usage }));
   }, [data]);
 
   const sorted = useMemo(() => {
@@ -88,6 +90,7 @@ export function ClassCharts() {
     { key: "notas", emoji: "⭐", label: "Notas", value: sum?.grade == null ? "sem notas" : `média ${num(sum.grade)}` },
     { key: "tarefas", emoji: "✅", label: "Tarefas", value: sum?.topics == null ? "sem tarefas" : `${Math.round(sum.topics)}%` },
     { key: "elogios", emoji: "👏", label: "Elogios", value: String(sum?.positive ?? 0) },
+    { key: "tempo", emoji: "⏱️", label: "Tempo", value: sum?.usage == null ? "sem registro" : `${fmtMin(Math.round(sum.usage))} por dia` },
   ];
 
   const groups = [
@@ -220,6 +223,26 @@ export function ClassCharts() {
                   <Meter pct={sum.topics} label="Tarefas da turma" />
                   <p className={`font-semibold ${toneOf(sum.topics).text}`}><span aria-hidden="true">{toneOf(sum.topics).face} </span>{toneOf(sum.topics).word}</p>
                   <ul>{items.map((it) => <Row key={it.id} it={it}>{it.topics === null ? <Pending>ainda sem tarefas</Pending> : <span className="grid grid-cols-[1fr_5rem] items-center gap-3"><Meter pct={it.topics} label={`Tarefas de ${it.name}`} /><span className={`text-sm font-semibold ${toneOf(it.topics).text}`}><span aria-hidden="true">{toneOf(it.topics).face} </span>{it.topics}%</span></span>}</Row>)}</ul>
+                </>
+              )}
+            </div>
+          )}
+
+          {tab === "tempo" && (
+            <div className="space-y-3" data-testid="chart-tempo">
+              <h3 className="text-lg font-semibold text-white">⏱️ Tempo no painel</h3>
+              {sum.usage === null ? <Empty>Ainda não há tempo de uso registrado neste período.</Empty> : (
+                <>
+                  <Big>Nos dias em que entram, ficam em média {fmtMin(Math.round(sum.usage))}</Big>
+                  <p className="text-sm text-slate-300">Só conta o tempo com a tela aberta e ativa. Toque em {who === "aluno" ? "um aluno" : "uma turma"} para ver o detalhe.</p>
+                  <ul>{[...items].sort((a, b) => (b.usage ?? -1) - (a.usage ?? -1)).map((it) => (
+                    <Row key={it.id} it={it}>{it.usage === null ? <Pending>ainda não entrou</Pending> : (
+                      <span className="grid grid-cols-[1fr_5rem] items-center gap-3">
+                        <span className="h-3 w-full overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (it.usage / 120) * 100)}%` }} /></span>
+                        <span className="text-sm font-semibold text-slate-100">{fmtMin(Math.round(it.usage))}</span>
+                      </span>
+                    )}</Row>
+                  ))}</ul>
                 </>
               )}
             </div>

@@ -30,8 +30,22 @@ export type UsageStatus = {
   message: string;
 };
 
-export function usageStatus(usedSeconds: number, now = new Date()): UsageStatus {
-  const remainingSeconds = Math.max(0, DAILY_LIMIT_SECONDS - usedSeconds);
+/** Limites que a direção pode escolher por aluno (minutos). */
+export const MIN_LIMIT_MINUTES = 15;
+export const MAX_LIMIT_MINUTES = 240;
+
+/** Texto curto do limite: "2 horas", "1 hora e 30 minutos", "45 minutos". */
+export function limitLabel(limitSeconds: number): string {
+  const min = Math.round(limitSeconds / 60);
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  const hours = h ? `${h} ${h === 1 ? 'hora' : 'horas'}` : '';
+  const mins = m ? `${m} minutos` : '';
+  return [hours, mins].filter(Boolean).join(' e ');
+}
+
+export function usageStatus(usedSeconds: number, now = new Date(), limitSeconds = DAILY_LIMIT_SECONDS): UsageStatus {
+  const remainingSeconds = Math.max(0, limitSeconds - usedSeconds);
   if (inCurfew(now))
     return {
       usedSeconds, remainingSeconds, warn: false, blocked: true, reason: "curfew",
@@ -40,7 +54,7 @@ export function usageStatus(usedSeconds: number, now = new Date()): UsageStatus 
   if (remainingSeconds <= 0)
     return {
       usedSeconds, remainingSeconds, warn: false, blocked: true, reason: "limit",
-      message: "Você usou as 2 horas de hoje. Volte amanhã!",
+      message: `O tempo de hoje (${limitLabel(limitSeconds)}) acabou. Volte amanhã!`,
     };
   // a noite chega antes do fim do tempo? avisa pelo que vier primeiro
   const untilCurfewSeconds = secondsUntilCurfew(now);
@@ -55,6 +69,13 @@ function secondsUntilCurfew(now: Date): number {
   const recife = new Date(now.getTime() - 3 * 3600 * 1000);
   const secondOfDay = recife.getUTCHours() * 3600 + recife.getUTCMinutes() * 60 + recife.getUTCSeconds();
   return CURFEW_START_HOUR * 3600 - secondOfDay;
+}
+
+/** Limite do aluno em segundos: o ajustado pela direção ou o padrão. */
+export async function limitSecondsFor(studentId: string): Promise<number> {
+  const row = await prisma.student.findUnique({ where: { id: studentId }, select: { dailyLimitMinutes: true } });
+  const m = row?.dailyLimitMinutes;
+  return typeof m === 'number' && m >= MIN_LIMIT_MINUTES && m <= MAX_LIMIT_MINUTES ? m * 60 : DAILY_LIMIT_SECONDS;
 }
 
 export async function usedSecondsToday(studentId: string, now = new Date()): Promise<number> {

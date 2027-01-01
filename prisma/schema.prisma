@@ -193,6 +193,8 @@ model Student {
   currentXp          Int      @default(0)
   level              Int      @default(1)
   coinBalance        Int      @default(0)
+  /// Limite diário de uso do painel, em minutos. Nulo = padrão da casa (2 h).
+  dailyLimitMinutes  Int?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 

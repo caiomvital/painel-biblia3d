@@ -5,6 +5,7 @@
 import { prisma } from '@/lib/prisma';
 import { ACADEMY_CLASS_CODE } from '@/lib/academic-service';
 import { attendanceRate, average, weekStart, ProgressAccessError } from '@/lib/student-progress';
+import { averageUsedMinutes } from '@/lib/usage-report';
 
 export const ALL_CLASSES = 'ALL';
 
@@ -19,6 +20,7 @@ export type Metrics = {
   attention: number; // pontos de atenção
   xp: number; // pontos ganhos no período
   works: number; // jogos enviados
+  usage: number | null; // minutos médios por dia de uso do painel
 };
 
 export function parsePeriod(from: unknown, to: unknown, now = new Date()) {
@@ -47,7 +49,7 @@ function projectScopeWhere(scope: WorksScope) {
 async function loadStudents(studentIds: string[], period: { from: string; to: string }, scope: WorksScope) {
   const lo = new Date(`${period.from}T00:00:00Z`);
   const hi = new Date(`${period.to}T23:59:59Z`);
-  const [attendances, enrollments, checks, attitudes, points, games, projects] = await Promise.all([
+  const [attendances, enrollments, checks, attitudes, points, games, projects, usageRows] = await Promise.all([
     prisma.attendance.findMany({ where: { studentId: { in: studentIds }, lesson: { date: { gte: lo, lte: hi } } }, select: { studentId: true, status: true, grade: true, lesson: { select: { date: true } } } }),
     prisma.enrollment.findMany({ where: { studentId: { in: studentIds } }, select: { studentId: true, classId: true } }),
     prisma.lessonCheck.findMany({ where: { studentId: { in: studentIds }, report: { day: { gte: period.from, lte: period.to } } }, select: { studentId: true, reportId: true, checked: true } }),
@@ -55,6 +57,7 @@ async function loadStudents(studentIds: string[], period: { from: string; to: st
     prisma.pointTransaction.groupBy({ by: ['studentId'], where: { studentId: { in: studentIds }, createdAt: { gte: lo, lte: hi } }, _sum: { amount: true } }),
     prisma.game.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds }, ...projectScopeWhere(scope) }, _count: { _all: true } }),
     prisma.project.groupBy({ by: ['authorStudentId'], where: { authorStudentId: { in: studentIds }, ...projectScopeWhere(scope) }, _count: { _all: true } }),
+    prisma.studentDailyUsage.findMany({ where: { studentId: { in: studentIds }, day: { gte: period.from, lte: period.to } }, select: { studentId: true, seconds: true } }),
   ]);
   const classIds = [...new Set(enrollments.map((e) => e.classId))];
   const reports = await prisma.lessonReport.findMany({ where: { classId: { in: classIds }, day: { gte: period.from, lte: period.to } }, select: { id: true, classId: true, topics: true } });
@@ -78,6 +81,7 @@ async function loadStudents(studentIds: string[], period: { from: string; to: st
       attention: att2.filter((a) => a.kind !== 'POSITIVE').length,
       xp: points.find((p) => p.studentId === id)?._sum.amount ?? 0,
       works: (games.find((g) => g.authorStudentId === id)?._count._all ?? 0) + (projects.find((g) => g.authorStudentId === id)?._count._all ?? 0),
+      usage: averageUsedMinutes(usageRows.filter((u) => u.studentId === id)),
     });
   }
 
@@ -117,6 +121,7 @@ function summary(rows: { metrics: Metrics }[]) {
     attention: m.reduce((n, x) => n + x.attention, 0),
     xp: m.reduce((n, x) => n + x.xp, 0),
     works: m.reduce((n, x) => n + x.works, 0),
+    usage: meanOf(m.map((x) => x.usage)),
   };
 }
 

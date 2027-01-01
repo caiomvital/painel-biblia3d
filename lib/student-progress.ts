@@ -2,6 +2,8 @@
 // Só leitura. "Ponto de atenção" é registro privado da equipe: por isso esta ficha nunca é exposta ao aluno.
 import { prisma } from '@/lib/prisma';
 import { attitudeByCode } from '@/lib/attitudes';
+import { brazilDay } from '@/lib/kids-service';
+import { summarizeUsage } from '@/lib/usage-report';
 
 export class ProgressAccessError extends Error {
   constructor(message: string, public statusCode: number) { super(message); }
@@ -43,7 +45,7 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
   const student = await prisma.student.findUnique({
     where: { id: studentId },
     select: {
-      id: true, currentXp: true, level: true,
+      id: true, currentXp: true, level: true, dailyLimitMinutes: true,
       user: { select: { name: true } },
       enrollments: { select: { classId: true, enrolledAt: true, status: true, class: { select: { name: true } } } },
     },
@@ -52,7 +54,7 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
   const classIds = student.enrollments.map((e) => e.classId);
   const since = new Date(Date.now() - 180 * 86400_000);
 
-  const [attendances, reports, checks, attitudes, points, games, projects] = await Promise.all([
+  const [attendances, reports, checks, attitudes, points, games, projects, usageRows] = await Promise.all([
     prisma.attendance.findMany({
       where: { studentId, lesson: { date: { gte: since } } },
       select: { status: true, grade: true, lesson: { select: { date: true, title: true } } },
@@ -64,6 +66,7 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
     prisma.pointTransaction.findMany({ where: { studentId, createdAt: { gte: since } }, select: { amount: true, createdAt: true }, orderBy: { createdAt: 'asc' } }),
     prisma.game.findMany({ where: { authorStudentId: studentId }, select: { title: true, status: true, isPublic: true, classId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
     prisma.project.findMany({ where: { authorStudentId: studentId }, select: { title: true, kind: true, classId: true, createdAt: true }, orderBy: { createdAt: 'desc' }, take: 20 }),
+    prisma.studentDailyUsage.findMany({ where: { studentId, day: { gte: dayOf(since) } }, select: { day: true, seconds: true } }),
   ]);
   const projectClasses = new Map((await prisma.class.findMany({ where: { id: { in: [...new Set([...projects, ...games].flatMap((p) => (p.classId ? [p.classId] : [])))] } }, select: { id: true, name: true } })).map((c) => [c.id, c.name]));
 
@@ -102,6 +105,7 @@ export async function getStudentProgress(viewer: { id: string; role: string }, s
     topics: { items: topics, total: topicsTotal, done: topicsDone },
     attitudes: { weeks: [...weeks.values()].sort((a, b) => a.week.localeCompare(b.week)), recent: recentAttitudes, positive: attitudes.filter((a) => a.kind === 'POSITIVE').length, attention: attitudes.filter((a) => a.kind !== 'POSITIVE').length },
     xp,
+    usage: { ...summarizeUsage(usageRows, brazilDay(), student.dailyLimitMinutes), canEdit: viewer.role === 'DIRETOR' },
     works: {
       games: games.map((g) => ({ title: g.title, status: g.status, className: g.classId ? projectClasses.get(g.classId) ?? null : null })),
       projects: projects.map((p) => ({ title: p.title, kind: p.kind, className: p.classId ? projectClasses.get(p.classId) ?? null : null })),
