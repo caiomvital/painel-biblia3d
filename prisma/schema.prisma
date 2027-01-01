@@ -229,6 +229,7 @@ model Student {
   accessPending     Boolean                @default(false)
 
   messages StudentMessage[]
+  taskSubmissions TaskSubmission[]
   @@index([userId])
   @@index([registrationNumber])
   @@index([guardianPhone])
@@ -321,6 +322,7 @@ model Class {
   course        Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
   teacher       Teacher?        @relation(fields: [teacherId], references: [id], onDelete: SetNull)
   parentNotices ParentNotice[]
+  tasks         Task[]
   enrollments   Enrollment[]
   lessons       Lesson[]
   exercises     ClassExercise[]
@@ -1143,4 +1145,52 @@ model PasswordResetToken {
   createdAt      DateTime  @default(now())
 
   @@index([userId])
+}
+
+enum TaskStatus {
+  TAKEN
+  SUBMITTED
+  APPROVED
+  RETURNED
+}
+
+/// Tarefa de estudo criada pela equipe: a criança pega, estuda com cronômetro, entrega e a equipe aprova.
+model Task {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  minMinutes  Int
+  rewardCoins Int
+  /// Nulo = vale para todas as turmas (só a direção cria assim).
+  classId     String?
+  createdById String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  class       Class?           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  submissions TaskSubmission[]
+
+  @@index([classId, active])
+}
+
+model TaskSubmission {
+  id             String     @id @default(cuid())
+  taskId         String
+  studentId      String
+  status         TaskStatus @default(TAKEN)
+  startedAt      DateTime   @default(now())
+  /// Tempo estudado, medido no servidor pelos avisos do navegador (nunca pelo relógio do aparelho).
+  secondsStudied Int        @default(0)
+  lastPingAt     DateTime?
+  submittedAt    DateTime?
+  note           String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+
+  task    Task    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, studentId])
+  @@index([studentId])
+  @@index([status])
 }

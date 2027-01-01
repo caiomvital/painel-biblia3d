@@ -1,5 +1,6 @@
 'use client';
 
+import { TasksScreen } from './shell/TasksScreen';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { WardrobeScreen } from './shell/WardrobeScreen';
@@ -186,6 +187,8 @@ export const StudentView: React.FC<{ onLogout?: () => void }> = ({ onLogout }) =
     screen = <ParentsAreaScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
   } else if (view === 'syllabus') {
     screen = <SyllabusScreen onBack={() => go('learned')} onGained={() => void reload({ silent: true })} />;
+  } else if (view === 'tasks') {
+    screen = <TasksScreen onBack={() => go('home')} onRefresh={() => void reload({ silent: true })} />;
   } else if (view === 'ranking') {
     screen = <RankingScreen home={home} />;
   } else if (view === 'themes') {

@@ -1,4 +1,5 @@
 "use client";
+import { StaffTasks } from "@/components/tasks/StaffTasks";
 import { ClassCharts } from "@/components/class-progress/ClassCharts";
 import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { EventsManager } from "@/components/common/EventsManager";
@@ -31,6 +32,7 @@ const tabs = [
   "Gamificação e Leilões",
   "Alunos",
   "Gráficos da turma",
+  "Tarefas",
   "Eventos",
   "Atitudes",
   "Recados",
@@ -45,6 +47,7 @@ const groups: { label: string; tabs: readonly Tab[] }[] = [
   { label: "Alunos", tabs: ["Alunos"] },
   { label: "Leilão", tabs: ["Gamificação e Leilões"] },
   { label: "Gráficos", tabs: ["Gráficos da turma"] },
+  { label: "Tarefas", tabs: ["Tarefas"] },
   { label: "Configurações", tabs: ["Turmas", "Professores", "Eventos", "Atitudes", "Avisos aos pais", "Conteúdo Programático", "Contas de teste"] },
 ];
 const settingsGroup = groups.find((g) => g.label === "Configurações")!;
@@ -570,6 +573,7 @@ export function DirectorView() {
         <DirectorFinanceControls data={data} onChanged={reload} />
       )}
       {tab === "Gráficos da turma" && <ClassCharts />}
+      {tab === "Tarefas" && <StaffTasks director />}
       {tab === "Alunos" && <DirectorKids key={kidsKey} onCreateStudent={() => editPerson("students")} />}
       {tab === "Eventos" && <EventsManager />}
       {tab === "Conteúdo Programático" && <SyllabusManager />}
