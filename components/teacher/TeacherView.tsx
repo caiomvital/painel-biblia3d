@@ -1,4 +1,5 @@
 "use client";
+import { StaffTasks } from "@/components/tasks/StaffTasks";
 import { STUDENT_MESSAGES_ENABLED } from "@/lib/student-messages-flag";
 import { useCallback, useEffect, useState } from "react";
 import type { TeacherDashboardData } from "@/lib/academic-service";
@@ -23,6 +24,7 @@ const mainAreas = [
 const moreAreas = [
   { id: "Cadastrar aluno", icon: "🧒", hint: "Aluno novo" },
   { id: "Gráficos da turma", icon: "📊", hint: "Compare alunos e semanas" },
+  { id: "Tarefas", icon: "📝", hint: "Tarefas de estudo" },
   { id: "Atitudes", icon: "⭐", hint: "Elogie ou chame atenção" },
   { id: "Avisos aos pais", icon: "👨‍👩‍👧", hint: "Avaliação e avisos" },
   { id: "Perguntas", icon: "❓", hint: "Desafio da semana" },
@@ -158,6 +160,7 @@ export function TeacherView() {
       {area === "Alunos" && <TeacherStudents classes={data.classes} />}
       {area === "Cadastrar aluno" && <TeacherNewStudent classes={data.classes.map((c) => ({ id: c.id, name: c.name }))} />}
       {area === "Gráficos da turma" && <ClassCharts />}
+      {area === "Tarefas" && <StaffTasks />}
       {area === "Atitudes" && <AttitudesPanel />}
       {STUDENT_MESSAGES_ENABLED && area === "Recados" && <MessagesPanel />}
       {area === "Avisos aos pais" && <ParentNoticesPanel />}

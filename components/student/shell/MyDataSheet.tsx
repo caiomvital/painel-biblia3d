@@ -62,6 +62,7 @@ export function MyDataSheet({ home, unread, onGo, onOpenNotices, onOpenAccount, 
         <div className="space-y-2.5">
           <Pill onClick={() => go('profile')} testId="sheet-profile" icon={<span className="block size-11 overflow-hidden rounded-full"><AvatarFace kind={avatar} /></span>}>Perfil</Pill>
           <Pill onClick={() => go('learned')} testId="sheet-cronograma" icon={<span aria-hidden="true" className="text-3xl">🗓️</span>}>Cronograma</Pill>
+          <Pill onClick={() => go('tasks')} testId="sheet-tasks" icon={<span aria-hidden="true" className="text-3xl">📝</span>}>Tarefas</Pill>
           <div className="grid grid-cols-3 gap-2">
             <Tile art="/ui/cfg-eventos-v1.webp" label="Eventos" onClick={() => go('events')} testId="sheet-events" />
             <Tile art="/ui/cfg-ranking-v1.webp" label="Ranking" onClick={() => go('ranking')} testId="sheet-ranking" />
